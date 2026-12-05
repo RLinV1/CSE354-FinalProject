@@ -102,7 +102,6 @@ def test_tiny_run_is_reproducible(tmp_path, monkeypatch):
         "hypothesis_forms.csv",
         "secondary.csv",
         "extraction.csv",
-        "synthetic_pairs.csv",
     ):
         assert (tmp_path / "a" / name).read_text() == (tmp_path / "b" / name).read_text()
     meta_a = json.loads((tmp_path / "a" / "metadata.json").read_text())
@@ -110,6 +109,8 @@ def test_tiny_run_is_reproducible(tmp_path, monkeypatch):
     meta_a.pop("date"), meta_b.pop("date")
     assert meta_a == meta_b
     assert meta_a["sample_size"] == 20
+    assert "synthetic" not in meta_a
+    assert not list((tmp_path / "a").glob("synthetic*"))
     template = pd.read_csv(tmp_path / "data" / "gold_requirements_to_label.csv")
     assert {"requirement", "evidence", "label", "vocab_only"} <= set(template.columns)
 
@@ -138,48 +139,3 @@ def test_confusion_table_uses_label_names():
     assert list(table["actual"]) == ["No Fit", "Potential Fit", "Good Fit"]
     good = table.set_index("actual").loc["Good Fit"]
     assert good["Good Fit"] == 1 and good["Potential Fit"] == 1
-
-
-def test_synthetic_summary_counts_correct_answers():
-    from ats_analyzer.evaluate import synthetic_summary
-
-    pairs = pd.DataFrame(
-        {"expected_label": ["Good Fit", "No Fit"], "predicted_label": ["Good Fit", "Potential Fit"]}
-    )
-    reqs = pd.DataFrame(
-        {
-            "expected_status": ["covered", "missing", "partial", "covered"],
-            "predicted_status": ["covered", "missing", "missing", "partial"],
-        }
-    )
-    summary = synthetic_summary(pairs, reqs)
-    assert summary["pair_accuracy"] == pytest.approx(0.5)
-    assert summary["requirement_accuracy"] == pytest.approx(0.5)
-    assert summary["covered_detection_accuracy"] == pytest.approx(0.75)
-    assert summary["pairs"] == 2 and summary["requirements"] == 4
-
-
-def test_synthetic_set_is_complete():
-    from ats_analyzer.evaluate import SYNTHETIC_DIR
-
-    labels = pd.read_csv(SYNTHETIC_DIR / "labels.csv")
-    reqs = pd.read_csv(SYNTHETIC_DIR / "requirement_labels.csv")
-    assert len(labels) == 15
-    assert set(labels["expected_label"]) == {"Good Fit", "Potential Fit", "No Fit"}
-    for row in labels.itertuples():
-        assert (SYNTHETIC_DIR / "resumes" / row.resume).exists()
-        assert (SYNTHETIC_DIR / "jobs" / row.job).exists()
-    assert set(reqs["resume"]) == set(labels["resume"])
-    assert set(reqs["expected_status"]) == {"covered", "partial", "missing"}
-
-
-def test_synthetic_jobs_segment_into_their_bullets():
-    from ats_analyzer.data import load_skill_dictionary
-    from ats_analyzer.evaluate import SYNTHETIC_DIR
-    from ats_analyzer.extract import segment_job
-
-    skills = load_skill_dictionary()
-    for path in sorted((SYNTHETIC_DIR / "jobs").glob("*.txt")):
-        text = path.read_text(encoding="utf-8")
-        bullets = [line[2:].strip() for line in text.splitlines() if line.startswith("- ")]
-        assert [u.text for u in segment_job(text, skills)] == bullets, path.name

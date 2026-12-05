@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { BASELINES, isNum, num, pct, request, signed, type Experiment, type ExperimentsData, type HistoryRow } from '../api'
+import { BASELINES, isNum, num, request, signed, type Experiment, type ExperimentsData, type HistoryRow } from '../api'
 import { axis, COLORS } from '../chart'
 import { Loading, Section } from '../components'
 
@@ -36,7 +36,6 @@ const REFERENCE: Record<string, [string, string, string]> = {
 const COLUMNS: [string, string, string][] = [
   ['Score', 'share of right labels, each label counted equally; guessing gets 0.33, perfect is 1', 'macro-F1'],
   ['Good beats bad', 'how often a Good Fit pair gets a higher score than a No Fit pair; 0.5 is a coin flip', 'ROC-AUC'],
-  ['Hand-written resumes right', 'out of our 15 made-up resumes with known answers', 'Synthetic pair accuracy'],
   [
     'Drop with wrong job',
     'score lost when each resume gets a random job; near 0 means it ignores the job',
@@ -60,8 +59,6 @@ function tableRows(data: ExperimentsData): TableRow[] {
       title,
       short,
       why,
-      synthetic_pair_accuracy: null,
-      synthetic_requirement_accuracy: null,
       date: null,
       kind: BASELINES.includes(r.scorer) ? 'baseline' : 'zero-shot',
     }
@@ -103,8 +100,8 @@ const VERSUS: [string, string, string][] = [
   ],
   [
     'How it was tested',
-    'Each model run once on all test pairs and the 15 hand-written pairs.',
-    'One model swapped at a time on the same 400 test pairs and 15 hand-written pairs; the winners then run on all test pairs.',
+    'Each model run once on all test pairs.',
+    'One model swapped at a time on the same 400 test pairs; the winners then run on all test pairs.',
   ],
 ]
 
@@ -173,8 +170,8 @@ function FirstRound({ experiments }: { experiments: Experiment[] }) {
       <p className="muted">Small MiniLM pipeline and a DeBERTa-v3-base classifier. Scores were low, so we ran Experiment 2.</p>
       <Table
         label="Experiment 1 results"
-        head={['Experiment', 'Overall (macro-F1)', 'Good above bad (ROC-AUC)', 'Hand-written pairs right']}
-        rows={rows.map((e) => [e.title, num(e.macro_f1, 3), num(e.roc_auc, 3), pct(e.synthetic_pair_accuracy)])}
+        head={['Experiment', 'Overall (macro-F1)', 'Good above bad (ROC-AUC)']}
+        rows={rows.map((e) => [e.title, num(e.macro_f1, 3), num(e.roc_auc, 3)])}
       />
     </Section>
   )
@@ -203,15 +200,11 @@ function SecondRound({ experiments, skills }: { experiments: Experiment[]; skill
               'Models used',
               'Overall (macro-F1)',
               'Good above bad (ROC-AUC)',
-              'Hand-written requirements right',
-              'Hand-written pairs right',
             ]}
             rows={screens.map((e) => [
               e.title.replace(/^Pipeline sample: /, ''),
               num(e.macro_f1, 3),
               num(e.roc_auc, 3),
-              pct(e.synthetic_requirement_accuracy),
-              pct(e.synthetic_pair_accuracy),
             ])}
           />
         </>
@@ -357,7 +350,6 @@ export default function Experiments() {
                       </td>
                       <td className="num">{num(r.macro_f1, 3)}</td>
                       <td className="num">{num(r.roc_auc, 3)}</td>
-                      <td className="num">{pct(r.synthetic_pair_accuracy)}</td>
                       <td className="num">{isNum(drop(r)) ? signed(drop(r)!) : '-'}</td>
                     </tr>
                   ))}

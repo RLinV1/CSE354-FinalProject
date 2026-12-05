@@ -9,7 +9,6 @@ from ats_analyzer.experiments import (
     resume_lookup_probs,
     save_experiment,
     shuffled_jobs,
-    synthetic_classifier,
 )
 
 
@@ -27,9 +26,10 @@ def test_saved_experiments_load_as_one_table(tmp_path):
         "demo",
         {"test": {"accuracy": 0.5, "macro_f1": 0.4, "roc_auc": 0.6, "spearman": 0.1}},
     )
-    save_experiment(tmp_path, "nli_only", {"synthetic": {"requirement_accuracy": 0.6}})
+    save_experiment(tmp_path, "other", {"test": {"macro_f1": 0.3}})
     table = load_experiments(tmp_path)
-    assert set(table["name"]) == {"demo", "nli_only"}
+    assert set(table["name"]) == {"demo", "other"}
+    assert not [c for c in table.columns if c.startswith("synthetic")]
     demo = table.set_index("name").loc["demo"]
     assert demo["macro_f1"] == 0.4
     assert demo["title"] == "demo"
@@ -61,14 +61,7 @@ def test_load_experiments_from_missing_folder(tmp_path):
     assert load_experiments(tmp_path / "none").empty
 
 
-def test_synthetic_classifier_scores_every_pair():
-    def always_good(resumes, jobs):
-        return np.tile([0.1, 0.1, 0.8], (len(list(resumes)), 1))
 
-    rows, accuracy = synthetic_classifier(always_good)
-    assert len(rows) == 15
-    assert set(rows["predicted_label"]) == {"Good Fit"}
-    assert accuracy == 5 / 15
 
 
 def test_shuffled_jobs_swaps_jobs_and_keeps_resumes_and_labels():

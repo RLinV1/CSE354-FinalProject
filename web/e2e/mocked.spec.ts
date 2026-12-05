@@ -9,7 +9,6 @@ const ROUTES: Record<string, string> = {
   '/api/analyze': fixture('report'),
   '/api/results': fixture('results'),
   '/api/experiments': fixture('experiments'),
-  '/api/presets': fixture('presets'),
   '/api/document': JSON.stringify({ text: 'Jordan Lee\nPython, SQL, Docker' }),
 }
 
@@ -56,45 +55,12 @@ test('analyzes a pasted resume and job', async ({ page }) => {
   expect((await download).suggestedFilename()).toBe('ats_report.json')
 })
 
-test('picks a sample resume and its job from the library, then analyzes them', async ({ page }) => {
-  const presets = JSON.parse(fixture('presets'))
-  let sent: unknown = null
-  page.on('request', (r) => {
-    if (r.url().includes('/api/analyze')) sent = r.postDataJSON()
-  })
+test('has no sample library or hand-written section', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Browse sample resumes' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Sample resumes' })
-  await expect(dialog.getByRole('article', { name: 'Priya Raman' })).toBeVisible()
-  await dialog.getByRole('radio', { name: /Marcus Bell/ }).check()
-  await expect(dialog.getByRole('radio', { name: /Marcus Bell/ })).toBeChecked()
-  const preview = dialog.getByRole('article', { name: 'Marcus Bell' })
-  await expect(preview.getByRole('heading', { name: 'Experience' })).toBeVisible()
-  await expect(preview.getByRole('listitem').first()).toBeVisible()
-  await dialog.getByRole('button', { name: 'Use resume and its job' }).click()
-  await expect(dialog).toBeHidden()
-  await expect(page.getByLabel('Resume text')).toHaveValue(presets.resumes[1].text)
-  await expect(page.getByLabel('Job description text')).toHaveValue(presets.jobs[0].text)
-  await expect(page.getByRole('button', { name: 'Browse sample resumes' })).toBeFocused()
-  await page.getByRole('button', { name: 'Analyze' }).click()
-  await expect(page.getByText('out of 100')).toBeVisible()
-  expect(sent).toEqual({ resume: presets.resumes[1].text, job: presets.jobs[0].text })
-})
-
-test('previews and picks a sample job, and Escape closes the library', async ({ page }) => {
-  const presets = JSON.parse(fixture('presets'))
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Browse sample job descriptions' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Sample job descriptions' })
-  await dialog.getByRole('radio', { name: /Registered Nurse/ }).check()
-  await expect(dialog.getByRole('article', { name: presets.jobs[1].title })).toContainText('Requirements')
-  await dialog.getByRole('button', { name: 'Use this job description' }).click()
-  await expect(page.getByLabel('Job description text')).toHaveValue(presets.jobs[1].text)
-  await page.getByRole('button', { name: 'Browse sample resumes' }).click()
-  await expect(page.getByRole('dialog', { name: 'Sample resumes' })).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByLabel('Resume text')).toHaveValue('')
+  await expect(page.getByRole('button', { name: /Browse sample/ })).toHaveCount(0)
+  await page.goto('/results')
+  await expect(page.getByRole('region', { name: 'Other checks' })).toBeVisible()
+  await expect(page.getByRole('region', { name: /Hand-written/ })).toHaveCount(0)
 })
 
 test('uploads a file into the editable textarea', async ({ page }) => {
@@ -126,7 +92,6 @@ test('shows every results section', async ({ page }) => {
     'How good is the final model?',
     'Which step helps the most?',
     'Where does it go wrong?',
-    'Hand-written resumes with known answers',
     'Other checks',
   ]) {
     await expect(page.getByRole('region', { name })).toBeVisible()

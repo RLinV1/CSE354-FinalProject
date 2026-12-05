@@ -23,11 +23,6 @@ Run 2026-12-01, seed 0, 1759 test pairs, 1000 train pairs.
 | Potential Fit | 190 | 95 | 159 |
 | Good Fit | 190 | 74 | 194 |
 
-## Synthetic pairs with known answers
-
-| pair_accuracy | requirement_accuracy | covered_detection_accuracy | pairs | requirements |
-|---|---|---|---|---|
-| 0.7333 | 0.6222 | 0.7 | 15 | 90 |
 
 ## NLI hypothesis forms
 

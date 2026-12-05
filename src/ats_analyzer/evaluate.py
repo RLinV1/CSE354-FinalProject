@@ -23,7 +23,6 @@ SCORERS = (
     "combined",
 )
 BASELINES = ("random_baseline", "majority_class")
-SYNTHETIC_DIR = Path(__file__).resolve().parents[2] / "samples" / "synthetic"
 GOLD_PATH = Path("data/gold_requirements.csv")
 GOLD_TEMPLATE_PATH = Path("data/gold_requirements_to_label.csv")
 MAX_CUT_CANDIDATES = 80
@@ -85,61 +84,6 @@ def confusion_table(actual, predicted) -> pd.DataFrame:
     table = pd.DataFrame(matrix, columns=list(FIT_LABELS))
     table.insert(0, "actual", list(FIT_LABELS))
     return table
-
-
-def synthetic_summary(pairs: pd.DataFrame, reqs: pd.DataFrame) -> dict:
-    covered_expected = reqs["expected_status"] == "covered"
-    covered_predicted = reqs["predicted_status"] == "covered"
-    return {
-        "pair_accuracy": float((pairs["expected_label"] == pairs["predicted_label"]).mean()),
-        "requirement_accuracy": float((reqs["expected_status"] == reqs["predicted_status"]).mean()),
-        "covered_detection_accuracy": float((covered_expected == covered_predicted).mean()),
-        "pairs": len(pairs),
-        "requirements": len(reqs),
-    }
-
-
-def synthetic_check(cfg: Config, root: Path = SYNTHETIC_DIR):
-    models, nlp, skills = _resources()
-    labels = pd.read_csv(root / "labels.csv")
-    expected = pd.read_csv(root / "requirement_labels.csv")
-    pair_rows, req_rows = [], []
-    for row in labels.itertuples():
-        raw = run_models(
-            (root / "resumes" / row.resume).read_text(encoding="utf-8"),
-            (root / "jobs" / row.job).read_text(encoding="utf-8"),
-            models=models,
-            nlp=nlp,
-            skills=skills,
-            k=cfg.k,
-            forms=(cfg.hypothesis_form,),
-        )
-        report = build_report(raw, cfg)
-        pair_rows.append(
-            {
-                "resume": row.resume,
-                "job": row.job,
-                "expected_label": row.expected_label,
-                "predicted_label": report["label"],
-                "score": report["overall_score"],
-            }
-        )
-        found = {r["text"]: r for r in report["requirements"]}
-        for exp in expected[expected["resume"] == row.resume].itertuples():
-            hit = found.get(exp.requirement)
-            req_rows.append(
-                {
-                    "resume": row.resume,
-                    "requirement": exp.requirement,
-                    "expected_status": exp.expected_status,
-                    "predicted_status": hit["status"] if hit else "not extracted",
-                    "evidence": hit["evidence"] if hit else None,
-                }
-            )
-    pairs, reqs = pd.DataFrame(pair_rows), pd.DataFrame(req_rows)
-    pairs["correct"] = pairs["expected_label"] == pairs["predicted_label"]
-    reqs["correct"] = reqs["expected_status"] == reqs["predicted_status"]
-    return pairs, reqs, synthetic_summary(pairs, reqs)
 
 
 def with_baselines(scores: pd.DataFrame, seed: int) -> pd.DataFrame:
@@ -381,10 +325,6 @@ def run(
     ).round(DECIMALS)
     extraction.to_csv(out_dir / "extraction.csv", index=False)
 
-    syn_pairs, syn_reqs, syn_summary = synthetic_check(cfg)
-    syn_pairs.round(DECIMALS).to_csv(out_dir / "synthetic_pairs.csv", index=False)
-    syn_reqs.to_csv(out_dir / "synthetic_requirements.csv", index=False)
-
     write_gold_template(test_raws[:gold_pairs])
     gold = gold_check(cfg)
     if gold is not None:
@@ -412,7 +352,6 @@ def run(
         "test_label_counts": {
             FIT_LABELS[k]: int(v) for k, v in test["label"].value_counts().sort_index().items()
         },
-        "synthetic": {k: round(v, DECIMALS) for k, v in syn_summary.items()},
     }
     (out_dir / "metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
@@ -423,8 +362,6 @@ def run(
         _markdown(primary),
         "## Confusion matrix (combined scorer, test split)",
         _markdown(confusion),
-        "## Synthetic pairs with known answers",
-        _markdown(pd.DataFrame([syn_summary]).round(DECIMALS)),
         "## NLI hypothesis forms",
         _markdown(forms),
         "## Secondary benchmark (NDCG@10, partly circular)",

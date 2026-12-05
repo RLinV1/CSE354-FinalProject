@@ -188,36 +188,6 @@ def confusion_section(confusion: pd.DataFrame) -> None:
     st.markdown("Share of each true label caught correctly: " + ", ".join(recall) + ".")
 
 
-def synthetic_section(pairs: pd.DataFrame, reqs: pd.DataFrame | None, summary: dict) -> None:
-    st.subheader("Synthetic resumes with known answers")
-    st.caption(
-        "Five job descriptions with a good, a potential, and a no-fit resume each, written for "
-        "this project with the expected label and the expected status of every requirement. "
-        "They are in samples/synthetic, so you can also try them on the Analyze page."
-    )
-    cols = st.columns(3)
-    cols[0].metric(
-        "Pairs labeled right",
-        f"{int(round(summary.get('pair_accuracy', 0) * len(pairs)))} of {len(pairs)}",
-    )
-    if summary:
-        cols[1].metric("Requirement status right", pct(summary["requirement_accuracy"]))
-        cols[2].metric("Covered vs not covered right", pct(summary["covered_detection_accuracy"]))
-    shown = pairs.assign(result=pairs["correct"].map({True: "right", False: "wrong"}))
-    st.dataframe(
-        shown[["resume", "expected_label", "predicted_label", "score", "result"]],
-        hide_index=True,
-        width="stretch",
-    )
-    if reqs is not None:
-        table = pd.crosstab(reqs["expected_status"], reqs["predicted_status"])
-        table.index.name = "expected"
-        st.markdown("**Requirement status: expected (rows) vs predicted (columns)**")
-        st.dataframe(table, width="stretch")
-        with st.expander("Every requirement with its evidence"):
-            st.dataframe(reqs.drop(columns=["correct"]), hide_index=True, width="stretch")
-
-
 st.title("Model results")
 folder = results_dir()
 primary = read_csv("primary.csv")
@@ -239,12 +209,6 @@ comparison(primary)
 confusion = read_csv("confusion.csv")
 if confusion is not None:
     confusion_section(confusion)
-
-synthetic_pairs = read_csv("synthetic_pairs.csv")
-if synthetic_pairs is not None:
-    synthetic_section(
-        synthetic_pairs, read_csv("synthetic_requirements.csv"), meta.get("synthetic", {})
-    )
 
 st.subheader("Other checks")
 for name, title, note in (

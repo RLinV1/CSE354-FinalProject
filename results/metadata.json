@@ -70,12 +70,5 @@
     "No Fit": 857,
     "Potential Fit": 444,
     "Good Fit": 458
-  },
-  "synthetic": {
-    "pair_accuracy": 0.7333,
-    "requirement_accuracy": 0.6222,
-    "covered_detection_accuracy": 0.7,
-    "pairs": 15,
-    "requirements": 90
   }
 }

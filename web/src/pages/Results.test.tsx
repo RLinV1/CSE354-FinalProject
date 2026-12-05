@@ -19,6 +19,7 @@ describe('Results page', () => {
     expect(within(all).getByText(/current models/)).toBeInTheDocument()
     expect(within(all).getByRole('columnheader', { name: 'Score' })).toBeInTheDocument()
     expect(within(all).getByRole('columnheader', { name: 'Good beats bad' })).toBeInTheDocument()
+    expect(within(all).queryByRole('columnheader', { name: /Hand-written/ })).not.toBeInTheDocument()
   })
   it('tells the user to run the evaluation when no results exist', async () => {
     mockFetch({ '/api/results': { body: Object.fromEntries(Object.keys(results).map((k) => [k, k === 'available' ? false : null])) } })
@@ -52,7 +53,7 @@ describe('Results page', () => {
     expect(headline).not.toHaveTextContent('so Score is the fairer number')
   })
 
-  it('renders the comparison, confusion matrix, synthetic checks and run details', async () => {
+  it('renders the comparison, confusion matrix and run details, with no hand-written section', async () => {
     mockFetch({ '/api/results': { body: results } })
     render(<Results />)
     const comparison = await screen.findByRole('region', { name: 'Which step helps the most?' })
@@ -64,15 +65,7 @@ describe('Results page', () => {
     expect(within(confusion).getByText('462')).toBeInTheDocument()
     expect(within(confusion).getByRole('columnheader', { name: /^Real label . Checker said$/ })).toBeInTheDocument()
     expect(confusion).toHaveTextContent('No Fit: 54%, Potential Fit: 21%, Good Fit: 42%')
-    const synthetic = screen.getByRole('region', { name: 'Hand-written resumes with known answers' })
-    expect(within(synthetic).getByText('11 of 15')).toBeInTheDocument()
-    expect(within(synthetic).getByText('62%')).toBeInTheDocument()
-    expect(within(synthetic).getByText('70%')).toBeInTheDocument()
-    expect(within(synthetic).getAllByText('registered_nurse_potential.txt').length).toBeGreaterThan(0)
-    const pairs = within(synthetic).getByRole('table', { name: 'Synthetic pairs' })
-    expect(within(pairs).getByRole('columnheader', { name: 'Checker said' })).toBeInTheDocument()
-    expect(within(synthetic).getByRole('table', { name: 'Requirement status: expected vs predicted' })).toBeInTheDocument()
-    expect(screen.getByText('Every requirement with its evidence')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: /Hand-written/ })).not.toBeInTheDocument()
     const other = screen.getByRole('region', { name: 'Other checks' })
     expect(within(other).getByText('How the requirement is worded for the checker')).toBeInTheDocument()
     expect(within(other).getByText('Ranking resumes for each job')).toBeInTheDocument()

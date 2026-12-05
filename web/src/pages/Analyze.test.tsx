@@ -1,7 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import presets from '../../e2e/fixtures/presets.json'
 import report from '../../e2e/fixtures/report.json'
 import { mockFetch } from '../test/mockFetch'
 import Analyze from './Analyze'
@@ -103,74 +102,10 @@ describe('Analyze page', () => {
   })
 })
 
-const [priya, marcus, , grace] = presets.resumes
-const [dataJob, nurseJob] = presets.jobs
-
-async function openLibrary(name: 'resumes' | 'job descriptions') {
-  const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: `Browse sample ${name}` }))
-  const dialog = await screen.findByRole('dialog', { name: `Sample ${name}` })
-  return { user, dialog }
-}
-
-describe('Sample library', () => {
-  it('previews a sample resume in a readable layout before using it', async () => {
-    const fetch = mockFetch({ '/api/presets': { body: presets } })
+describe('Inputs', () => {
+  it('offers paste and upload but no sample library', () => {
     render(<Analyze />)
-    const { user, dialog } = await openLibrary('resumes')
-    const preview = await within(dialog).findByRole('article', { name: priya.title })
-    expect(within(preview).getByRole('heading', { name: 'Experience' })).toBeInTheDocument()
-    expect(within(preview).getByText('Mentored two junior engineers through weekly code reviews').tagName).toBe('LI')
-    expect(within(dialog).getByRole('radio', { name: /Priya Raman/ })).toBeChecked()
-    expect(within(dialog).getByRole('radio', { name: /Marcus Bell/ })).toHaveAccessibleName(/Potential Fit/)
-
-    await user.click(within(dialog).getByRole('radio', { name: /Grace Okafor/ }))
-    expect(within(dialog).getByRole('article', { name: grace.title })).toHaveTextContent('Registered Nurse')
-    await user.click(within(dialog).getByRole('button', { name: 'Use this resume' }))
-
-    expect(screen.getByLabelText('Resume text')).toHaveValue(grace.text)
-    expect(screen.getByLabelText('Job description text')).toHaveValue('')
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(fetch).toHaveBeenCalledTimes(1)
-  })
-
-  it('fills both inputs with a resume and its job, ready to analyze', async () => {
-    const fetch = mockFetch({ '/api/presets': { body: presets }, '/api/analyze': { body: report } })
-    render(<Analyze />)
-    const { user, dialog } = await openLibrary('resumes')
-    await user.click(await within(dialog).findByRole('radio', { name: /Marcus Bell/ }))
-    await user.click(within(dialog).getByRole('button', { name: 'Use resume and its job' }))
-    expect(screen.getByLabelText('Resume text')).toHaveValue(marcus.text)
-    expect(screen.getByLabelText('Job description text')).toHaveValue(dataJob.text)
-
-    await user.click(screen.getByRole('button', { name: 'Analyze' }))
-    expect(await screen.findByText('68.3')).toBeInTheDocument()
-    expect(JSON.parse(fetch.mock.calls[1][1]?.body as string)).toEqual({ resume: marcus.text, job: dataJob.text })
-  })
-
-  it('previews and picks a sample job description, loading the library once', async () => {
-    const fetch = mockFetch({ '/api/presets': { body: presets } })
-    render(<Analyze />)
-    const { user, dialog } = await openLibrary('job descriptions')
-    await user.click(await within(dialog).findByRole('radio', { name: /Registered Nurse/ }))
-    const preview = within(dialog).getByRole('article', { name: nurseJob.title })
-    expect(within(preview).getByRole('heading', { name: 'Requirements' })).toBeInTheDocument()
-    expect(within(preview).getAllByRole('listitem').length).toBeGreaterThan(3)
-    await user.click(within(dialog).getByRole('button', { name: 'Use this job description' }))
-    expect(screen.getByLabelText('Job description text')).toHaveValue(nurseJob.text)
-
-    const again = await openLibrary('resumes')
-    await again.user.click(within(again.dialog).getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Resume text')).toHaveValue('')
-    expect(fetch).toHaveBeenCalledTimes(1)
-  })
-
-  it('shows why the library could not load', async () => {
-    mockFetch({ '/api/presets': { status: 500, body: { detail: 'Samples folder is missing.' } } })
-    render(<Analyze />)
-    const { dialog } = await openLibrary('resumes')
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Samples folder is missing.')
-    expect(within(dialog).queryByRole('button', { name: 'Use this resume' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Browse sample/ })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Upload resume (.txt or .pdf)')).toBeInTheDocument()
   })
 })

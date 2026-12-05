@@ -24,12 +24,6 @@ export type Report = {
   trained_fit?: { label: string; probabilities: Record<string, number>; model: string } | null
 }
 
-export type Preset = { id: string; title: string; text: string }
-
-export type ResumePreset = Preset & { job: string; label: string }
-
-export type Presets = { jobs: Preset[]; resumes: ResumePreset[] }
-
 export type PrimaryRow = {
   scorer: string
   accuracy: number | null
@@ -43,8 +37,6 @@ export type ResultsData = {
   metadata: Record<string, unknown> | null
   primary: PrimaryRow[] | null
   confusion?: Row[] | null
-  synthetic_pairs?: Row[] | null
-  synthetic_requirements?: Row[] | null
   hypothesis_forms?: Row[] | null
   secondary?: Row[] | null
   extraction?: Row[] | null
@@ -59,8 +51,6 @@ export type Experiment = {
   macro_f1: number | null
   roc_auc: number | null
   spearman: number | null
-  synthetic_pair_accuracy: number | null
-  synthetic_requirement_accuracy: number | null
   job_blind?: boolean
   shuffled_macro_f1?: number | null
   shuffled_roc_auc?: number | null

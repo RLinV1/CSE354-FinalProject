@@ -1,7 +1,6 @@
 import { useState, type ChangeEvent } from 'react'
-import { isNum, num, pct, request, type Presets, type Report } from '../api'
+import { isNum, num, pct, request, type Report } from '../api'
 import { Loading, Metric, Section } from '../components'
-import SampleLibrary from './SampleLibrary'
 
 const STATUSES = ['covered', 'partial', 'missing'] as const
 
@@ -19,7 +18,6 @@ function InputPanel({
   error,
   onText,
   onError,
-  onBrowse,
 }: {
   kind: Kind
   label: string
@@ -27,7 +25,6 @@ function InputPanel({
   error: string | null
   onText: (text: string) => void
   onError: (error: string | null) => void
-  onBrowse: () => void
 }) {
   const [reading, setReading] = useState(false)
 
@@ -53,9 +50,6 @@ function InputPanel({
       <div className="panel-head">
         <h2>{label}</h2>
         <div className="panel-actions">
-          <button type="button" className="button secondary" onClick={onBrowse}>
-            Browse sample {label.toLowerCase()}s
-          </button>
           <label className="button secondary">
             Upload {label.toLowerCase()} <span className="upload-types">(.txt or .pdf)</span>
             <input type="file" accept=".txt,.pdf" className="visually-hidden" onChange={upload} />
@@ -76,7 +70,7 @@ function InputPanel({
         value={text}
         onChange={(e) => onText(e.target.value)}
         rows={14}
-        placeholder="Paste text, pick a sample, or upload a file and fix any extraction errors here."
+        placeholder="Paste text, or upload a file and fix any extraction errors here."
       />
     </div>
   )
@@ -253,20 +247,6 @@ export default function Analyze() {
   const [problems, setProblems] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [report, setReport] = useState<Report | null>(null)
-  const [browsing, setBrowsing] = useState<Kind | null>(null)
-  const [library, setLibrary] = useState<Presets | null>(null)
-  const [libraryError, setLibraryError] = useState<string | null>(null)
-
-  async function browse(kind: Kind) {
-    setBrowsing(kind)
-    if (library) return
-    setLibraryError(null)
-    try {
-      setLibrary(await request<Presets>('/api/presets'))
-    } catch (e) {
-      setLibraryError((e as Error).message)
-    }
-  }
 
   async function analyze() {
     const empty = INPUTS.filter(([kind]) => !text[kind].trim()).map(
@@ -308,7 +288,6 @@ export default function Analyze() {
             error={uploadError[kind]}
             onText={(t) => setText((s) => ({ ...s, [kind]: t }))}
             onError={(e) => setUploadError((s) => ({ ...s, [kind]: e }))}
-            onBrowse={() => browse(kind)}
           />
         ))}
       </div>
@@ -324,15 +303,6 @@ export default function Analyze() {
       </div>
       {loading && <Loading>Analyzing. The first run loads the models and can take 30 seconds or more.</Loading>}
       {report && <ReportView report={report} />}
-      {browsing && (
-        <SampleLibrary
-          kind={browsing}
-          library={library}
-          error={libraryError}
-          onPick={(t) => setText((s) => ({ ...s, ...t }))}
-          onClose={() => setBrowsing(null)}
-        />
-      )}
     </>
   )
 }

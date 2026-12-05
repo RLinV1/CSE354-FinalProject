@@ -7,8 +7,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .evaluate import SYNTHETIC_DIR
-from .report import FIT_LABELS
 from .train import (
     TrainSettings,
     classifier_metrics,
@@ -149,7 +147,6 @@ def _records(folder: Path) -> list[dict]:
 def load_experiments(folder: Path = EXPERIMENTS_DIR) -> pd.DataFrame:
     rows = []
     for rec in _records(folder):
-        synthetic = rec.get("synthetic", {})
         shuffled = rec.get("shuffled_jobs", {})
         settings = rec.get("training", {}).get("settings", {})
         saved = (rec.get("title", rec["name"]), rec.get("why", ""))
@@ -163,8 +160,6 @@ def load_experiments(folder: Path = EXPERIMENTS_DIR) -> pd.DataFrame:
                 **rec.get("test", {}),
                 "shuffled_macro_f1": shuffled.get("macro_f1"),
                 "shuffled_roc_auc": shuffled.get("roc_auc"),
-                "synthetic_pair_accuracy": synthetic.get("pair_accuracy"),
-                "synthetic_requirement_accuracy": synthetic.get("requirement_accuracy"),
                 "date": rec.get("date"),
                 "base_model": settings.get("base"),
                 "lora_rank": settings.get("lora_rank"),
@@ -208,19 +203,6 @@ def shuffled_jobs(test: pd.DataFrame, seed: int = 0) -> pd.DataFrame:
             j = rng.choice(options)
             jobs[i], jobs[j] = jobs[j], jobs[i]
     return test.assign(job=jobs)
-
-
-def synthetic_classifier(predict, root: Path = SYNTHETIC_DIR) -> tuple[pd.DataFrame, float]:
-    labels = pd.read_csv(root / "labels.csv")
-    resumes = [(root / "resumes" / r).read_text(encoding="utf-8") for r in labels["resume"]]
-    jobs = [(root / "jobs" / j).read_text(encoding="utf-8") for j in labels["job"]]
-    probs = np.asarray(predict(resumes, jobs))
-    rows = labels.assign(
-        predicted_label=[FIT_LABELS[i] for i in probs.argmax(1)],
-        p_good=probs[:, 2].round(3),
-    )
-    rows["correct"] = rows["expected_label"] == rows["predicted_label"]
-    return rows, float(rows["correct"].mean())
 
 
 def _splits():
@@ -319,11 +301,9 @@ def run_finetune(settings: TrainSettings, model_dir: Path, skip_training: bool =
     test_probs = predict(test["resume"], test["job"])
     swapped = shuffled_jobs(test)
     swapped_probs = predict(swapped["resume"], swapped["job"])
-    rows, accuracy = synthetic_classifier(predict)
     return {
         "test": classifier_metrics(test["label"], test_probs),
         "shuffled_jobs": classifier_metrics(test["label"], swapped_probs),
-        "synthetic": {"pair_accuracy": accuracy, "pairs": rows.to_dict("records")},
         "training": training,
         "model_dir": str(model_dir),
     }
@@ -337,7 +317,7 @@ def run_pipeline(
 ) -> dict:
     from . import match
     from .data import load_fit_pairs
-    from .evaluate import compute_raws, primary_metrics, stage_scores, synthetic_check, tune_config
+    from .evaluate import compute_raws, primary_metrics, stage_scores, tune_config
     from .report import Config
 
     original = (match.BI_MODEL, match.CROSS_MODEL, match.NLI_MODEL)
@@ -357,7 +337,6 @@ def run_pipeline(
             stage_scores(test_raws, cfg),
             test["label"],
         )
-        _, _, synthetic = synthetic_check(cfg)
     finally:
         match.BI_MODEL, match.CROSS_MODEL, match.NLI_MODEL = original
         match.load_models.cache_clear()
@@ -365,7 +344,6 @@ def run_pipeline(
     return {
         "test": rows.loc["combined"].to_dict(),
         "stages": rows.reset_index().to_dict("records"),
-        "synthetic": synthetic,
         "models": dict(zip(("bi_encoder", "cross_encoder", "nli"), names, strict=True)),
         "config": asdict(cfg),
         "test_pairs": len(test),
@@ -506,5 +484,5 @@ def run(name: str, out_dir: Path = EXPERIMENTS_DIR, skip_training: bool = False)
         raise ValueError(f"unknown experiment {name!r}, expected one of {sorted(runners)}")
     record = runners[name]()
     save_experiment(out_dir, name, record)
-    print(f"{name}: {record.get('test') or record.get('synthetic')}")
+    print(f"{name}: {record.get('test')}")
     return record

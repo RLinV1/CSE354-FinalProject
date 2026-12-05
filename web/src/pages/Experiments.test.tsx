@@ -14,13 +14,9 @@ describe('Experiments page', () => {
       'Baseline: random guessing',
       'Baseline: always guess the most common answer',
       'Word-count model, resume only',
-      'Our pipeline with a bigger evidence checker (DeBERTa-v3)',
     ]) {
       expect(within(table).getByText(name)).toBeInTheDocument()
     }
-    const nli = within(table).getByText('Our pipeline with a bigger evidence checker (DeBERTa-v3)').closest('tr')!
-    expect(within(nli).getByText('80%')).toBeInTheDocument()
-    expect(within(nli).getAllByText('-')).toHaveLength(3)
     const best = within(table).getByText('Best').closest('tr')!
     expect(best).toHaveTextContent('Large AI model trained on our data')
     expect(best).toHaveTextContent('0.487')
@@ -52,7 +48,7 @@ describe('Experiments page', () => {
     const row = (title: string) => within(table).getByText(title).closest('tr')!
     expect(row('Word-count model, resume only')).toHaveTextContent('+0.00')
     expect(row('Small AI model trained on our data (MiniLM, 22M parameters)')).toHaveTextContent('+0.05')
-    expect(within(row('Our pipeline with learned weights')).getAllByText('-')).toHaveLength(2)
+    expect(within(row('Our pipeline with learned weights')).getAllByText('-')).toHaveLength(1)
     const swap = screen.getByRole('region', { name: 'Wrong-job test' })
     expect(swap).toHaveTextContent('give each resume a different, random job description')
   })
@@ -73,7 +69,7 @@ describe('Experiments page', () => {
     expect(all).toHaveTextContent('never saw while learning')
     expect(within(table).getByRole('columnheader', { name: /Score.*guessing/ })).toBeInTheDocument()
     expect(within(table).getByRole('columnheader', { name: /Good beats bad.*coin flip/ })).toBeInTheDocument()
-    expect(within(table).getByRole('columnheader', { name: /Hand-written resumes right/ })).toBeInTheDocument()
+    expect(within(table).queryByRole('columnheader', { name: /Hand-written/ })).not.toBeInTheDocument()
     expect(within(table).getByRole('columnheader', { name: /Drop with wrong job.*ignores the job/ })).toBeInTheDocument()
     expect(within(table).queryByRole('columnheader', { name: /Spearman|Accuracy|macro-F1|ROC-AUC/ })).not.toBeInTheDocument()
     const row = within(table).getByText('Word-count model, resume only').closest('tr')!
@@ -106,8 +102,7 @@ describe('Experiments page', () => {
     const swaps = within(section).getByRole('table', { name: 'Pipeline model swaps' })
     const nli = within(swaps).getByText(/step 4 with MiniLM NLI/).closest('tr')!
     expect(nli).toHaveTextContent('0.380')
-    expect(nli).toHaveTextContent('60%')
-    expect(within(swaps).getByText(/current models/).closest('tr')).toHaveTextContent('70%')
+    expect(within(swaps).queryByRole('columnheader', { name: /Hand-written/ })).not.toBeInTheDocument()
     const tuned = within(section).getByRole('table', { name: 'Fine-tuned classifiers' })
     const minilm = within(tuned).getByText('cross-encoder/ms-marco-MiniLM-L6-v2').closest('tr')!
     expect(minilm).toHaveTextContent('Every weight')

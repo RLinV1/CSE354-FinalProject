@@ -17,12 +17,9 @@ from .report import analyze
 
 ROOT = Path(__file__).parents[2]
 DIST = ROOT / "web" / "dist"
-SYNTHETIC = ROOT / "samples" / "synthetic"
 TABLES = (
     "primary",
     "confusion",
-    "synthetic_pairs",
-    "synthetic_requirements",
     "hypothesis_forms",
     "secondary",
     "extraction",
@@ -135,27 +132,6 @@ def experiments() -> dict:
         "histories": load_histories(folder / "experiments").to_dict("records"),
         "reference": reference,
         "skills": load_skill_comparison(folder / "experiments"),
-    }
-
-
-def preset(path: Path) -> dict:
-    text = path.read_text(encoding="utf-8").strip()
-    return {"id": path.stem, "title": text.splitlines()[0], "text": text}
-
-
-@app.get("/api/presets")
-def presets() -> dict:
-    labels = pd.read_csv(SYNTHETIC / "labels.csv")
-    return {
-        "jobs": [preset(SYNTHETIC / "jobs" / name) for name in labels["job"].unique()],
-        "resumes": [
-            {
-                **preset(SYNTHETIC / "resumes" / row.resume),
-                "job": Path(row.job).stem,
-                "label": row.expected_label,
-            }
-            for row in labels.itertuples()
-        ],
     }
 
 

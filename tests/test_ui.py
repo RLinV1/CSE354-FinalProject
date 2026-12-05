@@ -89,25 +89,6 @@ def write_results(folder: Path, full: bool = True):
             "Good Fit,10,10,30\n",
             encoding="utf-8",
         )
-        (folder / "synthetic_pairs.csv").write_text(
-            "resume,job,expected_label,predicted_label,score,correct\n"
-            "a.txt,j.txt,Good Fit,Good Fit,80,True\n"
-            "b.txt,j.txt,No Fit,Potential Fit,45,False\n",
-            encoding="utf-8",
-        )
-        (folder / "synthetic_requirements.csv").write_text(
-            "resume,requirement,expected_status,predicted_status,evidence,correct\n"
-            "a.txt,Python,covered,covered,Wrote Python,True\n"
-            "b.txt,Python,missing,partial,Baked bread,False\n",
-            encoding="utf-8",
-        )
-        meta["synthetic"] = {
-            "pair_accuracy": 0.5,
-            "requirement_accuracy": 0.5,
-            "covered_detection_accuracy": 1.0,
-            "pairs": 2,
-            "requirements": 2,
-        }
     (folder / "metadata.json").write_text(json.dumps(meta), encoding="utf-8")
 
 
@@ -128,7 +109,7 @@ def test_results_page_headline_compares_with_baselines(tmp_path, monkeypatch):
     assert "50%" in text and "coin flip" in text
 
 
-def test_results_page_shows_comparison_confusion_and_synthetic(tmp_path, monkeypatch):
+def test_results_page_shows_comparison_and_confusion(tmp_path, monkeypatch):
     write_results(tmp_path)
     monkeypatch.setenv("ATS_RESULTS_DIR", str(tmp_path))
     at = AppTest.from_file(RESULTS, default_timeout=30).run()
@@ -136,8 +117,7 @@ def test_results_page_shows_comparison_confusion_and_synthetic(tmp_path, monkeyp
     assert charts(at) == 2
     shapes = [d.value.shape[0] for d in at.dataframe]
     assert 4 in shapes
-    assert 2 in shapes
-    assert any("Synthetic" in h.value for h in at.subheader)
+    assert not any("Synthetic" in h.value for h in at.subheader)
 
 
 def test_results_page_works_without_optional_files(tmp_path, monkeypatch):

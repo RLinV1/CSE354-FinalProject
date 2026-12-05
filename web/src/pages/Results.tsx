@@ -30,8 +30,6 @@ const OTHER: [keyof ResultsData, string, string | null][] = [
   ['gold', 'Hand-labeled requirement pairs', null],
 ]
 
-const STATUSES = ['covered', 'partial', 'missing']
-
 const delta = (a: number | null, b: number | null | undefined, text: (d: number) => string) =>
   isNum(a) && isNum(b) ? text(a - b) : null
 
@@ -157,55 +155,6 @@ function Confusion({ confusion }: { confusion: Row[] }) {
   )
 }
 
-function Synthetic({ pairs, reqs, summary }: { pairs: Row[]; reqs?: Row[] | null; summary: Record<string, number> }) {
-  const expected = STATUSES.filter((s) => reqs?.some((r) => r.expected_status === s))
-  const predicted = STATUSES.filter((s) => reqs?.some((r) => r.predicted_status === s))
-  return (
-    <Section title="Hand-written resumes with known answers">
-      <p className="muted">Five jobs, each with a good, a potential and a no-fit resume. Try them on the Analyze page.</p>
-      <div className="metrics">
-        <Metric label="Pairs labeled right" value={`${Math.round((summary.pair_accuracy ?? 0) * pairs.length)} of ${pairs.length}`} />
-        {isNum(summary.requirement_accuracy) && <Metric label="Requirement status right" value={pct(summary.requirement_accuracy)} />}
-        {isNum(summary.covered_detection_accuracy) && (
-          <Metric label="Covered vs not covered right" value={pct(summary.covered_detection_accuracy)} />
-        )}
-      </div>
-      <DataTable
-        label="Synthetic pairs"
-        rows={pairs.map((p) => ({
-          Resume: p.resume,
-          'Real label': p.expected_label,
-          'Checker said': p.predicted_label,
-          Score: p.score,
-          Result: p.correct ? 'right' : 'wrong',
-        }))}
-      />
-      {reqs && (
-        <>
-          <h3>Requirement status: real (rows) vs what the checker said (columns)</h3>
-          <DataTable
-            label="Requirement status: expected vs predicted"
-            rows={expected.map((e) => ({
-              real: e,
-              ...Object.fromEntries(
-                predicted.map((p) => [p, reqs.filter((r) => r.expected_status === e && r.predicted_status === p).length]),
-              ),
-            }))}
-          />
-          <details>
-            <summary>Every requirement with its evidence</summary>
-            <DataTable
-              label="Synthetic requirements"
-              rows={reqs}
-              columns={Object.keys(reqs[0] ?? {}).filter((k) => k !== 'correct')}
-            />
-          </details>
-        </>
-      )}
-    </Section>
-  )
-}
-
 function AllModels({ experiments }: { experiments: Experiment[] }) {
   const sorted = [...experiments].sort(
     (a, b) => (a.round ?? 1) - (b.round ?? 1) || (b.macro_f1 ?? -1) - (a.macro_f1 ?? -1),
@@ -216,7 +165,7 @@ function AllModels({ experiments }: { experiments: Experiment[] }) {
         <table aria-label="All models we tried">
           <thead>
             <tr>
-              {['Model', 'Round', 'Score', 'Good beats bad', 'Hand-written resumes right', 'Hand-written requirements right'].map(
+              {['Model', 'Round', 'Score', 'Good beats bad'].map(
                 (h) => (
                   <th key={h} scope="col">
                     {h}
@@ -232,8 +181,6 @@ function AllModels({ experiments }: { experiments: Experiment[] }) {
                 <td className="nowrap">Experiment {e.round === 2 ? 2 : 1}</td>
                 <td className="num">{num(e.macro_f1, 3)}</td>
                 <td className="num">{num(e.roc_auc, 3)}</td>
-                <td className="num">{pct(e.synthetic_pair_accuracy)}</td>
-                <td className="num">{pct(e.synthetic_requirement_accuracy)}</td>
               </tr>
             ))}
           </tbody>
@@ -278,13 +225,6 @@ export default function Results() {
           {models.length > 0 && <AllModels experiments={models} />}
           <Comparison primary={data.primary} />
           {data.confusion?.length ? <Confusion confusion={data.confusion} /> : null}
-          {data.synthetic_pairs?.length ? (
-            <Synthetic
-              pairs={data.synthetic_pairs}
-              reqs={data.synthetic_requirements}
-              summary={(meta.synthetic ?? {}) as Record<string, number>}
-            />
-          ) : null}
           <Section title="Other checks">
             {OTHER.map(([key, title, note]) => {
               const rows = data[key] as Row[] | null | undefined
