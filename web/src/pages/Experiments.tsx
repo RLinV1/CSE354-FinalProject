@@ -71,37 +71,48 @@ const drop = (e: Experiment) =>
 
 const SKILL_METHODS: Record<string, string> = { skill_list: 'Our skill list (spaCy)' }
 
-const VERSUS: [string, string, string][] = [
+const VERSUS: [string, string, string, string][] = [
   [
     'Goal',
     'Get the whole pipeline working with small, fast models, and see whether training on the answers helps.',
     'Experiment 1 scored low, so use the strongest models a 6 GB laptop GPU can run, and test several for each step.',
+    'Fit the best models on an 8 GB GPU, and let the trained model read whole resumes.',
   ],
-  ['Step 1: find skills', 'spaCy and our skill list', 'spaCy and our skill list, compared with two job-ad skill models'],
+  [
+    'Step 1: find skills',
+    'spaCy and our skill list',
+    'spaCy and our skill list, compared with two job-ad skill models',
+    'spaCy and our skill list',
+  ],
   [
     'Step 2: find candidate lines',
     'MiniLM (all-MiniLM-L6-v2, 22M parameters)',
     'BGE-large (335M); also tried MiniLM, MPNet and mxbai-embed-large',
+    'BGE-large (335M) with its query prefix; also tried Qwen3-Embedding (0.6B)',
   ],
   [
     'Step 3: re-rank the lines',
     'MiniLM re-ranker (22M)',
     'BGE-reranker-v2-m3 (568M); also tried the MiniLM and mxbai re-rankers',
+    'Qwen3 re-ranker (0.6B), which beat BGE-reranker-v2-m3',
   ],
   [
     'Step 4: check the evidence',
     'MiniLM NLI, then DeBERTa-v3-base NLI (184M)',
     'DeBERTa-v3-large NLI (435M); also tried MiniLM and DeBERTa-v3-base NLI',
+    'DeBERTa-v3-large NLI (435M); also tried a zero-shot DeBERTa-v3-large',
   ],
   [
     'Trained classifier',
     'DeBERTa-v3-base, every weight trained, 85/15 train/practice split',
     'DeBERTa-v3-large trained with LoRA, 80/20 split; also MiniLM, JobBERT and BGE-reranker',
+    'ModernBERT-large NLI (395M) trained with LoRA, reading 2,048 tokens instead of 512; also blended with the simpler models',
   ],
   [
     'How it was tested',
     'Each model run once on all test pairs.',
     'One model swapped at a time on the same 400 test pairs; the winners then run on all test pairs.',
+    'Same as Experiment 2.',
   ],
 ]
 
@@ -137,22 +148,24 @@ function Table({ label, head, rows }: { label: string; head: string[]; rows: (st
 
 function Versus() {
   return (
-    <Section title="Experiment 1 vs Experiment 2">
+    <Section title="Experiment 1 vs 2 vs 3">
       <div className="table-wrap">
-        <table aria-label="Experiment 1 vs Experiment 2">
+        <table aria-label="Experiment 1 vs 2 vs 3">
           <thead>
             <tr>
               <th scope="col">Part</th>
               <th scope="col">Experiment 1: small starting models</th>
               <th scope="col">Experiment 2: stronger models</th>
+              <th scope="col">Experiment 3: models for an 8 GB GPU</th>
             </tr>
           </thead>
           <tbody>
-            {VERSUS.map(([part, first, second]) => (
+            {VERSUS.map(([part, first, second, third]) => (
               <tr key={part}>
                 <th scope="row">{part}</th>
                 <td>{first}</td>
                 <td>{second}</td>
+                <td>{third}</td>
               </tr>
             ))}
           </tbody>

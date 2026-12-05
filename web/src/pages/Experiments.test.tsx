@@ -76,15 +76,18 @@ describe('Experiments page', () => {
     expect(row).toHaveTextContent('Learns which resume words go with each answer. Never sees the job.')
   })
 
-  it('shows clearly what experiment 1 and experiment 2 were', async () => {
+  it('shows clearly what experiments 1, 2 and 3 were, side by side', async () => {
     mockFetch({ '/api/experiments': { body: data } })
     render(<Experiments />)
-    const versus = await screen.findByRole('table', { name: 'Experiment 1 vs Experiment 2' })
+    const versus = await screen.findByRole('table', { name: 'Experiment 1 vs 2 vs 3' })
+    expect(within(versus).getByRole('columnheader', { name: /Experiment 3/ })).toBeInTheDocument()
     const row = (label: string) => within(versus).getByRole('rowheader', { name: label }).closest('tr')!
     expect(row('Step 2: find candidate lines')).toHaveTextContent('all-MiniLM-L6-v2')
     expect(row('Step 2: find candidate lines')).toHaveTextContent('BGE-large')
+    expect(row('Step 3: re-rank the lines')).toHaveTextContent('Qwen3 re-ranker')
     expect(row('Step 4: check the evidence')).toHaveTextContent('DeBERTa-v3-large NLI')
     expect(row('Trained classifier')).toHaveTextContent('LoRA')
+    expect(row('Trained classifier')).toHaveTextContent('ModernBERT-large NLI')
     const first = screen.getByRole('region', { name: 'Experiment 1: small starting models' })
     const firstTable = within(first).getByRole('table', { name: 'Experiment 1 results' })
     expect(within(firstTable).getByText(/Large AI model trained on our data/).closest('tr')).toHaveTextContent('0.487')

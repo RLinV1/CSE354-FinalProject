@@ -66,17 +66,18 @@ Differences under about 0.03 are noise.
 
 ## Experiments
 
-### Experiment 1 vs Experiment 2
+### Experiment 1 vs 2 vs 3
 
-| Step | Experiment 1 (size) | Experiment 2 (size) |
-|---|---|---|
-| 1. Find skills | spaCy + skill list | same, plus two skill-finding models to compare |
-| 2. Find candidate lines | MiniLM (22M) | BGE-large (335M) |
-| 3. Re-rank | MiniLM (22M) | BGE-reranker-v2-m3 (568M) |
-| 4. Check the evidence | MiniLM (82M), then DeBERTa-v3-base (184M) | DeBERTa-v3-large (435M) |
-| Trained model | DeBERTa-v3-base, every weight (184M) | DeBERTa-v3-large, LoRA add-on layers (435M) |
-| Training / practice split | 85 / 15 | 80 / 20 by job |
-| Comparing models | each on all test pairs | one model swapped at a time, 400 test pairs |
+| Step | Experiment 1 (size) | Experiment 2 (size) | Experiment 3 (size) |
+|---|---|---|---|
+| Goal | get it working with small models | strongest models for a 6 GB GPU | best models for an 8 GB GPU, read whole resumes |
+| 1. Find skills | spaCy + skill list | same, plus two skill-finding models to compare | spaCy + skill list |
+| 2. Find candidate lines | MiniLM (22M) | BGE-large (335M) | BGE-large (335M), with its query prefix |
+| 3. Re-rank | MiniLM (22M) | BGE-reranker-v2-m3 (568M) | Qwen3 re-ranker (0.6B) |
+| 4. Check the evidence | MiniLM (82M), then DeBERTa-v3-base (184M) | DeBERTa-v3-large (435M) | DeBERTa-v3-large (435M) |
+| Trained model | DeBERTa-v3-base, every weight (184M) | DeBERTa-v3-large, LoRA (435M) | ModernBERT-large NLI, LoRA (395M), 2,048 tokens |
+| Training / practice split | 85 / 15 | 80 / 20 by job | 80 / 20 by job |
+| Comparing models | each on all test pairs | one model swapped at a time, 400 test pairs | same as Experiment 2 |
 
 ### Results so far
 
