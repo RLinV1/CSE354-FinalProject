@@ -1,0 +1,108 @@
+{
+  "name": "screen_cross_qwen3",
+  "title": "Pipeline sample: step 3 with the Qwen3 re-ranker instead of BGE",
+  "why": "Changes only the model that re-ranks candidate lines, to a 0.6B re-ranker that reads a task instruction.",
+  "date": "2026-12-04",
+  "job_blind": false,
+  "test": {
+    "accuracy": 0.38,
+    "spearman": 0.0318,
+    "roc_auc": 0.5028,
+    "macro_f1": 0.3662
+  },
+  "stages": [
+    {
+      "scorer": "keyword_overlap",
+      "accuracy": 0.3775,
+      "spearman": 0.0322,
+      "roc_auc": 0.5065,
+      "macro_f1": 0.3421
+    },
+    {
+      "scorer": "sbert_document",
+      "accuracy": 0.415,
+      "spearman": 0.1915,
+      "roc_auc": 0.6098,
+      "macro_f1": 0.3789
+    },
+    {
+      "scorer": "sbert_requirements",
+      "accuracy": 0.4275,
+      "spearman": 0.1177,
+      "roc_auc": 0.557,
+      "macro_f1": 0.3435
+    },
+    {
+      "scorer": "cross_requirements",
+      "accuracy": 0.3975,
+      "spearman": 0.0628,
+      "roc_auc": 0.5276,
+      "macro_f1": 0.3312
+    },
+    {
+      "scorer": "nli_coverage",
+      "accuracy": 0.3775,
+      "spearman": -0.0504,
+      "roc_auc": 0.4584,
+      "macro_f1": 0.3471
+    },
+    {
+      "scorer": "combined",
+      "accuracy": 0.38,
+      "spearman": 0.0318,
+      "roc_auc": 0.5028,
+      "macro_f1": 0.3662
+    }
+  ],
+  "gold": [
+    {
+      "method": "cross_encoder",
+      "accuracy": 0.5506,
+      "precision": 0.4867,
+      "recall": 0.9605,
+      "f1": 0.646,
+      "false_support_vocab_only": 0.8833,
+      "pairs": 178
+    },
+    {
+      "method": "nli_raw",
+      "accuracy": 0.7303,
+      "precision": 0.7121,
+      "recall": 0.6184,
+      "f1": 0.662,
+      "false_support_vocab_only": 0.15,
+      "pairs": 178
+    },
+    {
+      "method": "nli_template",
+      "accuracy": 0.6966,
+      "precision": 0.6571,
+      "recall": 0.6053,
+      "f1": 0.6301,
+      "false_support_vocab_only": 0.2333,
+      "pairs": 178
+    }
+  ],
+  "models": {
+    "bi_encoder": "BAAI/bge-large-en-v1.5",
+    "cross_encoder": "tomaarsen/Qwen3-Reranker-0.6B-seq-cls",
+    "nli": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli"
+  },
+  "config": {
+    "k": 5,
+    "hypothesis_form": "raw",
+    "premise_window": 1,
+    "support_threshold": 0.5,
+    "contradiction_threshold": 0.5,
+    "partial_threshold": 0.02,
+    "coverage_weight": 0.7,
+    "label_thresholds": [
+      34.81,
+      40.53
+    ]
+  },
+  "test_pairs": 400,
+  "train_pairs": 500,
+  "round": 3,
+  "branch": "model-upgrade-8gb-v2"
+}

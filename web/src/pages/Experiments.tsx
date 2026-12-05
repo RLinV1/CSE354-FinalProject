@@ -163,7 +163,7 @@ function Versus() {
 }
 
 function FirstRound({ experiments }: { experiments: Experiment[] }) {
-  const rows = experiments.filter((e) => e.round !== 2)
+  const rows = experiments.filter((e) => (e.round ?? 1) === 1)
   if (!rows.length) return null
   return (
     <Section title="Experiment 1: small starting models">
@@ -178,7 +178,7 @@ function FirstRound({ experiments }: { experiments: Experiment[] }) {
 }
 
 function SecondRound({ experiments, skills }: { experiments: Experiment[]; skills: ExperimentsData['skills'] }) {
-  const screens = experiments.filter(isScreen)
+  const screens = experiments.filter((e) => isScreen(e) && e.round === 2)
   const tuned = experiments.filter((e) => e.round === 2 && e.name.startsWith('finetune_'))
   const missing = [
     !screens.length && 'pipeline model swaps',
@@ -254,6 +254,30 @@ function SecondRound({ experiments, skills }: { experiments: Experiment[]; skill
         </>
       )}
       {missing.length > 0 && <p className="info">Not run yet: {missing.join(', ')}.</p>}
+    </Section>
+  )
+}
+
+function ThirdRound({ experiments }: { experiments: Experiment[] }) {
+  const rows = experiments.filter((e) => e.round === 3)
+  if (!rows.length) return null
+  return (
+    <Section title="Experiment 3: models for an 8 GB GPU">
+      <p className="muted">
+        Run on the <code>model-upgrade-8gb-v2</code> branch: the checker with Qwen3 models, and ModernBERT-large trained
+        on our pairs, reading up to 2,048 tokens instead of 512. Rows marked "Pipeline sample" use 400 test pairs; the
+        rest use all 1,759.
+      </p>
+      <Table
+        label="Experiment 3 results"
+        head={['Experiment', 'Score', 'Good beats bad', 'Drop with wrong job']}
+        rows={rows.map((e) => [
+          e.title,
+          num(e.macro_f1, 3),
+          num(e.roc_auc, 3),
+          isNum(drop(e)) ? signed(drop(e)!) : '-',
+        ])}
+      />
     </Section>
   )
 }
@@ -343,7 +367,7 @@ export default function Experiments() {
                           {r.job_blind && <span className="badge partial">ignores job</span>}
                           {r.kind !== 'experiment' && <span className="badge ref">reference</span>}
                           {r.kind === 'experiment' && (
-                            <span className="badge ref">Experiment {r.round === 2 ? 2 : 1}</span>
+                            <span className="badge ref">Experiment {r.round ?? 1}</span>
                           )}
                         </div>
                         {r.why && <p className="exp-why">{r.why}</p>}
@@ -360,6 +384,7 @@ export default function Experiments() {
           <Versus />
           <FirstRound experiments={data.experiments} />
           <SecondRound experiments={data.experiments} skills={data.skills} />
+          <ThirdRound experiments={data.experiments} />
           <Section title="Scores by experiment">
             <p className="muted">Grey bars are the guessing baselines. Higher is better.</p>
             <div className="chart">

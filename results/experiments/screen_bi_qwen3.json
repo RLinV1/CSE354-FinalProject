@@ -1,0 +1,108 @@
+{
+  "name": "screen_bi_qwen3",
+  "title": "Pipeline sample: step 2 with Qwen3-Embedding-0.6B instead of BGE-large",
+  "why": "Changes only the model that finds candidate lines, to an embedding model that reads a task instruction.",
+  "date": "2026-12-04",
+  "job_blind": false,
+  "test": {
+    "accuracy": 0.385,
+    "spearman": 0.0406,
+    "roc_auc": 0.515,
+    "macro_f1": 0.3235
+  },
+  "stages": [
+    {
+      "scorer": "keyword_overlap",
+      "accuracy": 0.3775,
+      "spearman": 0.0322,
+      "roc_auc": 0.5065,
+      "macro_f1": 0.3421
+    },
+    {
+      "scorer": "sbert_document",
+      "accuracy": 0.445,
+      "spearman": 0.1237,
+      "roc_auc": 0.5545,
+      "macro_f1": 0.393
+    },
+    {
+      "scorer": "sbert_requirements",
+      "accuracy": 0.3975,
+      "spearman": 0.041,
+      "roc_auc": 0.5186,
+      "macro_f1": 0.3482
+    },
+    {
+      "scorer": "cross_requirements",
+      "accuracy": 0.41,
+      "spearman": 0.0367,
+      "roc_auc": 0.512,
+      "macro_f1": 0.3467
+    },
+    {
+      "scorer": "nli_coverage",
+      "accuracy": 0.395,
+      "spearman": -0.0507,
+      "roc_auc": 0.4733,
+      "macro_f1": 0.3157
+    },
+    {
+      "scorer": "combined",
+      "accuracy": 0.385,
+      "spearman": 0.0406,
+      "roc_auc": 0.515,
+      "macro_f1": 0.3235
+    }
+  ],
+  "gold": [
+    {
+      "method": "cross_encoder",
+      "accuracy": 0.6461,
+      "precision": 0.6066,
+      "recall": 0.4868,
+      "f1": 0.5401,
+      "false_support_vocab_only": 0.3333,
+      "pairs": 178
+    },
+    {
+      "method": "nli_raw",
+      "accuracy": 0.7303,
+      "precision": 0.7121,
+      "recall": 0.6184,
+      "f1": 0.662,
+      "false_support_vocab_only": 0.15,
+      "pairs": 178
+    },
+    {
+      "method": "nli_template",
+      "accuracy": 0.6966,
+      "precision": 0.6571,
+      "recall": 0.6053,
+      "f1": 0.6301,
+      "false_support_vocab_only": 0.2333,
+      "pairs": 178
+    }
+  ],
+  "models": {
+    "bi_encoder": "Qwen/Qwen3-Embedding-0.6B",
+    "cross_encoder": "BAAI/bge-reranker-v2-m3",
+    "nli": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli"
+  },
+  "config": {
+    "k": 5,
+    "hypothesis_form": "raw",
+    "premise_window": 0,
+    "support_threshold": 0.5,
+    "contradiction_threshold": 0.5,
+    "partial_threshold": 0.1,
+    "coverage_weight": 0.7,
+    "label_thresholds": [
+      25.0,
+      32.18
+    ]
+  },
+  "test_pairs": 400,
+  "train_pairs": 500,
+  "round": 3,
+  "branch": "model-upgrade-8gb-v2"
+}

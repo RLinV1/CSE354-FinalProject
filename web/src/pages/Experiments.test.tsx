@@ -125,6 +125,26 @@ describe('Experiments page', () => {
     expect(section).toHaveTextContent('Not run yet: pipeline model swaps, skill finding.')
   })
 
+  it('shows experiment 3 on its own, kept out of experiments 1 and 2', async () => {
+    const third = [
+      { name: 'pipeline_8gb', title: 'Our pipeline with the 8 GB model set', why: '', job_blind: false, macro_f1: 0.3611, roc_auc: 0.5393, round: 3 },
+      { name: 'screen_cross_qwen3', title: 'Pipeline sample: step 3 with the Qwen3 re-ranker', why: '', job_blind: false, macro_f1: 0.3662, roc_auc: 0.5028, round: 3 },
+    ]
+    mockFetch({ '/api/experiments': { body: { ...data, experiments: [...data.experiments, ...third] } } })
+    render(<Experiments />)
+    const section = await screen.findByRole('region', { name: /^Experiment 3/ })
+    expect(section).toHaveTextContent('model-upgrade-8gb-v2')
+    const table = within(section).getByRole('table', { name: 'Experiment 3 results' })
+    expect(within(table).getByText('Our pipeline with the 8 GB model set').closest('tr')).toHaveTextContent('0.361')
+    expect(within(table).getByText(/step 3 with the Qwen3 re-ranker/).closest('tr')).toHaveTextContent('0.366')
+    const first = screen.getByRole('table', { name: 'Experiment 1 results' })
+    expect(within(first).queryByText(/8 GB/)).not.toBeInTheDocument()
+    const swaps = screen.getByRole('table', { name: 'Pipeline model swaps' })
+    expect(within(swaps).queryByText(/Qwen3/)).not.toBeInTheDocument()
+    const main = screen.getByRole('table', { name: 'Experiments' })
+    expect(within(main).getByText('Our pipeline with the 8 GB model set').closest('tr')).toHaveTextContent('Experiment 3')
+  })
+
   it('explains how to produce experiments when there are none', async () => {
     mockFetch({ '/api/experiments': { body: { experiments: [], histories: [], reference: [] } } })
     render(<Experiments />)
