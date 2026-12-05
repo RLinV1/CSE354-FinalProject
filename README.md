@@ -94,7 +94,7 @@ Experiment 2 replaced every model with a larger one. Model by model:
 | Trained model: DeBERTa-v3-base | 0.430 | 0.665 | 8 of 15 | - |
 | **Experiment 2** | | | | |
 | Checker with large models, as downloaded | *queued* | *queued* | 12 of 15 | **79%** |
-| Trained model: DeBERTa-v3-large, fixed | *training* (practice after pass 2: 0.435 / 0.727) | | | |
+| Trained model: DeBERTa-v3-large | **0.439** | **0.702** | 8 of 15 | - |
 | Model swaps in the checker, skill finding, other trained models | *queued* | | | |
 | **Simple comparisons** | | | | |
 | Word-count model, resume only (never reads the job) | 0.441 | 0.670 | - | - |
@@ -105,7 +105,8 @@ A word-count model counts which words appear (like "Python" or "nurse") and lear
 
 ### What we learned
 
-- **The labels mostly follow the resume, not the job.** 99.9% of test resumes also appear in training, so a word-count model that never reads the job (0.441) can memorise resumes and beat most real models. The wrong-job test shows which models really read the job: Experiment 1's trained model fell from 0.430 to 0.341 when given the wrong job.
+- **The labels mostly follow the resume, not the job.** 99.9% of test resumes also appear in training, so a word-count model that never reads the job (0.441) can memorise resumes and beat most real models. The wrong-job test shows which models really read the job: Experiment 2's large trained model fell the most, from 0.439 to 0.328 when given the wrong job (Experiment 1's fell from 0.430 to 0.341).
+- **The larger trained model ranks better, not labels better.** DeBERTa-v3-large puts a Good Fit above a No Fit 70% of the time, up from 66.5% and the best of any model, but its Score (0.439) is only 0.009 above Experiment 1's, which is within noise.
 - **The labels are noisy.** The same resume gets its usual label only 57% of the time across different jobs, which caps every model's score.
 - **Bigger checker models find evidence better.** On the hand-written resumes, the share of requirements marked correctly went from 62% (small models) to 79% (large models).
 - **Training the large model needed three fixes.** The downloaded model is stored in a low-precision number format, which turned every weight into "not a number" on the first update; it is now loaded in full precision. Updates that would break the weights are now skipped and counted. And the model's last layer had its labels in the opposite order to ours (No Fit sat where Good Fit should be), so it started out believing the opposite; putting them in the right order raised its first-pass practice Score from 0.242 to 0.370.
