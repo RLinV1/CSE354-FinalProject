@@ -94,7 +94,6 @@ Experiment 2 replaced every model with a larger one. Model by model:
 | Trained model: DeBERTa-v3-base | 0.430 | 0.665 | 8 of 15 | - |
 | **Experiment 2** | | | | |
 | Checker with large models, as downloaded | *queued* | *queued* | 12 of 15 | **79%** |
-| Trained model: DeBERTa-v3-large, first try (labels started reversed) | 0.408 | 0.571 | 9 of 15 | - |
 | Trained model: DeBERTa-v3-large, fixed | *training* (practice after pass 2: 0.435 / 0.727) | | | |
 | Model swaps in the checker, skill finding, other trained models | *queued* | | | |
 | **Simple comparisons** | | | | |
