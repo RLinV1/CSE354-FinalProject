@@ -9,14 +9,15 @@ import Results from './Results'
 describe('Results page', () => {
 
   it('lists every model we tried with its scores', async () => {
-    mockFetch({ '/api/results': { body: results }, '/api/experiments': { body: experiments } })
+    const third = { name: 'pipeline_8gb', title: 'Our pipeline with the 8 GB model set', why: '', job_blind: false, macro_f1: 0.3611, roc_auc: 0.5393, round: 3 }
+    mockFetch({ '/api/results': { body: results }, '/api/experiments': { body: { ...experiments, experiments: [...experiments.experiments, third] } } })
     render(<Results />)
     const all = await screen.findByRole('table', { name: 'All models we tried' })
     const row = (title: RegExp) => within(all).getByText(title).closest('tr')!
     expect(row(/Small AI model trained on our data/)).toHaveTextContent('Experiment 2')
     expect(row(/Small AI model trained on our data/)).toHaveTextContent('0.452')
     expect(row(/Word-count model, resume only/)).toHaveTextContent('Experiment 1')
-    expect(within(all).getByText(/current models/)).toBeInTheDocument()
+    expect(row(/8 GB model set/)).toHaveTextContent('Experiment 3')
     expect(within(all).getByRole('columnheader', { name: 'Score' })).toBeInTheDocument()
     expect(within(all).getByRole('columnheader', { name: 'Good beats bad' })).toBeInTheDocument()
     expect(within(all).queryByRole('columnheader', { name: /Hand-written/ })).not.toBeInTheDocument()

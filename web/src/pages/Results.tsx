@@ -178,7 +178,7 @@ function AllModels({ experiments }: { experiments: Experiment[] }) {
             {sorted.map((e) => (
               <tr key={e.name}>
                 <td title={e.why}>{e.title}</td>
-                <td className="nowrap">Experiment {e.round === 2 ? 2 : 1}</td>
+                <td className="nowrap">Experiment {e.round ?? 1}</td>
                 <td className="num">{num(e.macro_f1, 3)}</td>
                 <td className="num">{num(e.roc_auc, 3)}</td>
               </tr>
