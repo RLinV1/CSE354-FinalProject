@@ -96,6 +96,10 @@ Experiment 2 replaced every model with a larger one. Model by model:
 | Checker with large models, as downloaded | *queued* | *queued* |
 | Trained model: DeBERTa-v3-large | **0.439** | **0.702** |
 | Model swaps in the checker, skill finding, other trained models | *queued* | |
+| **Experiment 3** (branch `model-upgrade-8gb-v2`) | | |
+| Checker with the 8 GB model set, as downloaded | 0.361 | 0.539 |
+| Trained model: ModernBERT-large NLI | **0.456** | 0.664 |
+| ModernBERT plus the simpler models, blended | 0.452 | **0.767** |
 | **Simple comparisons** | | |
 | Word-count model, resume only (never reads the job) | 0.441 | 0.670 |
 | Word-count model, resume and job | 0.436 | 0.647 |
@@ -109,6 +113,42 @@ A word-count model counts which words appear (like "Python" or "nurse") and lear
 - **The larger trained model ranks better, not labels better.** DeBERTa-v3-large puts a Good Fit above a No Fit 70% of the time, up from 66.5% and the best of any model, but its Score (0.439) is only 0.009 above Experiment 1's, which is within noise.
 - **The labels are noisy.** The same resume gets its usual label only 57% of the time across different jobs, which caps every model's score.
 - **Training the large model needed three fixes.** The downloaded model is stored in a low-precision number format, which turned every weight into "not a number" on the first update; it is now loaded in full precision. Updates that would break the weights are now skipped and counted. And the model's last layer had its labels in the opposite order to ours (No Fit sat where Good Fit should be), so it started out believing the opposite; putting them in the right order raised its first-pass practice Score from 0.242 to 0.370.
+
+### Experiment 3: models for an 8 GB GPU
+
+Run on the `model-upgrade-8gb-v2` branch. It tried a different set of models that fit an 8 GB GPU:
+
+- **Checker:** Qwen3-Embedding (0.6B) and the Qwen3 re-ranker (0.6B) tested against BGE, and a zero-shot DeBERTa-v3-large evidence checker. Each swap uses 400 test pairs. The best set was then scored on all test pairs.
+- **Trained model:** ModernBERT-large NLI (395M), trained with LoRA. It reads up to 2,048 tokens instead of 512, so most resumes are read whole.
+- **Blend:** ModernBERT's answer combined with the word-count model, tuned on the practice pairs.
+
+Model swaps (400 test pairs):
+
+| Checker models | Score | Good beats bad |
+|---|---|---|
+| BGE-large, BGE-reranker, DeBERTa-v3-large (baseline) | 0.333 | 0.506 |
+| Step 2: Qwen3-Embedding instead of BGE-large | 0.324 | 0.515 |
+| Step 3: Qwen3 re-ranker instead of BGE-reranker | 0.366 | 0.503 |
+| Step 4: zero-shot DeBERTa-v3-large checker | 0.339 | 0.527 |
+
+Each checker step on all 1,759 test pairs, Experiment 1's small models → the 8 GB set:
+
+| Step | Score | Good beats bad |
+|---|---|---|
+| Whole resume vs whole job (MiniLM → BGE-large) | 0.341 → 0.361 | 0.555 → 0.608 |
+| Re-ranking the closest lines (MiniLM → Qwen3) | 0.355 → 0.378 | 0.541 → 0.581 |
+| Each requirement vs its closest line | 0.344 → 0.341 | 0.535 → 0.541 |
+| Checking a line proves the requirement (MiniLM → DeBERTa-v3-large) | 0.333 → 0.328 | 0.531 → 0.493 |
+| Matching skill words (no model) | 0.361 → 0.370 | 0.579 → 0.571 |
+| All steps combined | 0.387 → 0.361 | 0.592 → 0.539 |
+
+**What it shows.**
+- Larger models help single steps, but the combined checker got worse (0.387 → 0.361). The evidence-checking step falls below a coin flip (0.493).
+- ModernBERT scores best of any single trained model (0.456), but within noise of the word-count model that only reads the resume (0.441). It ranks worse than DeBERTa-v3-large (0.664 vs 0.702).
+- With the wrong job, ModernBERT drops from 0.456 to 0.352, so it does read the job.
+- The blend ranks best of everything (0.767), but part of that comes from the word-count model, which memorises resumes.
+
+The trained model weights are not in the repository; only the results are recorded here.
 
 ### How the trained model is trained
 

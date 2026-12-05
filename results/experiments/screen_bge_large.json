@@ -1,0 +1,108 @@
+{
+  "name": "screen_bge_large",
+  "title": "Pipeline sample: baseline (BGE-large with query prefix, BGE-reranker, DeBERTa-v3-large)",
+  "why": "The reference for Experiment 3's model swaps: BGE-large now gets the query prefix it was trained to expect. Same 400 test pairs as the swaps below.",
+  "date": "2026-12-04",
+  "job_blind": false,
+  "test": {
+    "accuracy": 0.3725,
+    "spearman": 0.0302,
+    "roc_auc": 0.5056,
+    "macro_f1": 0.3326
+  },
+  "stages": [
+    {
+      "scorer": "keyword_overlap",
+      "accuracy": 0.3775,
+      "spearman": 0.0322,
+      "roc_auc": 0.5065,
+      "macro_f1": 0.3421
+    },
+    {
+      "scorer": "sbert_document",
+      "accuracy": 0.415,
+      "spearman": 0.1915,
+      "roc_auc": 0.6098,
+      "macro_f1": 0.3789
+    },
+    {
+      "scorer": "sbert_requirements",
+      "accuracy": 0.4275,
+      "spearman": 0.1177,
+      "roc_auc": 0.557,
+      "macro_f1": 0.3435
+    },
+    {
+      "scorer": "cross_requirements",
+      "accuracy": 0.4075,
+      "spearman": 0.0692,
+      "roc_auc": 0.5354,
+      "macro_f1": 0.3557
+    },
+    {
+      "scorer": "nli_coverage",
+      "accuracy": 0.39,
+      "spearman": -0.0608,
+      "roc_auc": 0.4447,
+      "macro_f1": 0.3437
+    },
+    {
+      "scorer": "combined",
+      "accuracy": 0.3725,
+      "spearman": 0.0302,
+      "roc_auc": 0.5056,
+      "macro_f1": 0.3326
+    }
+  ],
+  "gold": [
+    {
+      "method": "cross_encoder",
+      "accuracy": 0.6067,
+      "precision": 0.65,
+      "recall": 0.1711,
+      "f1": 0.2708,
+      "false_support_vocab_only": 0.1167,
+      "pairs": 178
+    },
+    {
+      "method": "nli_raw",
+      "accuracy": 0.764,
+      "precision": 0.7179,
+      "recall": 0.7368,
+      "f1": 0.7273,
+      "false_support_vocab_only": 0.1667,
+      "pairs": 178
+    },
+    {
+      "method": "nli_template",
+      "accuracy": 0.6966,
+      "precision": 0.6447,
+      "recall": 0.6447,
+      "f1": 0.6447,
+      "false_support_vocab_only": 0.2667,
+      "pairs": 178
+    }
+  ],
+  "models": {
+    "bi_encoder": "BAAI/bge-large-en-v1.5",
+    "cross_encoder": "BAAI/bge-reranker-v2-m3",
+    "nli": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli"
+  },
+  "config": {
+    "k": 5,
+    "hypothesis_form": "raw",
+    "premise_window": 1,
+    "support_threshold": 0.4,
+    "contradiction_threshold": 0.5,
+    "partial_threshold": 0.5,
+    "coverage_weight": 0.7,
+    "label_thresholds": [
+      25.18,
+      33.78
+    ]
+  },
+  "test_pairs": 400,
+  "train_pairs": 500,
+  "round": 3,
+  "branch": "model-upgrade-8gb-v2"
+}
