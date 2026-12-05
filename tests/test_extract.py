@@ -177,3 +177,149 @@ def test_license_line_is_a_requirement():
     assert texts(segment_job("Requirements:\n- Active Registered Nurse license", SKILLS)) == [
         "Active Registered Nurse license"
     ]
+
+
+def test_glued_heading_with_colon_keeps_the_requirement_text():
+    reqs = texts(
+        segment_job("Requirements:Demonstrate strong mechanical aptitude and Python skills", SKILLS)
+    )
+    assert reqs == ["Demonstrate strong mechanical aptitude and Python skills"]
+
+
+def test_labelled_line_keeps_the_text_after_the_colon():
+    reqs = texts(segment_job("Key Skills: Angular 10, Python and SQL", SKILLS))
+    assert reqs == ["Angular 10, Python and SQL"]
+
+
+def test_labelled_heading_after_a_sentence_is_split():
+    reqs = texts(segment_job("Strong SQL skills.Requirements:Experience with Docker", SKILLS))
+    assert reqs == ["Strong SQL skills.", "Experience with Docker"]
+
+
+def test_labelled_resume_line_sets_its_section():
+    units = segment_resume("Key Skills: Python, SQL\nExperience: Built ETL pipelines")
+    assert [(u.section, u.text) for u in units] == [
+        ("skills", "Python, SQL"),
+        ("experience", "Built ETL pipelines"),
+    ]
+
+
+def test_lowercase_text_after_a_label_does_not_join_the_heading():
+    units = segment_resume("Skills: python, sql")
+    assert [(u.section, u.text) for u in units] == [("skills", "python, sql")]
+
+
+def test_heading_only_resume_units_are_dropped():
+    units = segment_resume("Skill\nSkills:\nSummary\nExperience\nCertification\nPython")
+    assert texts(units) == ["Python"]
+
+
+def test_single_real_skill_is_kept():
+    assert texts(segment_resume("Skills\nPython")) == ["Python"]
+
+
+def test_job_history_blob_splits_at_each_date_range():
+    ranges = ["02/2008to04/2012", "05/2005 to 04/2008", "01/2003-Current", "2015 - Present"]
+    blob = "Analyst " + " ".join(f"{r} Acme Corp {'worked on reports ' * 6}" for r in ranges)
+    units = texts(segment_resume(blob))
+    assert len(units) == 5
+    for unit, date in zip(units[1:], ranges, strict=True):
+        assert unit.startswith(date)
+
+
+def test_short_lines_keep_their_dates():
+    assert texts(segment_resume("Accountant at Acme 2014 - Present")) == [
+        "Accountant at Acme 2014 - Present"
+    ]
+
+
+def test_glued_sentences_in_a_long_unit_are_split():
+    long_unit = (
+        " ".join(["maintained"] * 70) + " databases for departmental useIdentified system issues"
+    )
+    units = texts(segment_resume(long_unit))
+    assert len(units) == 2
+    assert units[0].endswith("departmental use")
+    assert units[1] == "Identified system issues"
+
+
+def test_camel_case_words_survive_in_normal_lines():
+    assert texts(segment_resume("Skills\nJavaScript, PowerBI, TypeScript")) == [
+        "JavaScript, PowerBI, TypeScript"
+    ]
+
+
+def test_marketing_sentence_with_a_weak_cue_is_not_a_requirement():
+    text = (
+        "Personal development and becoming the best you is all about growth and exploring new "
+        "skills and opportunities  both in and out of the office."
+    )
+    assert segment_job(text, SKILLS) == []
+
+
+def test_company_voice_needs_a_strong_cue():
+    assert texts(segment_job("You must have 3+ years of experience with Python.", SKILLS)) == [
+        "You must have 3+ years of experience with Python."
+    ]
+    assert segment_job("Join us and grow your skills with Python.", SKILLS) == []
+    assert segment_job("We value strong teamwork and our Python skills culture.", SKILLS) == []
+    assert texts(segment_job("Our ideal candidate has a Bachelor's degree.", SKILLS)) == [
+        "Our ideal candidate has a Bachelor's degree."
+    ]
+    assert texts(segment_job("You will need Python proficiency.", SKILLS)) == [
+        "You will need Python proficiency."
+    ]
+
+
+NOT_REQUIREMENTS = [
+    "Education And Experience",
+    "Key Supervisory Responsibilities",
+    "Knowledge, Skills And Abilities",
+    "Required Qualifications, Capabilities, And Skills",
+    "Preferred Qualifications, Capabilities, And Skills",
+    "Desired Skills & Experience",
+    "Required Experience & Skills",
+    "Required Skills & Experience",
+    "Job Requirement",
+    "Type Of Hire",
+    "Why AppFolio",
+    "Engr KnowledgeComprehensionIndustryGov StandardsInformation "
+    "Technology FluencyResearch Methods",
+    "Perform related and unrelated duties as required.",
+    "Employees are expected to follow the Firm's current COVID-19 or other infectious disease "
+    "health and safety requirements, including local requirements.",
+    "This role is also eligible for bonus, equity and benefits.",
+    "Position Type: Full-Time, W2 Direct Hire. (",
+]
+
+
+@pytest.mark.parametrize("line", NOT_REQUIREMENTS)
+def test_headings_and_non_qualifications_are_dropped(line):
+    reqs = texts(segment_job(f"Requirements:\n{line}\n- 5+ years of Python", SKILLS))
+    assert reqs == ["5+ years of Python"]
+
+
+def test_degree_and_short_requirement_lines_are_not_headings():
+    reqs = texts(segment_job("Bachelor of Computer Engineering\nFamiliarity with Linux.", SKILLS))
+    assert reqs == ["Bachelor of Computer Engineering", "Familiarity with Linux."]
+
+
+def test_long_job_blob_is_split_and_each_piece_judged():
+    tools = ["Alpha", "Beta", "Gamma", "Delta", "Omega"] * 2
+    blob = "".join(f"Experience with {t} systems and related tooling in production" for t in tools)
+    blob += "Managing the plant capital budget"
+    reqs = texts(segment_job(blob, SKILLS))
+    assert len(reqs) == 10
+    assert reqs[0] == "Experience with Alpha systems and related tooling in production"
+    assert all(r.startswith("Experience with") for r in reqs)
+
+
+def test_inline_label_in_a_long_line_is_split():
+    filler = " ".join(["Join our friendly team"] * 10)
+    text = f"{filler} What you'll do: Strong Python skills required"
+    assert texts(segment_job(text, SKILLS)) == ["Strong Python skills required"]
+
+
+def test_segment_job_keeps_short_capitalised_skill_line():
+    reqs = segment_job("Python Experience\nDesired Skills & Experience\n", {"python": "python"})
+    assert [r.text for r in reqs] == ["Python Experience"]

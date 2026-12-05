@@ -71,7 +71,15 @@ def _checkpoint_hashes():
 
     hashes = {}
     for repo in (BI_MODEL, CROSS_MODEL, NLI_MODEL):
-        root = Path(snapshot_download(repo, local_files_only=True))
+        # Only the files the runtime loads; some repos ship unused extras (onnx, .bin)
+        # that are never downloaded, which makes an unfiltered snapshot look incomplete.
+        root = Path(
+            snapshot_download(
+                repo,
+                local_files_only=True,
+                allow_patterns=["*.safetensors", "*.json", "*.txt", "*.model"],
+            )
+        )
         for path in sorted(p for p in root.rglob("*") if p.is_file()):
             hashes[str(path)] = hashlib.sha256(path.read_bytes()).hexdigest()
     return hashes

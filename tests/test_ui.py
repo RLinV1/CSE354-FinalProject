@@ -48,9 +48,12 @@ def test_upload_error_blocks_analysis():
 @pytest.mark.models
 def test_paste_and_analyze_matches_cli(tmp_path):
     from ats_analyzer.cli import main
+    from ats_analyzer.documents import read_document
 
-    resume = (SAMPLES / "resume.txt").read_text(encoding="utf-8").strip()
-    job = (SAMPLES / "job.txt").read_text(encoding="utf-8").strip()
+    # Feed the app exactly what the CLI reads: the trained classifier sees the raw text, and
+    # stripping the trailing newline shifts its probabilities slightly.
+    resume = read_document(SAMPLES / "resume.txt")
+    job = read_document(SAMPLES / "job.txt")
     at = AppTest.from_file(ANALYZE, default_timeout=180).run()
     at.text_area(key="resume_text").set_value(resume)
     at.text_area(key="job_text").set_value(job)

@@ -143,6 +143,9 @@ def test_rows_say_which_round_of_experiments_they_belong_to(tmp_path):
         "tfidf_both",
         "screen_bi_mpnet",
         "finetune_minilm",
+        "screen_bi_qwen3",
+        "pipeline_8gb",
+        "finetune_modernbert_nli",
     ):
         save_experiment(tmp_path, name, {"test": {"macro_f1": 0.4}})
     rounds = load_experiments(tmp_path).set_index("name")["round"].to_dict()
@@ -152,7 +155,103 @@ def test_rows_say_which_round_of_experiments_they_belong_to(tmp_path):
         "tfidf_both": 1,
         "screen_bi_mpnet": 2,
         "finetune_minilm": 2,
+        "screen_bi_qwen3": 3,
+        "pipeline_8gb": 3,
+        "finetune_modernbert_nli": 3,
     }
+
+
+def test_experiment_3_names_are_registered():
+    from ats_analyzer.experiments import FINETUNES, PIPELINES, ROUND_3
+
+    assert ROUND_3 == {
+        "screen_bge_large",
+        "screen_bi_qwen3",
+        "screen_cross_qwen3",
+        "screen_nli_zeroshot",
+        "pipeline_8gb",
+        "finetune_modernbert_nli",
+        "ensemble_modernbert",
+    }
+    for name in ROUND_3:
+        assert name in EXPERIMENTS
+        assert name in {*PIPELINES, *FINETUNES, "ensemble_modernbert"}
+    assert "8 GB" in EXPERIMENTS["pipeline_8gb"][0]
+
+
+def test_experiment_3_screens_swap_one_model_of_the_bge_baseline():
+    from ats_analyzer.experiments import PIPELINES
+
+    base = PIPELINES["screen_bge_large"]
+    assert base[0] == (
+        "BAAI/bge-large-en-v1.5",
+        "BAAI/bge-reranker-v2-m3",
+        "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli",
+    )
+    assert base[1:] == (400, 500)
+    swaps = {
+        "screen_bi_qwen3": (0, "Qwen/Qwen3-Embedding-0.6B"),
+        "screen_cross_qwen3": (1, "tomaarsen/Qwen3-Reranker-0.6B-seq-cls"),
+        "screen_nli_zeroshot": (2, "MoritzLaurer/deberta-v3-large-zeroshot-v2.0"),
+    }
+    for name, (slot, model) in swaps.items():
+        names, test, train = PIPELINES[name]
+        assert (test, train) == (400, 500)
+        assert names[slot] == model
+        assert [n for i, n in enumerate(names) if i != slot] == [
+            n for i, n in enumerate(base[0]) if i != slot
+        ]
+
+
+def test_pipeline_8gb_runs_the_configured_models_on_all_test_pairs():
+    from ats_analyzer import match
+    from ats_analyzer.experiments import PIPELINES
+
+    names, test, train = PIPELINES["pipeline_8gb"]
+    assert names == (match.BI_MODEL, match.CROSS_MODEL, match.NLI_MODEL)
+    assert (test, train) == (None, 1000)
+
+
+def test_earlier_finetunes_keep_their_original_recipes():
+    from ats_analyzer.experiments import FINETUNES
+    from ats_analyzer.train import FIT_LARGE, FIT_MODERNBERT, TrainSettings
+
+    settings, folder = FINETUNES["finetune_deberta_large"]
+    assert (settings.base, settings.max_length, settings.batch, settings.accum) == (
+        FIT_LARGE,
+        512,
+        4,
+        4,
+    )
+    assert settings.epochs == 3 and folder == "fit-classifier-large"
+    assert FINETUNES["finetune_bge_reranker"][0].max_length == 512
+    assert FINETUNES["finetune_modernbert_nli"] == (TrainSettings(), None)
+    assert FINETUNES["finetune_modernbert_nli"][0].base == FIT_MODERNBERT
+
+
+def test_pipeline_record_includes_gold_metrics(monkeypatch):
+    from ats_analyzer import data, evaluate, match
+    from ats_analyzer.experiments import run_pipeline
+
+    seen = []
+    pairs = pd.DataFrame({"resume": ["r"], "job": ["j"], "label": [1]})
+    table = pd.DataFrame({"scorer": ["combined"], "macro_f1": [0.5], "roc_auc": [0.6]})
+    monkeypatch.setattr(data, "load_fit_pairs", lambda *a, **k: pairs)
+    monkeypatch.setattr(evaluate, "compute_raws", lambda *a, **k: seen.append(match.BI_MODEL) or [])
+    monkeypatch.setattr(evaluate, "tune_config", lambda raws, labels, base: (base, 0.5))
+    monkeypatch.setattr(evaluate, "stage_scores", lambda raws, cfg: pd.DataFrame())
+    monkeypatch.setattr(evaluate, "primary_metrics", lambda *a: (table, {}))
+    monkeypatch.setattr(evaluate, "synthetic_check", lambda cfg: (None, None, {"pair_accuracy": 1}))
+    gold = pd.DataFrame({"method": ["cross_encoder"], "accuracy": [0.9], "precision": [0.8]})
+    monkeypatch.setattr(evaluate, "gold_check", lambda cfg: gold)
+    original = match.BI_MODEL
+    record = run_pipeline(("bi/x", "cross/y", "nli/z"), 1, 1)
+    assert seen == ["bi/x", "bi/x"]
+    assert match.BI_MODEL == original
+    assert record["gold"] == [{"method": "cross_encoder", "accuracy": 0.9, "precision": 0.8}]
+    assert record["models"] == {"bi_encoder": "bi/x", "cross_encoder": "cross/y", "nli": "nli/z"}
+    monkeypatch.setattr(evaluate, "gold_check", lambda cfg: None)
+    assert run_pipeline(("bi/x", "cross/y", "nli/z"), 1, 1)["gold"] is None
 
 
 def test_skill_comparison_loads_from_its_record(tmp_path):
@@ -162,3 +261,10 @@ def test_skill_comparison_loads_from_its_record(tmp_path):
     rows = [{"method": "skill_list", "precision": 0.1, "recall": 0.2, "f1": 0.13}]
     save_experiment(tmp_path, "skill_extractors", {"skills": rows, "jobs": 3})
     assert load_skill_comparison(tmp_path) == rows
+
+
+def test_ensemble_is_registered_in_round_3():
+    from ats_analyzer.experiments import experiment_round
+
+    assert "ensemble_modernbert" in EXPERIMENTS
+    assert experiment_round("ensemble_modernbert") == 3

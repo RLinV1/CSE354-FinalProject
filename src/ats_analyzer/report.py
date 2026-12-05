@@ -13,16 +13,18 @@ from .extract import (
     skill_set,
 )
 from .match import BI_MODEL, CROSS_MODEL, NLI_MODEL, Candidate, doc_similarity, rerank, retrieve
-from .verify import FORMS, Verdict, decide, hypothesis, nli_probs
+from .verify import Verdict, decide, hypothesis, nli_probs, variant_key, variant_parts
 
 CONFIG_PATH = Path(__file__).parent / "config.json"
 FIT_LABELS = ("No Fit", "Potential Fit", "Good Fit")
+ALL_VARIANTS = ("raw", "template", "raw+w1")
 
 
 @dataclass(frozen=True)
 class Config:
     k: int = 5
     hypothesis_form: str = "template"
+    premise_window: int = 0
     support_threshold: float = 0.5
     contradiction_threshold: float = 0.5
     partial_threshold: float = 0.5
@@ -98,8 +100,18 @@ def missing_qualifications(requirements: list[dict], missing_skills: set[str]) -
     return result
 
 
+def premise_text(units: list[Unit], index: int, window: int = 0) -> str:
+    section = units[index].section
+    first = last = index
+    while first > 0 and index - first < window and units[first - 1].section == section:
+        first -= 1
+    while last + 1 < len(units) and last - index < window and units[last + 1].section == section:
+        last += 1
+    return " ".join(u.text for u in units[first : last + 1])
+
+
 def run_models(
-    resume: str, job: str, *, models, nlp, skills, k: int = 5, forms=("template",)
+    resume: str, job: str, *, models, nlp, skills, k: int = 5, variants=("template",)
 ) -> Raw:
     reqs = segment_job(job, skills)
     units = segment_resume(resume)
@@ -109,14 +121,15 @@ def run_models(
         req_texts, unit_texts, retrieve(req_texts, unit_texts, models.bi, k), models.cross
     )
     probs = {}
-    for form in forms:
+    for variant in variants:
+        form, window = variant_parts(variant)
         pairs = [
-            (unit_texts[c.unit], hypothesis(req_texts[r], form))
+            (premise_text(units, c.unit, window), hypothesis(req_texts[r], form))
             for r, cands in enumerate(candidates)
             for c in cands
         ]
         flat = iter(nli_probs(pairs, models.nli))
-        probs[form] = [[next(flat) for _ in cands] for cands in candidates]
+        probs[variant] = [[next(flat) for _ in cands] for cands in candidates]
     doc = models.bi.encode(
         [resume, job], normalize_embeddings=True, convert_to_tensor=True, show_progress_bar=False
     )
@@ -144,8 +157,15 @@ def _mean(values: list[float]) -> float | None:
     return sum(values) / len(values) if values else None
 
 
+def config_variant(cfg: Config) -> str:
+    return variant_key(cfg.hypothesis_form, cfg.premise_window)
+
+
 def build_report(raw: Raw, cfg: Config) -> dict:
-    probs = raw.probs[cfg.hypothesis_form]
+    key = config_variant(cfg)
+    if key not in raw.probs:
+        raise ValueError(f"NLI variant {key!r} was not computed, available: {sorted(raw.probs)}")
+    probs = raw.probs[key]
     resume_skills = skill_set(raw.resume_entities)
     overlap = keyword_overlap(skill_set(raw.job_entities), resume_skills)
     requirements, cross_best, supported = [], [], 0
@@ -238,9 +258,7 @@ def trained_fit(resume: str, job: str, path: Path | None = None) -> dict | None:
 def analyze(
     resume: str, job: str, *, models, nlp, skills, cfg: Config, classifier_dir: Path | None = None
 ) -> dict:
-    if cfg.hypothesis_form not in FORMS:
-        raise ValueError(f"unknown hypothesis form {cfg.hypothesis_form!r}")
     raw = run_models(
-        resume, job, models=models, nlp=nlp, skills=skills, k=cfg.k, forms=(cfg.hypothesis_form,)
+        resume, job, models=models, nlp=nlp, skills=skills, k=cfg.k, variants=(config_variant(cfg),)
     )
     return {**build_report(raw, cfg), "trained_fit": trained_fit(resume, job, classifier_dir)}

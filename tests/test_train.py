@@ -1,18 +1,22 @@
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from ats_analyzer.train import (
-    FIT_LARGE,
+    FIT_MODERNBERT,
     TrainSettings,
     classifier_metrics,
     default_model_dir,
     job_disjoint_split,
     load_classifier,
+    nli_row_order,
+    predict_batch,
     predict_probs,
     train_classifier,
+    warm_start_head,
 )
 
 TINY = "hf-internal-testing/tiny-random-BertForSequenceClassification"
@@ -83,16 +87,119 @@ def test_lora_training_saves_a_plain_model(tmp_path):
     assert predict_probs(model, tok, ["python dev"], ["job 1"], max_length=32).shape == (1, 3)
 
 
-def test_defaults_are_the_large_lora_recipe(monkeypatch):
+def test_defaults_are_the_modernbert_lora_recipe(monkeypatch):
     monkeypatch.delenv("ATS_MODEL_DIR", raising=False)
     settings = TrainSettings()
-    assert (settings.base, settings.lora_rank, settings.epochs, settings.val_frac) == (
-        FIT_LARGE,
-        16,
-        3,
-        0.2,
-    )
-    assert default_model_dir().name == "fit-classifier-large"
+    assert settings.base == FIT_MODERNBERT == "tasksource/ModernBERT-large-nli"
+    assert (settings.epochs, settings.lr, settings.batch, settings.accum) == (2, 1e-4, 1, 16)
+    assert (settings.max_length, settings.lora_rank, settings.save_every) == (2048, 16, 40)
+    assert settings.val_frac == 0.2
+    assert settings.token_budget == 3072
+    assert default_model_dir().name == "fit-classifier-modernbert"
+
+
+def test_length_batches_cover_every_pair_within_budget():
+    from ats_analyzer.train import length_batches
+
+    lengths = np.random.default_rng(3).integers(10, 900, size=300)
+    out = length_batches(lengths, 16, 3072, np.random.default_rng(0))
+    assert sorted(np.concatenate(out).tolist()) == list(range(300))
+    for b in out:
+        assert len(b) <= 16
+        assert len(b) == 1 or lengths[b].max() * len(b) <= 3072
+    assert len(out) < 300
+
+
+def test_length_batches_are_deterministic_and_isolate_long_pairs():
+    from ats_analyzer.train import length_batches
+
+    lengths = [50] * 10 + [5000] + [60] * 10
+    a = length_batches(lengths, 16, 3072, np.random.default_rng(1))
+    b = length_batches(lengths, 16, 3072, np.random.default_rng(1))
+    assert [x.tolist() for x in a] == [x.tolist() for x in b]
+    assert [10] in [x.tolist() for x in a]
+    assert sorted(np.concatenate(a).tolist()) == list(range(21))
+
+
+def test_model_dir_can_be_overridden(monkeypatch, tmp_path):
+    monkeypatch.setenv("ATS_MODEL_DIR", str(tmp_path))
+    assert default_model_dir() == tmp_path
+
+
+def test_prediction_batch_shrinks_as_inputs_grow():
+    assert predict_batch(512) == 8
+    assert predict_batch(2048) == 2
+    assert predict_batch(32) == 128
+    assert predict_batch(10**6) == 1
+
+
+def test_nli_labels_map_onto_fit_labels():
+    assert nli_row_order({0: "entailment", 1: "neutral", 2: "contradiction"}) == [2, 1, 0]
+    assert nli_row_order({0: "contradiction", 1: "entailment", 2: "neutral"}) == [0, 2, 1]
+    assert nli_row_order({0: "ENTAILMENT", 1: "Neutral", 2: "Contradiction"}) == [2, 1, 0]
+    assert nli_row_order({0: "entailment", 1: "not_entailment"}) is None
+    assert nli_row_order({0: "LABEL_0", 1: "LABEL_1", 2: "LABEL_2"}) is None
+
+
+def test_warm_start_permutes_the_classifier_head():
+    import torch
+
+    head = torch.nn.Linear(2, 3)
+    head.weight.data = torch.tensor([[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]])
+    head.bias.data = torch.tensor([10.0, 11.0, 12.0])
+    model = SimpleNamespace(classifier=head)
+    order = nli_row_order({0: "contradiction", 1: "neutral", 2: "entailment"})
+    warm_start_head(model, order)
+    assert head.weight[:, 0].tolist() == [0.0, 1.0, 2.0]
+    model = SimpleNamespace(classifier=head)
+    warm_start_head(model, nli_row_order({0: "entailment", 1: "neutral", 2: "contradiction"}))
+    assert head.weight[:, 0].tolist() == [2.0, 1.0, 0.0]
+    assert head.bias.tolist() == [12.0, 11.0, 10.0]
+
+
+def test_warm_start_leaves_other_heads_alone():
+    import torch
+
+    head = torch.nn.Linear(2, 1)
+    before = head.weight.clone()
+    warm_start_head(SimpleNamespace(classifier=head), [2, 1, 0])
+    warm_start_head(SimpleNamespace(), [2, 1, 0])
+    assert torch.equal(head.weight, before)
+
+
+def test_predict_probs_uses_the_length_scaled_batch():
+    import torch
+
+    class Enc(dict):
+        def to(self, device):
+            return self
+
+    class Tok:
+        sizes = []
+
+        def __call__(self, jobs, resumes, **kwargs):
+            Tok.sizes.append((len(jobs), kwargs["max_length"]))
+            return Enc(n=len(jobs))
+
+    class Model(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.weight = torch.nn.Linear(1, 1)
+
+        def forward(self, n):
+            return SimpleNamespace(logits=torch.zeros(n, 3))
+
+    texts = [f"text {i}" for i in range(20)]
+    probs = predict_probs(Model(), Tok(), texts, texts, max_length=2048)
+    assert probs.shape == (20, 3)
+    assert Tok.sizes == [(predict_batch(2048), 2048)] * 10
+    Tok.sizes.clear()
+    predict_probs(Model(), Tok(), texts, texts, max_length=512)
+    short = predict_batch(512)
+    assert Tok.sizes == [(short, 512), (short, 512), (20 - 2 * short, 512)]
+    Tok.sizes.clear()
+    predict_probs(Model(), Tok(), texts, texts, max_length=2048, batch=5)
+    assert Tok.sizes == [(5, 2048)] * 4
 
 
 def test_missing_classifier_loads_as_none(tmp_path):

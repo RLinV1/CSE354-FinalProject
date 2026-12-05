@@ -13,28 +13,57 @@ from sklearn.metrics import f1_score, roc_auc_score
 from sklearn.model_selection import GroupShuffleSplit
 
 FIT_LARGE = "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli"
+FIT_MODERNBERT = "tasksource/ModernBERT-large-nli"
 NUM_LABELS = 3
+FIT_ID2LABEL = {0: "No Fit", 1: "Potential Fit", 2: "Good Fit"}
+PREDICT_TOKEN_BUDGET = 2 * 2048
 
 
 @dataclass(frozen=True)
 class TrainSettings:
-    base: str = FIT_LARGE
-    epochs: int = 3
+    base: str = FIT_MODERNBERT
+    epochs: int = 2
     lr: float = 1e-4
-    batch: int = 4
-    accum: int = 4
-    max_length: int = 512
+    batch: int = 1
+    accum: int = 16
+    max_length: int = 2048
     seed: int = 0
     val_frac: float = 0.2
     save_every: int = 40
     lora_rank: int = 16
+    token_budget: int = 3072
+
+
+def length_batches(
+    lengths, per_step: int, token_budget: int, rng, chunk: int = 64
+) -> list[np.ndarray]:
+    lengths = np.asarray(lengths)
+    order = rng.permutation(len(lengths))
+    batches: list[np.ndarray] = []
+    for start in range(0, len(order), chunk):
+        part = order[start : start + chunk]
+        part = part[np.argsort(-lengths[part], kind="stable")]
+        current: list[int] = []
+        longest = 0
+        for j in part:
+            size = int(lengths[j])
+            if current and (
+                len(current) >= per_step or max(longest, size) * (len(current) + 1) > token_budget
+            ):
+                batches.append(np.array(current, dtype=int))
+                current, longest = [], 0
+            current.append(int(j))
+            longest = max(longest, size)
+        if current:
+            batches.append(np.array(current, dtype=int))
+    return [batches[i] for i in rng.permutation(len(batches))]
 
 
 def default_model_dir() -> Path:
     if "ATS_MODEL_DIR" in os.environ:
         return Path(os.environ["ATS_MODEL_DIR"])
     root = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".cache"))
-    return root / "cse354" / "fit-classifier-large"
+    return root / "cse354" / "fit-classifier-modernbert"
 
 
 def job_disjoint_split(
@@ -78,15 +107,24 @@ def _autocast(device: str):
     return torch.autocast("cpu", enabled=False)
 
 
-def predict_probs(model, tok, resumes, jobs, max_length: int = 512, batch: int = 32) -> np.ndarray:
+def predict_batch(max_length: int) -> int:
+    return max(1, PREDICT_TOKEN_BUDGET // max_length)
+
+
+def predict_probs(
+    model, tok, resumes, jobs, max_length: int = 512, batch: int | None = None
+) -> np.ndarray:
     import torch
 
     resumes, jobs = list(resumes), list(jobs)
     if not resumes:
         return np.zeros((0, NUM_LABELS))
+    batch = batch or predict_batch(max_length)
     device = next(model.parameters()).device.type
     order = np.argsort([len(r) + len(j) for r, j in zip(resumes, jobs, strict=True)])
     out = np.zeros((len(resumes), NUM_LABELS))
+    if device == "cuda":
+        torch.cuda.empty_cache()
     model.eval()
     with torch.no_grad(), _autocast(device):
         for i in range(0, len(order), batch):
@@ -100,10 +138,28 @@ def predict_probs(model, tok, resumes, jobs, max_length: int = 512, batch: int =
                 return_tensors="pt",
             ).to(device)
             out[idx] = torch.softmax(model(**enc).logits.float(), -1).cpu().numpy()
+    if device == "cuda":
+        torch.cuda.empty_cache()
     return out
 
 
-NLI_ORDER = ("contradiction", "neutral", "entailment")
+def nli_row_order(id2label: dict) -> list[int] | None:
+    names = {str(name).lower(): int(i) for i, name in id2label.items()}
+    if len(names) != NUM_LABELS or not {"entailment", "neutral", "contradiction"} <= set(names):
+        return None
+    return [names["contradiction"], names["neutral"], names["entailment"]]
+
+
+def warm_start_head(model, order: list[int]) -> None:
+    import torch
+
+    head = getattr(model, "classifier", None)
+    if head is None or head.weight.shape[0] != NUM_LABELS:
+        return
+    with torch.no_grad():
+        head.weight.copy_(head.weight[order].clone())
+        if head.bias is not None:
+            head.bias.copy_(head.bias[order].clone())
 
 
 def _load_base(base: str, device: str):
@@ -111,21 +167,18 @@ def _load_base(base: str, device: str):
     from transformers import AutoConfig, AutoModelForSequenceClassification, AutoTokenizer
 
     tok = AutoTokenizer.from_pretrained(base)
-    source = {str(k).lower(): v for k, v in AutoConfig.from_pretrained(base).label2id.items()}
+    order = nli_row_order(AutoConfig.from_pretrained(base).id2label)
     model = AutoModelForSequenceClassification.from_pretrained(
         base,
         num_labels=NUM_LABELS,
-        id2label={0: "No Fit", 1: "Potential Fit", 2: "Good Fit"},
-        label2id={"No Fit": 0, "Potential Fit": 1, "Good Fit": 2},
+        id2label=FIT_ID2LABEL,
+        label2id={name: i for i, name in FIT_ID2LABEL.items()},
         ignore_mismatched_sizes=True,
         dtype=torch.float32,
-    ).to(device)
-    if set(NLI_ORDER) <= source.keys():
-        rows = [source[name] for name in NLI_ORDER]
-        head = model.classifier
-        head.weight.data = head.weight.data[rows].clone()
-        head.bias.data = head.bias.data[rows].clone()
-    return model, tok
+    )
+    if order:
+        warm_start_head(model, order)
+    return model.to(device), tok
 
 
 def train_classifier(
@@ -140,6 +193,8 @@ def train_classifier(
     torch.manual_seed(settings.seed)
     device = _device()
     model, tok = _load_base(settings.base, device)
+    if device == "cuda":
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     if settings.lora_rank:
         from peft import LoraConfig, get_peft_model
 
@@ -152,12 +207,11 @@ def train_classifier(
                 lora_alpha=2 * settings.lora_rank,
                 lora_dropout=0.1,
                 target_modules="all-linear",
+                modules_to_save=["classifier"],
             ),
         )
     trainable = [p for p in model.parameters() if p.requires_grad]
     trainable_names = {n for n, p in model.named_parameters() if p.requires_grad}
-    if settings.accum > 1 and device == "cuda":
-        model.activation_checkpointing_enable()
     enc = tok(
         list(train["job"]),
         list(train["resume"]),
@@ -216,24 +270,30 @@ def train_classifier(
         tmp.replace(state_path)
 
     epoch_steps = -(-len(train) // per_step)
+    lengths = [len(x) for x in enc["input_ids"]]
     start = time.time()
     losses = []
     for epoch in range(first_epoch, settings.epochs + 1):
         model.train()
-        order = np.random.default_rng(settings.seed + epoch).permutation(len(train))
-        for n, i in enumerate(range(0, len(order), settings.batch), 1):
+        batches = length_batches(
+            lengths, per_step, settings.token_budget, np.random.default_rng(settings.seed + epoch)
+        )
+        pending, done = 0, 0
+        for n, idx in enumerate(batches, 1):
+            pending += len(idx)
             if n <= skip:
+                if pending >= per_step:
+                    pending, done = 0, done + 1
                 continue
-            idx = order[i : i + settings.batch]
             batch = tok.pad({k: [enc[k][j] for j in idx] for k in enc}, return_tensors="pt")
             batch = batch.to(device)
             with _autocast(device):
                 logits = model(**batch).logits
-            loss = loss_fn(logits.float(), labels[idx].to(device)) / settings.accum
+            loss = loss_fn(logits.float(), labels[idx].to(device)) * len(idx) / per_step
             loss.backward()
-            losses.append(loss.item() * settings.accum)
-            last = i + settings.batch >= len(order)
-            if n % settings.accum == 0 or last:
+            losses.append(loss.item() * per_step / len(idx))
+            last = n == len(batches)
+            if pending >= per_step or last:
                 norm = torch.nn.utils.clip_grad_norm_(trainable, 1.0)
                 if torch.isfinite(norm):
                     opt.step()
@@ -241,7 +301,7 @@ def train_classifier(
                     record["skipped_steps"] += 1
                 sched.step()
                 opt.zero_grad()
-                done = -(-n // settings.accum)
+                pending, done = 0, done + 1
                 if done % settings.save_every == 0 and not last:
                     save_state(epoch, n)
                     log(
@@ -274,10 +334,11 @@ def load_classifier(path: Path | None = None):
     path = Path(path) if path is not None else default_model_dir()
     if not (path / "config.json").exists():
         return None
+    import torch
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
     device = _device()
     model = AutoModelForSequenceClassification.from_pretrained(path).to(device)
     if device == "cuda":
-        model.half()
+        model.to(torch.bfloat16)
     return model, AutoTokenizer.from_pretrained(path)

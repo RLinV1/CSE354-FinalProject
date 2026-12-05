@@ -1,4 +1,6 @@
+import hashlib
 import json
+import os
 import pickle
 from dataclasses import asdict, replace
 from datetime import date
@@ -8,11 +10,27 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
-from sklearn.metrics import confusion_matrix, f1_score, ndcg_score, roc_auc_score
+from sklearn.metrics import (
+    confusion_matrix,
+    f1_score,
+    ndcg_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 
 from . import data
-from .report import FIT_LABELS, Config, build_report, run_models, sigmoid
-from .verify import FORMS, hypothesis, nli_probs
+from .match import format_cross_pairs
+from .report import (
+    ALL_VARIANTS,
+    FIT_LABELS,
+    Config,
+    build_report,
+    config_variant,
+    run_models,
+    sigmoid,
+)
+from .verify import FORMS, hypothesis, nli_probs, variant_parts
 
 SCORERS = (
     "keyword_overlap",
@@ -26,8 +44,16 @@ BASELINES = ("random_baseline", "majority_class")
 SYNTHETIC_DIR = Path(__file__).resolve().parents[2] / "samples" / "synthetic"
 GOLD_PATH = Path("data/gold_requirements.csv")
 GOLD_TEMPLATE_PATH = Path("data/gold_requirements_to_label.csv")
+GOLD_COLUMNS = ("pair_id", "requirement", "evidence", "bucket", "label", "vocab_only", "note")
+GOLD_SHARES = {"high": 0.35, "mid": 0.25, "hard_negative": 0.20, "low": 0.20}
+HIGH_ENTAILMENT = 0.5
+LOW_ENTAILMENT = 0.15
+MIN_EVIDENCE_WORDS = 3
+PARTIAL_GRID = (0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5)
+COVERAGE_WEIGHT_GRID = tuple(round(i / 10, 1) for i in range(11))
 MAX_CUT_CANDIDATES = 80
 DECIMALS = 4
+CHECKPOINT_EVERY = 100
 
 
 def apply_cuts(scores, cuts: tuple[float, float]) -> np.ndarray:
@@ -80,6 +106,52 @@ def primary_metrics(
     return pd.DataFrame(rows), cuts
 
 
+def job_key(text) -> str:
+    return hashlib.sha1(str(text).encode("utf-8")).hexdigest()[:12]
+
+
+def prediction_frame(
+    test: pd.DataFrame, test_labels, scores: pd.Series, cuts: tuple[float, float]
+) -> pd.DataFrame:
+    values = scores.astype(float).fillna(0).to_numpy()
+    return pd.DataFrame(
+        {
+            "row": np.arange(len(values)),
+            "job_key": [job_key(j) for j in test["job"]],
+            "label": np.asarray(test_labels).astype(int),
+            "pred": apply_cuts(values, cuts),
+            "roc_score": values,
+            "rank_score": values,
+        }
+    )
+
+
+def write_predictions(
+    test: pd.DataFrame,
+    test_labels,
+    scores: pd.DataFrame,
+    cuts: dict[str, tuple[float, float]],
+    out_dir: Path,
+) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for scorer in scores.columns:
+        frame = prediction_frame(test, test_labels, scores[scorer], cuts[scorer])
+        frame.to_csv(out_dir / f"pipeline_{scorer}.csv", index=False)
+
+
+def metrics_from_predictions(frame: pd.DataFrame) -> dict[str, float]:
+    # same definitions as primary_metrics: ROC-AUC is Good Fit (2) vs No Fit (0) only,
+    # dropping Potential Fit pairs; Spearman uses all pairs against the 0/1/2 label.
+    label, score = frame["label"].to_numpy(), frame["roc_score"].to_numpy()
+    extremes = np.isin(label, (0, 2))
+    rank = frame["rank_score"].to_numpy()
+    return {
+        "macro_f1": f1_score(label, frame["pred"], average="macro", zero_division=0),
+        "roc_auc": roc_auc_score(label[extremes] == 2, score[extremes]),
+        "spearman": spearmanr(rank, label).statistic if np.ptp(rank) else np.nan,
+    }
+
+
 def confusion_table(actual, predicted) -> pd.DataFrame:
     matrix = confusion_matrix(actual, predicted, labels=[0, 1, 2])
     table = pd.DataFrame(matrix, columns=list(FIT_LABELS))
@@ -112,7 +184,7 @@ def synthetic_check(cfg: Config, root: Path = SYNTHETIC_DIR):
             nlp=nlp,
             skills=skills,
             k=cfg.k,
-            forms=(cfg.hypothesis_form,),
+            variants=(config_variant(cfg),),
         )
         report = build_report(raw, cfg)
         pair_rows.append(
@@ -177,9 +249,15 @@ def extraction_prf(predicted: list[set[str]], gold: list[set[str]]) -> tuple[flo
     return precision, recall, f1
 
 
+def _truthy(value) -> bool:
+    if isinstance(value, str):
+        return value.strip().lower() in {"true", "t", "yes", "y", "1"}
+    return not pd.isna(value) and bool(value)
+
+
 def gold_metrics(gold: pd.DataFrame, predictions: dict[str, list[bool]]) -> pd.DataFrame:
-    truth = (gold["label"].str.strip().str.lower() == "supported").to_numpy()
-    vocab = gold["vocab_only"].astype(bool).to_numpy()
+    truth = (gold["label"].astype(str).str.strip().str.lower() == "supported").to_numpy()
+    vocab = np.array([_truthy(v) for v in gold["vocab_only"]], dtype=bool)
     rows = []
     for method, pred in predictions.items():
         pred = np.asarray(pred, dtype=bool)
@@ -187,6 +265,8 @@ def gold_metrics(gold: pd.DataFrame, predictions: dict[str, list[bool]]) -> pd.D
             {
                 "method": method,
                 "accuracy": float((pred == truth).mean()),
+                "precision": precision_score(truth, pred, zero_division=0),
+                "recall": recall_score(truth, pred, zero_division=0),
                 "f1": f1_score(truth, pred, zero_division=0),
                 "false_support_vocab_only": float(pred[vocab].mean()) if vocab.any() else None,
                 "pairs": len(truth),
@@ -202,19 +282,40 @@ def _resources():
     return load_models(), load_nlp(), data.load_skill_dictionary()
 
 
-def compute_raws(pairs: pd.DataFrame, cache: Path, forms=FORMS, k: int = 5) -> list:
+def compute_raws(pairs: pd.DataFrame, cache: Path, variants=ALL_VARIANTS, k: int = 5) -> list:
     if cache.exists():
         return pickle.loads(cache.read_bytes())
-    models, nlp, skills = _resources()
-    raws = []
-    for i, (resume, job) in enumerate(zip(pairs["resume"], pairs["job"], strict=True), 1):
-        raws.append(
-            run_models(resume, job, models=models, nlp=nlp, skills=skills, k=k, forms=forms)
-        )
-        if i % 100 == 0 or i == len(pairs):
-            print(f"  {cache.stem}: {i}/{len(pairs)} pairs", flush=True)
+    partial = cache.with_name(cache.stem + ".partial.pkl")
+    raws = pickle.loads(partial.read_bytes()) if partial.exists() else []
+    if raws:
+        print(f"  {cache.stem}: resuming at {len(raws)}/{len(pairs)} pairs", flush=True)
+    if len(raws) < len(pairs):
+        models, nlp, skills = _resources()
+        resumes, jobs = list(pairs["resume"]), list(pairs["job"])
+        for i in range(len(raws), len(pairs)):
+            raws.append(
+                run_models(
+                    resumes[i],
+                    jobs[i],
+                    models=models,
+                    nlp=nlp,
+                    skills=skills,
+                    k=k,
+                    variants=variants,
+                )
+            )
+            done = i + 1
+            if done % CHECKPOINT_EVERY == 0 or done == len(pairs):
+                print(f"  {cache.stem}: {done}/{len(pairs)} pairs", flush=True)
+            if done % CHECKPOINT_EVERY == 0:
+                partial.parent.mkdir(parents=True, exist_ok=True)
+                tmp = partial.with_suffix(".tmp")
+                tmp.write_bytes(pickle.dumps(raws))
+                os.replace(tmp, partial)
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_bytes(pickle.dumps(raws))
+    if partial.exists():
+        partial.unlink()
     return raws
 
 
@@ -225,10 +326,10 @@ def stage_scores(raws: list, cfg: Config) -> pd.DataFrame:
 def tune_config(raws: list, labels, base: Config) -> tuple[Config, float]:
     labels = np.asarray(labels)
     best, best_cfg = -1.0, base
-    for form, support, partial in product(FORMS, (0.3, 0.4, 0.5, 0.6, 0.7), (0.1, 0.2, 0.3, 0.5)):
-        cfg = replace(
-            base, hypothesis_form=form, support_threshold=support, partial_threshold=partial
-        )
+    variants = list(raws[0].probs) if raws else [config_variant(base)]
+
+    def consider(cfg: Config) -> None:
+        nonlocal best, best_cfg
         combined = stage_scores(raws, cfg)["combined"].to_numpy() * 100
         cuts = select_cuts(combined, labels)
         f1 = f1_score(labels, apply_cuts(combined, cuts), average="macro", zero_division=0)
@@ -236,6 +337,23 @@ def tune_config(raws: list, labels, base: Config) -> tuple[Config, float]:
             lo = max(0.0, min(100.0, cuts[0]))
             hi = max(lo, min(100.0, cuts[1]))
             best, best_cfg = f1, replace(cfg, label_thresholds=(round(lo, 2), round(hi, 2)))
+
+    for variant, support, partial in product(variants, (0.3, 0.4, 0.5, 0.6, 0.7), PARTIAL_GRID):
+        form, window = variant_parts(variant)
+        consider(
+            replace(
+                base,
+                hypothesis_form=form,
+                premise_window=window,
+                support_threshold=support,
+                partial_threshold=partial,
+            )
+        )
+    # stage 2: with the grid winner fixed, tune the coverage/keyword blend
+    stage_one = best_cfg
+    best = -1.0
+    for weight in COVERAGE_WEIGHT_GRID:
+        consider(replace(stage_one, coverage_weight=weight))
     return best_cfg, best
 
 
@@ -271,23 +389,88 @@ def extraction_check() -> tuple[float, float, float, int]:
     return (*extraction_prf(predicted, gold), len(job))
 
 
-def write_gold_template(raws: list, path: Path = GOLD_TEMPLATE_PATH, per_pair: int = 5) -> int:
+def gold_candidate_rows(raws: list, pair_ids: list[int]) -> list[dict]:
     rows = []
-    for pair_id, raw in enumerate(raws):
-        for req, cands in list(zip(raw.reqs, raw.candidates, strict=True))[:per_pair]:
-            if cands:
-                rows.append(
-                    {
-                        "pair_id": pair_id,
-                        "requirement": req.text,
-                        "evidence": raw.units[cands[0].unit].text,
-                        "label": "",
-                        "vocab_only": "",
-                    }
-                )
+    for pair_id, raw in zip(pair_ids, raws, strict=True):
+        if "raw" not in raw.probs:
+            raise ValueError("gold candidates need the 'raw' NLI variant in every raw result")
+        for r, (req, cands) in enumerate(zip(raw.reqs, raw.candidates, strict=True)):
+            evidence = raw.units[cands[0].unit].text if cands else ""
+            if len(evidence.split()) < MIN_EVIDENCE_WORDS:
+                continue
+            rows.append(
+                {
+                    "pair_id": pair_id,
+                    "requirement": req.text,
+                    "evidence": evidence,
+                    "entailment": raw.probs["raw"][r][0]["entailment"],
+                    "bi": cands[0].bi,
+                }
+            )
+    return rows
+
+
+def gold_bucket(entailment: float, bi: float, bi_cut: float) -> str:
+    if entailment >= HIGH_ENTAILMENT:
+        return "high"
+    if entailment >= LOW_ENTAILMENT:
+        return "mid"
+    return "hard_negative" if bi >= bi_cut else "low"
+
+
+def gold_quotas(target: int, available: dict[str, int]) -> dict[str, int]:
+    quotas = {b: min(round(target * share), available[b]) for b, share in GOLD_SHARES.items()}
+    spare = target - sum(quotas.values())
+    while spare > 0 and any(quotas[b] < available[b] for b in quotas):
+        for bucket in quotas:
+            if spare > 0 and quotas[bucket] < available[bucket]:
+                quotas[bucket] += 1
+                spare -= 1
+    return quotas
+
+
+def build_gold_candidates(
+    raws: list,
+    path: Path = GOLD_TEMPLATE_PATH,
+    target: int = 250,
+    seed: int = 0,
+    pair_ids: list[int] | None = None,
+) -> int:
+    rows = gold_candidate_rows(raws, pair_ids if pair_ids is not None else list(range(len(raws))))
+    seen, unique = set(), []
+    for row in rows:
+        key = (row["requirement"].strip().lower(), row["evidence"].strip().lower())
+        if key not in seen:
+            seen.add(key)
+            unique.append(row)
+    bi_cut = float(np.quantile([r["bi"] for r in unique], 0.75)) if unique else 0.0
+    pools: dict[str, list[dict]] = {b: [] for b in GOLD_SHARES}
+    for row in unique:
+        pools[gold_bucket(row["entailment"], row["bi"], bi_cut)].append(row)
+    quotas = gold_quotas(target, {b: len(p) for b, p in pools.items()})
+    rng = np.random.default_rng(seed)
+    chosen = []
+    for bucket, pool in pools.items():
+        picks = rng.permutation(len(pool))[: quotas[bucket]]
+        chosen += [{**pool[i], "bucket": bucket} for i in picks]
+    chosen.sort(key=lambda r: (r["pair_id"], r["requirement"]))
+    table = pd.DataFrame(chosen, columns=[*GOLD_COLUMNS, "entailment", "bi"])
+    table[["label", "vocab_only", "note"]] = ""
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows).to_csv(path, index=False)
-    return len(rows)
+    table[list(GOLD_COLUMNS)].to_csv(path, index=False)
+    return len(table)
+
+
+def select_gold_pairs(pairs: pd.DataFrame, n: int, seed: int = 0) -> pd.DataFrame:
+    fits = pairs[pairs["label"] > 0]
+    picked = fits.sample(n=min(n, len(fits)), random_state=seed)
+    if len(picked) < n:
+        rest = pairs.drop(picked.index)
+        picked = pd.concat(
+            [picked, rest.sample(n=min(n - len(picked), len(rest)), random_state=seed)]
+        )
+    return picked
 
 
 def gold_check(cfg: Config, path: Path = GOLD_PATH) -> pd.DataFrame | None:
@@ -298,7 +481,8 @@ def gold_check(cfg: Config, path: Path = GOLD_PATH) -> pd.DataFrame | None:
         return None
     models, _, _ = _resources()
     pairs = list(zip(gold["requirement"], gold["evidence"], strict=True))
-    cross = [sigmoid(x) for x in models.cross.predict(pairs, show_progress_bar=False).tolist()]
+    scores = models.cross.predict(format_cross_pairs(pairs), show_progress_bar=False)
+    cross = [sigmoid(x) for x in scores.tolist()]
     predictions = {"cross_encoder": [c >= cfg.partial_threshold for c in cross]}
     for form in FORMS:
         probs = nli_probs([(e, hypothesis(r, form)) for r, e in pairs], models.nli)
@@ -321,7 +505,6 @@ def run(
     train_sample: int = 1000,
     jobs: int = 50,
     per_job: int = 40,
-    gold_pairs: int = 30,
 ) -> dict:
     from .match import BI_MODEL, CROSS_MODEL, NLI_MODEL, model_tag
 
@@ -340,36 +523,39 @@ def run(
         print(f"Tuned config saved (train macro-F1 {train_f1:.3f}): {asdict(cfg)}")
 
     test_scores = stage_scores(test_raws, cfg)
+    test_with_baselines = with_baselines(test_scores, seed + 1)
     primary, cuts = primary_metrics(
         with_baselines(stage_scores(train_raws, cfg), seed),
         train["label"],
-        with_baselines(test_scores, seed + 1),
+        test_with_baselines,
         test["label"],
     )
     primary = primary.round(DECIMALS)
     primary.to_csv(out_dir / "primary.csv", index=False)
+    write_predictions(test, test["label"], test_with_baselines, cuts, out_dir / "predictions")
     confusion = confusion_table(
         test["label"], apply_cuts(test_scores["combined"].fillna(0), cuts["combined"])
     )
     confusion.to_csv(out_dir / "confusion.csv", index=False)
 
     form_rows = []
-    for form in FORMS:
-        f_cfg = replace(cfg, hypothesis_form=form)
+    for variant in ALL_VARIANTS:
+        form, window = variant_parts(variant)
+        f_cfg = replace(cfg, hypothesis_form=form, premise_window=window)
         table, _ = primary_metrics(
             stage_scores(train_raws, f_cfg)[["nli_coverage", "combined"]],
             train["label"],
             stage_scores(test_raws, f_cfg)[["nli_coverage", "combined"]],
             test["label"],
         )
-        form_rows.append(table.assign(hypothesis_form=form))
+        form_rows.append(table.assign(hypothesis_form=form, premise_window=window))
     forms = pd.concat(form_rows).round(DECIMALS)
     forms.to_csv(out_dir / "hypothesis_forms.csv", index=False)
 
     print(f"Secondary benchmark: {jobs} jobs, up to {per_job} candidates each")
     sec = secondary_pairs(jobs, per_job, seed)
     sec_raws = compute_raws(
-        sec, cache / f"secondary_{jobs}_{per_job}_{seed}.pkl", forms=(cfg.hypothesis_form,)
+        sec, cache / f"secondary_{jobs}_{per_job}_{seed}.pkl", variants=(config_variant(cfg),)
     )
     sec_scores = pd.concat([sec.reset_index(drop=True), stage_scores(sec_raws, cfg)], axis=1)
     secondary = ndcg_by_job(sec_scores, SCORERS).round(DECIMALS)
@@ -385,7 +571,6 @@ def run(
     syn_pairs.round(DECIMALS).to_csv(out_dir / "synthetic_pairs.csv", index=False)
     syn_reqs.to_csv(out_dir / "synthetic_requirements.csv", index=False)
 
-    write_gold_template(test_raws[:gold_pairs])
     gold = gold_check(cfg)
     if gold is not None:
         gold = gold.round(DECIMALS)

@@ -1,12 +1,13 @@
 {
   "k": 5,
   "hypothesis_form": "raw",
-  "support_threshold": 0.5,
+  "premise_window": 1,
+  "support_threshold": 0.4,
   "contradiction_threshold": 0.5,
-  "partial_threshold": 0.3,
-  "coverage_weight": 0.7,
+  "partial_threshold": 0.05,
+  "coverage_weight": 0.8,
   "label_thresholds": [
-    21.26,
-    28.83
+    33.1,
+    44.29
   ]
 }

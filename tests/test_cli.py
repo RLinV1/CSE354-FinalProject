@@ -58,7 +58,7 @@ def test_experiment_command_runs_named_experiment(monkeypatch, tmp_path):
     assert main(["train", "--skip-training", "--out-dir", str(tmp_path)]) == 0
     assert calls == [
         ("tfidf_both", tmp_path, False),
-        ("finetune_deberta_large", tmp_path, True),
+        ("finetune_modernbert_nli", tmp_path, True),
     ]
 
 
@@ -99,3 +99,46 @@ def test_serve_runs_uvicorn_on_localhost(monkeypatch):
         ("ats_analyzer.api:app", {"host": "127.0.0.1", "port": 8000}),
         ("ats_analyzer.api:app", {"host": "0.0.0.0", "port": 9000}),
     ]
+
+
+def test_gold_candidates_command_builds_the_labeling_file(monkeypatch, tmp_path):
+    import pandas as pd
+
+    calls = {}
+    test = pd.DataFrame(
+        {"resume": list("abcdef"), "job": list("uvwxyz"), "label": [0, 1, 2, 1, 2, 0]},
+        index=[10, 11, 12, 13, 14, 15],
+    )
+    monkeypatch.setattr("ats_analyzer.data.load_fit_pairs", lambda split, **kw: test)
+
+    def compute(pairs, cache, variants=None, **kw):
+        calls["compute"] = (list(pairs.index), cache, variants)
+        return ["raw-a"]
+
+    def build(raws, path, target, seed, pair_ids):
+        calls["build"] = (raws, path, target, seed, pair_ids)
+        return 7
+
+    monkeypatch.setattr("ats_analyzer.evaluate.compute_raws", compute)
+    monkeypatch.setattr("ats_analyzer.evaluate.build_gold_candidates", build)
+    code = main(["gold-candidates", "--pairs", "3", "--target", "9", "--out-dir", str(tmp_path)])
+    assert code == 0
+    index, cache, variants = calls["compute"]
+    assert len(index) == 3 and set(index) <= {11, 12, 13, 14}
+    assert cache.parent.parent == tmp_path / "cache" and cache.name == "gold_3.pkl"
+    assert variants == ("raw",)
+    raws, path, target, seed, pair_ids = calls["build"]
+    assert (raws, target, seed, pair_ids) == (["raw-a"], 9, 0, index)
+    assert path.name == "gold_requirements_to_label.csv"
+
+
+def test_gold_candidates_defaults_and_evaluate_leaves_the_file_alone():
+    import inspect
+
+    from ats_analyzer import evaluate
+    from ats_analyzer.cli import main as cli_main
+
+    assert "write_gold_template" not in inspect.getsource(evaluate)
+    assert "build_gold_candidates" not in inspect.getsource(evaluate.run)
+    with pytest.raises(SystemExit):
+        cli_main(["gold-candidates", "--pairs", "x"])

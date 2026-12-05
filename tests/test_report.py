@@ -139,7 +139,7 @@ def test_build_report_with_unknown_form_fails():
 
     from ats_analyzer.report import build_report
 
-    with pytest.raises(KeyError):
+    with pytest.raises(ValueError):
         build_report(make_raw(), replace(CFG, hypothesis_form="raw"))
 
 
@@ -223,3 +223,160 @@ def test_analyze_default_classifier_missing_gives_null(monkeypatch):
         report.analyze("r", "j", models=None, nlp=None, skills={}, cfg=CFG)["trained_fit"] is None
     )
     assert seen == [None]
+
+
+def test_config_defaults_cover_every_shipped_key():
+    import json
+    from dataclasses import fields
+
+    from ats_analyzer.report import CONFIG_PATH
+
+    shipped = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    assert set(shipped) == {f.name for f in fields(Config)}
+    assert shipped["premise_window"] in (0, 1)
+    assert Config.load(CONFIG_PATH).premise_window == shipped["premise_window"]
+
+
+def test_config_round_trips_premise_window(tmp_path):
+    cfg = Config(hypothesis_form="raw", premise_window=1)
+    cfg.save(tmp_path / "config.json")
+    assert Config.load(tmp_path / "config.json") == cfg
+
+
+def test_build_report_reads_the_variant_the_config_names():
+    from dataclasses import replace
+
+    from ats_analyzer.report import build_report
+
+    raw = make_raw()
+    weak = {"entailment": 0.01, "neutral": 0.9, "contradiction": 0.09}
+    raw.probs = {"template": raw.probs["template"], "raw+w1": [[weak, weak], [weak, weak]]}
+    assert build_report(raw, CFG)["counts"]["covered"] == 1
+    windowed = replace(CFG, hypothesis_form="raw", premise_window=1)
+    assert build_report(raw, windowed)["counts"]["covered"] == 0
+
+
+def test_build_report_names_missing_variant():
+    from dataclasses import replace
+
+    from ats_analyzer.report import build_report
+
+    with pytest.raises(ValueError, match=r"raw\+w1"):
+        build_report(make_raw(), replace(CFG, hypothesis_form="raw", premise_window=1))
+
+
+def test_premise_window_joins_neighbours_in_the_same_section():
+    from ats_analyzer.extract import Unit
+    from ats_analyzer.report import premise_text
+
+    units = [
+        Unit("Summary line", 0, "summary"),
+        Unit("Data Engineer, Acme", 1, "experience"),
+        Unit("Built pipelines in Python", 2, "experience"),
+        Unit("Deployed on AWS", 3, "experience"),
+        Unit("BS in Computer Science", 4, "education"),
+    ]
+    assert premise_text(units, 2, 0) == "Built pipelines in Python"
+    assert premise_text(units, 2, 1) == (
+        "Data Engineer, Acme Built pipelines in Python Deployed on AWS"
+    )
+    assert premise_text(units, 1, 1) == "Data Engineer, Acme Built pipelines in Python"
+    assert premise_text(units, 3, 1) == "Built pipelines in Python Deployed on AWS"
+    assert premise_text(units, 0, 1) == "Summary line"
+    assert premise_text(units, 4, 5) == "BS in Computer Science"
+
+
+class FakeBi:
+    def encode(self, texts, **kwargs):
+        import torch
+
+        return torch.ones(len(texts), 3)
+
+
+class FakeCross:
+    def predict(self, pairs, **kwargs):
+        import numpy as np
+
+        return np.zeros(len(pairs))
+
+
+class FakeNli:
+    def __init__(self):
+        self.model = type(
+            "M",
+            (),
+            {
+                "config": type(
+                    "C", (), {"id2label": {0: "entailment", 1: "neutral", 2: "contradiction"}}
+                )()
+            },
+        )()
+        self.premises = []
+
+    def predict(self, pairs, **kwargs):
+        import numpy as np
+
+        self.premises.append([premise for premise, _ in pairs])
+        return np.tile([0.6, 0.3, 0.1], (len(pairs), 1))
+
+
+def run_fake_models(variants):
+    import spacy
+
+    from ats_analyzer.data import build_skill_dictionary
+    from ats_analyzer.report import run_models
+
+    nli = FakeNli()
+    models = type("Models", (), {"bi": FakeBi(), "cross": FakeCross(), "nli": nli})()
+    resume = "Experience\nData Engineer, Acme\nBuilt pipelines in Python\nDeployed on AWS"
+    raw = run_models(
+        resume,
+        "Requirements:\n- 3+ years of Python",
+        models=models,
+        nlp=spacy.blank("en"),
+        skills=build_skill_dictionary([["python", "aws"]]),
+        k=3,
+        variants=variants,
+    )
+    return raw, nli
+
+
+def test_run_models_computes_only_the_requested_variants():
+    raw, nli = run_fake_models(("raw",))
+    assert list(raw.probs) == ["raw"]
+    assert len(nli.premises) == 1
+
+
+def test_run_models_windowed_variant_widens_the_premise():
+    raw, nli = run_fake_models(("raw", "raw+w1"))
+    assert list(raw.probs) == ["raw", "raw+w1"]
+    narrow, wide = nli.premises
+    assert all(len(w) >= len(n) for n, w in zip(narrow, wide, strict=True))
+    assert any(" " in w and w not in raw_texts(raw) for w in wide)
+    assert [u.text for u in raw.units] == [
+        "Data Engineer, Acme",
+        "Built pipelines in Python",
+        "Deployed on AWS",
+    ]
+
+
+def raw_texts(raw):
+    return {u.text for u in raw.units}
+
+
+def test_analyze_computes_only_the_variant_the_config_needs(monkeypatch):
+    from dataclasses import replace
+
+    from ats_analyzer import report
+
+    seen = []
+    monkeypatch.setattr(
+        report, "run_models", lambda *a, **k: seen.append(k["variants"]) or make_raw()
+    )
+    monkeypatch.setattr("ats_analyzer.train.load_classifier", lambda path=None: None)
+    report.analyze("r", "j", models=None, nlp=None, skills={}, cfg=CFG)
+    assert seen == [("template",)]
+    with pytest.raises(ValueError):
+        report.analyze(
+            "r", "j", models=None, nlp=None, skills={}, cfg=replace(CFG, hypothesis_form="bad")
+        )

@@ -1,0 +1,113 @@
+{
+  "name": "pipeline_8gb",
+  "title": "Our pipeline with the 8 GB model set (all test pairs)",
+  "why": "The models picked by Experiment 3's screening, with thresholds and the evidence window tuned on training data, scored on every test pair.",
+  "date": "2026-12-05",
+  "job_blind": false,
+  "test": {
+    "accuracy": 0.3832,
+    "spearman": 0.0844,
+    "roc_auc": 0.5393,
+    "macro_f1": 0.3611
+  },
+  "stages": [
+    {
+      "scorer": "keyword_overlap",
+      "accuracy": 0.4105,
+      "spearman": 0.1177,
+      "roc_auc": 0.5706,
+      "macro_f1": 0.3699
+    },
+    {
+      "scorer": "sbert_document",
+      "accuracy": 0.4065,
+      "spearman": 0.1885,
+      "roc_auc": 0.608,
+      "macro_f1": 0.3607
+    },
+    {
+      "scorer": "sbert_requirements",
+      "accuracy": 0.3991,
+      "spearman": 0.0888,
+      "roc_auc": 0.5409,
+      "macro_f1": 0.3414
+    },
+    {
+      "scorer": "cross_requirements",
+      "accuracy": 0.4287,
+      "spearman": 0.1433,
+      "roc_auc": 0.5814,
+      "macro_f1": 0.3776
+    },
+    {
+      "scorer": "nli_coverage",
+      "accuracy": 0.3655,
+      "spearman": 0.0014,
+      "roc_auc": 0.4929,
+      "macro_f1": 0.3283
+    },
+    {
+      "scorer": "combined",
+      "accuracy": 0.3832,
+      "spearman": 0.0844,
+      "roc_auc": 0.5393,
+      "macro_f1": 0.3611
+    }
+  ],
+  "synthetic": {
+    "pair_accuracy": 0.8666666666666667,
+    "requirement_accuracy": 0.8666666666666667,
+    "covered_detection_accuracy": 0.9,
+    "pairs": 15,
+    "requirements": 90
+  },
+  "gold": [
+    {
+      "method": "cross_encoder",
+      "accuracy": 0.573,
+      "precision": 0.5,
+      "recall": 0.8553,
+      "f1": 0.6311,
+      "false_support_vocab_only": 0.7833,
+      "pairs": 178
+    },
+    {
+      "method": "nli_raw",
+      "accuracy": 0.764,
+      "precision": 0.7179,
+      "recall": 0.7368,
+      "f1": 0.7273,
+      "false_support_vocab_only": 0.1667,
+      "pairs": 178
+    },
+    {
+      "method": "nli_template",
+      "accuracy": 0.6966,
+      "precision": 0.6447,
+      "recall": 0.6447,
+      "f1": 0.6447,
+      "false_support_vocab_only": 0.2667,
+      "pairs": 178
+    }
+  ],
+  "models": {
+    "bi_encoder": "BAAI/bge-large-en-v1.5",
+    "cross_encoder": "tomaarsen/Qwen3-Reranker-0.6B-seq-cls",
+    "nli": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli"
+  },
+  "config": {
+    "k": 5,
+    "hypothesis_form": "raw",
+    "premise_window": 1,
+    "support_threshold": 0.4,
+    "contradiction_threshold": 0.5,
+    "partial_threshold": 0.05,
+    "coverage_weight": 0.8,
+    "label_thresholds": [
+      33.1,
+      44.29
+    ]
+  },
+  "test_pairs": 1759,
+  "train_pairs": 1000
+}

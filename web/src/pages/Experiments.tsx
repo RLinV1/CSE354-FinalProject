@@ -119,7 +119,7 @@ const VERSUS: [string, string, string][] = [
   [
     'Goal',
     'Get the whole pipeline working with small, fast models, and see whether training on the answers helps.',
-    'Experiment 1 scored low, so use the strongest models a 6 GB laptop GPU can run, and test several for each step.',
+    'Experiment 1 scored low, so use the strongest models an 8 GB GPU can run, and test several for each step.',
   ],
   ['Step 1: find skills', 'spaCy and our skill list', 'spaCy and our skill list, compared with two job-ad skill models'],
   [
@@ -207,7 +207,7 @@ function Versus() {
 }
 
 function FirstRound({ experiments }: { experiments: Experiment[] }) {
-  const rows = experiments.filter((e) => e.round !== 2)
+  const rows = experiments.filter((e) => (e.round ?? 1) === 1)
   if (!rows.length) return null
   return (
     <Section title="Experiment 1: small starting models">
@@ -226,7 +226,7 @@ function FirstRound({ experiments }: { experiments: Experiment[] }) {
 }
 
 function SecondRound({ experiments, skills }: { experiments: Experiment[]; skills: ExperimentsData['skills'] }) {
-  const screens = experiments.filter(isScreen)
+  const screens = experiments.filter((e) => isScreen(e) && e.round !== 3)
   const tuned = experiments.filter((e) => e.round === 2 && e.name.startsWith('finetune_'))
   const missing = [
     !screens.length && 'pipeline model swaps',
@@ -300,6 +300,37 @@ function SecondRound({ experiments, skills }: { experiments: Experiment[]; skill
         </>
       )}
       {missing.length > 0 && <p className="info">Not run yet: {missing.join(', ')}.</p>}
+    </Section>
+  )
+}
+
+function ThirdRound({ experiments }: { experiments: Experiment[] }) {
+  const rows = experiments.filter((e) => e.round === 3)
+  if (!rows.length) return null
+  return (
+    <Section title="Experiment 3: 8 GB GPU upgrade">
+      <p className="muted">
+        The third round. The pipeline gets the query prefixes its embedding models expect, a Qwen3 finder and re-ranker and
+        a zero-shot evidence checker are compared with the BGE baseline on the same 400 test pairs, and the classifier is
+        ModernBERT-large reading up to 2,048 tokens. Differences under about 0.03 are within noise.
+      </p>
+      <Table
+        label="Experiment 3 results"
+        head={[
+          'Experiment',
+          'Overall (macro-F1)',
+          'Good above bad (ROC-AUC)',
+          'Hand-written requirements right',
+          'Hand-written pairs right',
+        ]}
+        rows={rows.map((e) => [
+          e.title.replace(/^Pipeline sample: /, ''),
+          num(e.macro_f1, 3),
+          num(e.roc_auc, 3),
+          pct(e.synthetic_requirement_accuracy),
+          pct(e.synthetic_pair_accuracy),
+        ])}
+      />
     </Section>
   )
 }
@@ -447,7 +478,7 @@ export default function Experiments() {
                           {r.job_blind && <span className="badge partial">ignores job</span>}
                           {r.kind !== 'experiment' && <span className="badge ref">reference</span>}
                           {r.kind === 'experiment' && (
-                            <span className="badge ref">Experiment {r.round === 2 ? 2 : 1}</span>
+                            <span className="badge ref">Experiment {r.round ?? 1}</span>
                           )}
                         </div>
                         <div className="muted small">{r.why}</div>
@@ -467,6 +498,7 @@ export default function Experiments() {
           <Versus />
           <FirstRound experiments={data.experiments} />
           <SecondRound experiments={data.experiments} skills={data.skills} />
+          <ThirdRound experiments={data.experiments} />
           <Section title="Scores by experiment">
             <p className="muted">Grey bars are the guessing baselines. Higher is better.</p>
             <div className="chart">

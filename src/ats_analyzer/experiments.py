@@ -10,6 +10,7 @@ import pandas as pd
 from .evaluate import SYNTHETIC_DIR
 from .report import FIT_LABELS
 from .train import (
+    FIT_LARGE,
     TrainSettings,
     classifier_metrics,
     default_model_dir,
@@ -45,8 +46,8 @@ EXPERIMENTS = {
         " taught to pick the answer. The app uses this one.",
     ),
     "finetune_deberta_large": (
-        "Largest AI model trained on our data (DeBERTa-v3-large, 435M parameters)",
-        "The strongest model that fits a 6 GB laptop GPU, trained with LoRA:"
+        "Large AI model trained on our data (DeBERTa-v3-large, 435M parameters)",
+        "A strong model that fits an 8 GB GPU, trained with LoRA:"
         " small add-on layers are trained while the original model stays frozen.",
     ),
     "pipeline_minilm": (
@@ -55,8 +56,8 @@ EXPERIMENTS = {
     ),
     "pipeline_large": (
         "Our pipeline with large models (BGE + DeBERTa-v3-large)",
-        "The same pipeline with the strongest finder, ranker, and evidence checker that fit"
-        " a 6 GB GPU.",
+        "The same pipeline with large finder, ranker, and evidence-checking models that fit"
+        " an 8 GB GPU.",
     ),
     "finetune_minilm": (
         "Small AI model trained on our data (MiniLM re-ranker, 22M parameters)",
@@ -105,6 +106,41 @@ EXPERIMENTS = {
         "Pipeline sample: step 4 with DeBERTa-v3-base NLI instead of large",
         "Changes only the evidence checker, to the mid-size one.",
     ),
+    "screen_bge_large": (
+        "Pipeline sample: baseline (BGE-large with query prefix, BGE-reranker, DeBERTa-v3-large)",
+        "The reference for Experiment 3's model swaps: BGE-large now gets the query prefix it was"
+        " trained to expect. Same 400 test pairs as the swaps below.",
+    ),
+    "screen_bi_qwen3": (
+        "Pipeline sample: step 2 with Qwen3-Embedding-0.6B instead of BGE-large",
+        "Changes only the model that finds candidate lines, to an embedding model that reads a"
+        " task instruction.",
+    ),
+    "screen_cross_qwen3": (
+        "Pipeline sample: step 3 with the Qwen3 re-ranker instead of BGE",
+        "Changes only the model that re-ranks candidate lines, to a 0.6B re-ranker that reads a"
+        " task instruction.",
+    ),
+    "screen_nli_zeroshot": (
+        "Pipeline sample: step 4 with the zero-shot DeBERTa-v3-large checker",
+        "Changes only the evidence checker, to a model trained for yes/no entailment on many"
+        " tasks.",
+    ),
+    "pipeline_8gb": (
+        "Our pipeline with the 8 GB model set (all test pairs)",
+        "The models picked by Experiment 3's screening, with thresholds and the evidence window"
+        " tuned on training data, scored on every test pair.",
+    ),
+    "finetune_modernbert_nli": (
+        "Largest AI model trained on our data (ModernBERT-large NLI, 395M parameters)",
+        "ModernBERT-large, already trained on NLI, taught the fit answer with LoRA. It reads up to"
+        " 2,048 tokens per pair instead of 512, so most resumes are seen whole.",
+    ),
+    "ensemble_modernbert": (
+        "Largest AI model plus the simpler models, blended",
+        "Learns on the validation pairs how much to trust ModernBERT, the word-count models,"
+        " the resume shortcut, and our pipeline's checks, then scores the test pairs.",
+    ),
     "skill_extractors": (
         "Skill finding: our skill list vs two job-ad skill models",
         "Compares step 1's skill list with JobBERT and ESCOXLM-R skill extractors on job.csv.",
@@ -116,6 +152,23 @@ EXPERIMENTS = {
     ),
 }
 JOB_BLIND = frozenset({"resume_lookup", "tfidf_resume"})
+ROUND_3 = frozenset(
+    {
+        "screen_bge_large",
+        "screen_bi_qwen3",
+        "screen_cross_qwen3",
+        "screen_nli_zeroshot",
+        "pipeline_8gb",
+        "finetune_modernbert_nli",
+        "ensemble_modernbert",
+    }
+)
+
+
+def experiment_round(name: str) -> int:
+    if name in ROUND_3:
+        return 3
+    return 2 if name in {*FINETUNES, *PIPELINES, "skill_extractors"} else 1
 
 
 def save_experiment(out_dir: Path, name: str, record: dict) -> Path:
@@ -164,7 +217,7 @@ def load_experiments(folder: Path = EXPERIMENTS_DIR) -> pd.DataFrame:
                 "date": rec.get("date"),
                 "base_model": settings.get("base"),
                 "lora_rank": settings.get("lora_rank"),
-                "round": 2 if rec["name"] in {*FINETUNES, *PIPELINES, "skill_extractors"} else 1,
+                "round": experiment_round(rec["name"]),
             }
         )
     return pd.DataFrame(rows)
@@ -224,12 +277,12 @@ def _splits():
     return load_fit_pairs("train"), load_fit_pairs("test")
 
 
-def _tfidf(columns: list[str]) -> dict:
+def _fit_tfidf(columns: list[str], train: pd.DataFrame):
+    """Fit TF-IDF + LogReg on `train`; return a function mapping pairs to probabilities."""
     from scipy.sparse import hstack
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.linear_model import LogisticRegression
 
-    train, test = _splits()
     vecs = {
         c: TfidfVectorizer(max_features=30000, ngram_range=(1, 2), sublinear_tf=True, min_df=2).fit(
             train[c]
@@ -239,9 +292,18 @@ def _tfidf(columns: list[str]) -> dict:
     model = LogisticRegression(max_iter=2000, C=4, class_weight="balanced")
     model.fit(hstack([vecs[c].transform(train[c]) for c in columns]), train["label"])
 
+    def probs(pairs: pd.DataFrame) -> np.ndarray:
+        return model.predict_proba(hstack([vecs[c].transform(pairs[c]) for c in columns]))
+
+    return probs
+
+
+def _tfidf(columns: list[str]) -> dict:
+    train, test = _splits()
+    probs = _fit_tfidf(columns, train)
+
     def score(pairs: pd.DataFrame) -> dict:
-        probs = model.predict_proba(hstack([vecs[c].transform(pairs[c]) for c in columns]))
-        return classifier_metrics(pairs["label"], probs)
+        return classifier_metrics(pairs["label"], probs(pairs))
 
     return {"test": score(test), "shuffled_jobs": score(shuffled_jobs(test)), "columns": columns}
 
@@ -298,6 +360,199 @@ def run_stacked_scores(cache: Path = Path("results") / "cache") -> dict:
     return {"test": classifier_metrics(test["label"], probs), "features": list(x_train.columns)}
 
 
+PREDICTIONS_DIR = Path("results") / "predictions"
+MODERNBERT_REFERENCE = {"macro_f1": 0.4557, "roc_auc": 0.664, "spearman": 0.388}
+ENSEMBLE_C = (0.01, 0.1, 1, 10)
+ENSEMBLE_SETS = {
+    "modernbert_only": ("modernbert",),
+    "modernbert+tfidf": ("modernbert", "tfidf_resume", "tfidf_both"),
+    "modernbert+tfidf+lookup": ("modernbert", "tfidf_resume", "tfidf_both", "lookup"),
+    "all": ("modernbert", "tfidf_resume", "tfidf_both", "lookup", "pipeline"),
+    "no_modernbert": ("tfidf_resume", "tfidf_both", "lookup", "pipeline"),
+}
+
+
+def expected_score(probs) -> np.ndarray:
+    probs = np.asarray(probs, dtype=float)
+    return probs[:, 1] + 2 * probs[:, 2]
+
+
+def write_predictions(path: Path, pairs: pd.DataFrame, probs, pred=None) -> Path:
+    """One row per pair: enough to recompute every reported test metric and bootstrap them."""
+    import hashlib
+
+    probs = np.asarray(probs, dtype=float)
+    frame = pd.DataFrame(
+        {
+            "row": np.arange(len(pairs)),
+            "job_key": [hashlib.sha1(j.encode("utf-8")).hexdigest()[:12] for j in pairs["job"]],
+            "label": pairs["label"].to_numpy(int),
+            "pred": probs.argmax(1) if pred is None else np.asarray(pred, dtype=int),
+            "roc_score": probs[:, 2],
+            "rank_score": expected_score(probs),
+        }
+    )
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    frame.to_csv(path, index=False)
+    return path
+
+
+def _cached_modernbert_probs(path: Path, pairs: pd.DataFrame) -> np.ndarray:
+    if path.exists():
+        cached = np.load(path)
+        if cached.shape == (len(pairs), 3):
+            return cached
+    model, tok = load_classifier(default_model_dir()) or (None, None)
+    if model is None:
+        raise FileNotFoundError(f"no trained classifier in {default_model_dir()}")
+    probs = predict_probs(model, tok, pairs["resume"], pairs["job"], TrainSettings().max_length)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.save(path, probs)
+    return probs
+
+
+def _log_probs(probs) -> np.ndarray:
+    return np.log(np.clip(np.asarray(probs, dtype=float), 1e-6, 1.0))
+
+
+def _combiner(c: float):
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    return make_pipeline(
+        StandardScaler(), LogisticRegression(C=c, class_weight="balanced", max_iter=2000)
+    )
+
+
+def fit_combiner(x_val, y_val, groups, x_test, grid=ENSEMBLE_C, seed: int = 0) -> dict:
+    """Choose C by grouped 5-fold CV on val (macro-F1), refit on all of val, score test."""
+    from sklearn.metrics import f1_score
+    from sklearn.model_selection import StratifiedGroupKFold
+
+    folds = list(
+        StratifiedGroupKFold(5, shuffle=True, random_state=seed).split(x_val, y_val, groups)
+    )
+    best = None
+    for c in grid:
+        oof = np.zeros((len(y_val), 3))
+        for tr, te in folds:
+            oof[te] = _combiner(c).fit(x_val[tr], y_val[tr]).predict_proba(x_val[te])
+        f1 = float(f1_score(y_val, oof.argmax(1), average="macro", zero_division=0))
+        if best is None or f1 > best[0]:
+            best = (f1, c, oof)
+    cv_f1, c, oof = best
+    test_probs = _combiner(c).fit(x_val, y_val).predict_proba(x_test)
+    return {"C": c, "cv_macro_f1": cv_f1, "oof_probs": oof, "test_probs": test_probs}
+
+
+def _with_cuts(labels, probs, cuts) -> tuple[dict, np.ndarray]:
+    from sklearn.metrics import f1_score
+
+    from .evaluate import apply_cuts
+
+    pred = apply_cuts(expected_score(probs), cuts)
+    metrics = classifier_metrics(labels, probs)
+    metrics["accuracy"] = round(float((pred == np.asarray(labels)).mean()), 4)
+    metrics["macro_f1"] = round(float(f1_score(labels, pred, average="macro", zero_division=0)), 4)
+    return metrics, pred
+
+
+def run_ensemble_modernbert(
+    cache: Path = Path("results") / "cache", pred_dir: Path = PREDICTIONS_DIR
+) -> dict:
+    from .evaluate import compute_raws, select_cuts
+    from .match import model_tag
+    from .report import Config
+
+    train_all, test = _splits()
+    train, val = job_disjoint_split(train_all, TrainSettings().val_frac, TrainSettings().seed)
+    y_val, y_test = val["label"].to_numpy(int), test["label"].to_numpy(int)
+
+    mb_val = _cached_modernbert_probs(cache / "modernbert" / "val_probs.npy", val)
+    mb_test = _cached_modernbert_probs(cache / "modernbert" / "test_probs.npy", test)
+    load_classifier.cache_clear()
+    try:
+        import torch
+
+        torch.cuda.empty_cache()
+    except ImportError:
+        pass
+    raw_metrics = classifier_metrics(y_test, mb_test)
+    for key, want in MODERNBERT_REFERENCE.items():
+        if abs(raw_metrics[key] - want) > 0.002:
+            print(f"WARNING: ModernBERT {key} {raw_metrics[key]} differs from reference {want}")
+
+    # TF-IDF and lookup for the combiner are fitted on `train` only (val must stay unseen).
+    tfidf_models = {"tfidf_resume": ["resume"], "tfidf_both": ["resume", "job"]}
+    probs_val, probs_test = {"modernbert": mb_val}, {"modernbert": mb_test}
+    for name, cols in tfidf_models.items():
+        predict = _fit_tfidf(cols, train)
+        probs_val[name], probs_test[name] = predict(val), predict(test)
+    probs_val["lookup"] = resume_lookup_probs(train, val)
+    probs_test["lookup"] = resume_lookup_probs(train, test)
+
+    cfg = Config.load()
+    tag = cache / model_tag()
+    pipe_val = _stage_features(compute_raws(val, tag / f"val_{len(val)}_0.pkl"), val, cfg)
+    pipe_test = _stage_features(compute_raws(test, tag / f"test_{len(test)}_0.pkl"), test, cfg)
+    pipe_test = pipe_test.reindex(columns=pipe_val.columns, fill_value=0)
+
+    def features(names, side: str) -> np.ndarray:
+        probs, pipe = (probs_val, pipe_val) if side == "val" else (probs_test, pipe_test)
+        return np.hstack(
+            [pipe.to_numpy(float) if n == "pipeline" else _log_probs(probs[n]) for n in names]
+        )
+
+    groups = val["job"].to_numpy()
+    sets, fitted = {}, {}
+    for set_name, names in ENSEMBLE_SETS.items():
+        fit = fit_combiner(features(names, "val"), y_val, groups, features(names, "test"))
+        fitted[set_name] = fit
+        sets[set_name] = {
+            "features": list(names),
+            "C": fit["C"],
+            "cv_macro_f1": round(fit["cv_macro_f1"], 4),
+            "test": classifier_metrics(y_test, fit["test_probs"]),
+        }
+
+    # Cut-offs are chosen on val: raw ModernBERT's val probabilities, and for the ensemble the
+    # out-of-fold val probabilities (in-sample ones would be overfit to the fitted combiner).
+    mb_cuts = select_cuts(expected_score(mb_val), y_val)
+    mb_cut_metrics, mb_cut_pred = _with_cuts(y_test, mb_test, mb_cuts)
+    candidates = [s for s in ENSEMBLE_SETS if s not in ("modernbert_only", "no_modernbert")]
+    best = max(candidates, key=lambda s: sets[s]["cv_macro_f1"])
+    best_cuts = select_cuts(expected_score(fitted[best]["oof_probs"]), y_val)
+    best_cut_metrics, best_cut_pred = _with_cuts(y_test, fitted[best]["test_probs"], best_cuts)
+
+    # Predictions for the bootstrap; the simple baselines are refit on the full train split so
+    # they match their own experiments' numbers.
+    out = Path(pred_dir)
+    write_predictions(out / "modernbert.csv", test, mb_test)
+    write_predictions(out / "modernbert_cuts.csv", test, mb_test, mb_cut_pred)
+    for name, cols in tfidf_models.items():
+        write_predictions(out / f"{name}.csv", test, _fit_tfidf(cols, train_all)(test))
+    write_predictions(out / "resume_lookup.csv", test, resume_lookup_probs(train_all, test))
+    for set_name, fit in fitted.items():
+        write_predictions(out / f"ensemble_{set_name}.csv", test, fit["test_probs"])
+    write_predictions(out / "ensemble_best.csv", test, fitted[best]["test_probs"])
+    write_predictions(
+        out / "ensemble_best_cuts.csv", test, fitted[best]["test_probs"], best_cut_pred
+    )
+
+    return {
+        "test": sets[best]["test"],
+        "best_set": best,
+        "modernbert_argmax": raw_metrics,
+        "modernbert_cuts": {"cuts": list(mb_cuts), "test": mb_cut_metrics},
+        "best_cuts": {"set": best, "cuts": list(best_cuts), "test": best_cut_metrics},
+        "sets": sets,
+        "pipeline_features": list(pipe_val.columns),
+        "sizes": {"val": len(val), "test": len(test), "train": len(train)},
+    }
+
+
 def run_finetune(settings: TrainSettings, model_dir: Path, skip_training: bool = False) -> dict:
     train_all, test = _splits()
     train, val = job_disjoint_split(train_all, settings.val_frac, settings.seed)
@@ -332,7 +587,14 @@ def run_pipeline(
 ) -> dict:
     from . import match
     from .data import load_fit_pairs
-    from .evaluate import compute_raws, primary_metrics, stage_scores, synthetic_check, tune_config
+    from .evaluate import (
+        compute_raws,
+        gold_check,
+        primary_metrics,
+        stage_scores,
+        synthetic_check,
+        tune_config,
+    )
     from .report import Config
 
     original = (match.BI_MODEL, match.CROSS_MODEL, match.NLI_MODEL)
@@ -353,6 +615,7 @@ def run_pipeline(
             test["label"],
         )
         _, _, synthetic = synthetic_check(cfg)
+        gold = gold_check(cfg)
     finally:
         match.BI_MODEL, match.CROSS_MODEL, match.NLI_MODEL = original
         match.load_models.cache_clear()
@@ -361,6 +624,7 @@ def run_pipeline(
         "test": rows.loc["combined"].to_dict(),
         "stages": rows.reset_index().to_dict("records"),
         "synthetic": synthetic,
+        "gold": None if gold is None else gold.round(4).to_dict("records"),
         "models": dict(zip(("bi_encoder", "cross_encoder", "nli"), names, strict=True)),
         "config": asdict(cfg),
         "test_pairs": len(test),
@@ -444,38 +708,57 @@ MINILM_CROSS = "cross-encoder/ms-marco-MiniLM-L6-v2"
 MXBAI_CROSS = "mixedbread-ai/mxbai-rerank-large-v1"
 MINILM_NLI = "cross-encoder/nli-MiniLM2-L6-H768"
 BASE_NLI = "cross-encoder/nli-deberta-v3-base"
-SCREEN = 400
+BGE_BI = "BAAI/bge-large-en-v1.5"
+BGE_CROSS = "BAAI/bge-reranker-v2-m3"
+WANLI_NLI = "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli"
+QWEN3_BI = "Qwen/Qwen3-Embedding-0.6B"
+QWEN3_CROSS = "tomaarsen/Qwen3-Reranker-0.6B-seq-cls"
+ZEROSHOT_NLI = "MoritzLaurer/deberta-v3-large-zeroshot-v2.0"
+SCREEN_TEST = 400
+SCREEN_TRAIN = 500
+SCREEN = (SCREEN_TEST, SCREEN_TRAIN)
 
 
 def _pipelines() -> dict:
     from .match import BI_MODEL, CROSS_MODEL, NLI_MODEL
 
     return {
-        "pipeline_large": ((BI_MODEL, CROSS_MODEL, NLI_MODEL), None, 1000),
-        "screen_large": ((BI_MODEL, CROSS_MODEL, NLI_MODEL), SCREEN, SCREEN),
-        "screen_bi_minilm": ((MINILM_BI, CROSS_MODEL, NLI_MODEL), SCREEN, SCREEN),
-        "screen_bi_mpnet": ((MPNET_BI, CROSS_MODEL, NLI_MODEL), SCREEN, SCREEN),
-        "screen_bi_mxbai": ((MXBAI_BI, CROSS_MODEL, NLI_MODEL), SCREEN, SCREEN),
-        "screen_cross_minilm": ((BI_MODEL, MINILM_CROSS, NLI_MODEL), SCREEN, SCREEN),
-        "screen_cross_mxbai": ((BI_MODEL, MXBAI_CROSS, NLI_MODEL), SCREEN, SCREEN),
-        "screen_nli_minilm": ((BI_MODEL, CROSS_MODEL, MINILM_NLI), SCREEN, SCREEN),
-        "screen_nli_deberta_base": ((BI_MODEL, CROSS_MODEL, BASE_NLI), SCREEN, SCREEN),
+        "pipeline_large": ((BGE_BI, BGE_CROSS, WANLI_NLI), None, 1000),
+        "pipeline_8gb": ((BI_MODEL, CROSS_MODEL, NLI_MODEL), None, 1000),
+        "screen_large": ((BGE_BI, BGE_CROSS, WANLI_NLI), *SCREEN),
+        "screen_bge_large": ((BGE_BI, BGE_CROSS, WANLI_NLI), *SCREEN),
+        "screen_bi_minilm": ((MINILM_BI, BGE_CROSS, WANLI_NLI), *SCREEN),
+        "screen_bi_mpnet": ((MPNET_BI, BGE_CROSS, WANLI_NLI), *SCREEN),
+        "screen_bi_mxbai": ((MXBAI_BI, BGE_CROSS, WANLI_NLI), *SCREEN),
+        "screen_bi_qwen3": ((QWEN3_BI, BGE_CROSS, WANLI_NLI), *SCREEN),
+        "screen_cross_minilm": ((BGE_BI, MINILM_CROSS, WANLI_NLI), *SCREEN),
+        "screen_cross_mxbai": ((BGE_BI, MXBAI_CROSS, WANLI_NLI), *SCREEN),
+        "screen_cross_qwen3": ((BGE_BI, QWEN3_CROSS, WANLI_NLI), *SCREEN),
+        "screen_nli_minilm": ((BGE_BI, BGE_CROSS, MINILM_NLI), *SCREEN),
+        "screen_nli_deberta_base": ((BGE_BI, BGE_CROSS, BASE_NLI), *SCREEN),
+        "screen_nli_zeroshot": ((BGE_BI, BGE_CROSS, ZEROSHOT_NLI), *SCREEN),
     }
 
 
 PIPELINES = _pipelines()
 
+
+def _earlier(**changes) -> TrainSettings:
+    return TrainSettings(**{"epochs": 3, "batch": 4, "accum": 4, "max_length": 512, **changes})
+
+
 FINETUNES = {
     "finetune_minilm": (
-        TrainSettings(base=MINILM_CROSS, lr=3e-5, batch=16, accum=1, lora_rank=0),
+        _earlier(base=MINILM_CROSS, lr=3e-5, batch=16, accum=1, lora_rank=0),
         "fit-minilm",
     ),
     "finetune_jobbert": (
-        TrainSettings(base="jjzha/jobbert-base-cased", lr=2e-5, lora_rank=0),
+        _earlier(base="jjzha/jobbert-base-cased", lr=2e-5, lora_rank=0),
         "fit-jobbert",
     ),
-    "finetune_deberta_large": (TrainSettings(), None),
-    "finetune_bge_reranker": (TrainSettings(base="BAAI/bge-reranker-v2-m3"), "fit-bge-reranker"),
+    "finetune_deberta_large": (_earlier(base=FIT_LARGE), "fit-classifier-large"),
+    "finetune_bge_reranker": (_earlier(base=BGE_CROSS), "fit-bge-reranker"),
+    "finetune_modernbert_nli": (TrainSettings(), None),
 }
 
 
@@ -486,6 +769,7 @@ def run(name: str, out_dir: Path = EXPERIMENTS_DIR, skip_training: bool = False)
         "tfidf_resume": lambda: _tfidf(["resume"]),
         "tfidf_both": lambda: _tfidf(["resume", "job"]),
         "stacked_scores": run_stacked_scores,
+        "ensemble_modernbert": run_ensemble_modernbert,
         **{
             name: (
                 lambda settings=settings, folder=folder: run_finetune(

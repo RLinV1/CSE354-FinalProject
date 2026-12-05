@@ -1,0 +1,4 @@
+method,accuracy,precision,recall,f1,false_support_vocab_only,pairs
+cross_encoder,0.573,0.5,0.8553,0.6311,0.7833,178
+nli_raw,0.764,0.7179,0.7368,0.7273,0.1667,178
+nli_template,0.6966,0.6447,0.6447,0.6447,0.2667,178

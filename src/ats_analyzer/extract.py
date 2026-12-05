@@ -43,6 +43,10 @@ HEADINGS = {
     "highlights": "skills",
     "core competencies": "skills",
     "core qualifications": "skills",
+    "key skills": "skills",
+    "required skills": "skills",
+    "preferred skills": "skills",
+    "key qualifications": "other",
     "experience": "experience",
     "work experience": "experience",
     "professional experience": "experience",
@@ -64,6 +68,24 @@ HEADINGS = {
     "job description": "other",
     "about us": "other",
 }
+HEADING_ONLY = frozenset(HEADINGS) | {
+    "skill",
+    "technical skill",
+    "highlight",
+    "certification",
+    "qualification",
+    "interest",
+    "accomplishment",
+    "responsibility",
+    "requirement",
+    "competencies",
+}
+LABELLED_HEADING = re.compile(
+    r"(^|(?<=[.!?])[ \t]+)("
+    + "|".join(sorted(map(re.escape, HEADINGS), key=len, reverse=True))
+    + r")[ \t]*:[ \t]*(?=\S)",
+    re.IGNORECASE | re.MULTILINE,
+)
 GLUED_HEADING = re.compile(
     r"(?<![A-Za-z])(Professional Summary|Summary|Highlights|Skills|Experience|Education"
     r"|Accomplishments|Certifications|Interests|Qualifications|Requirements|Responsibilities)"
@@ -72,6 +94,22 @@ GLUED_HEADING = re.compile(
 SKILL_ONLY_MAX_WORDS = 12
 TITLE_MAX_WORDS = 6
 COMPANY_VOICE = re.compile(r"^(we|our|join|at|about)\b", re.IGNORECASE)
+READER_VOICE = re.compile(r"\b(you|your|we|our|us|join|about us)\b", re.IGNORECASE)
+STRONG_CUE = re.compile(
+    r"\b(must|required|minimum|years?|yrs?|degree|certif\w*|licen[sc]\w*|proficien\w*|"
+    r"experience\s+(?:with|in)|knowledge\s+of|familiar(?:ity)?\s+with|"
+    r"(?:need|needs|seeking|looking\s+for)\s+(?:someone|a|an|candidates?|people))\b",
+    re.IGNORECASE,
+)
+DATE_PART = r"(?:\d{1,2}/)?\d{4}(?!\d)"
+DATE_RANGE = re.compile(
+    rf"(?<![\d/]){DATE_PART}\s*(?:to|-|–|—)\s*"
+    rf"(?:{DATE_PART}|present|current|now|till\s+date|ongoing)",
+    re.IGNORECASE,
+)
+LONG_LINE_WORDS = 40
+LONG_UNIT_WORDS = 60
+LOWER_UPPER_GLUE = re.compile(r"(?<=[a-z])(?=[A-Z][a-z])")
 RUN_TOGETHER = re.compile(r"([a-z0-9)])\.([A-Z])")
 BULLET_START = re.compile(r"^\s*[-*•●▪◦·‣–]\s*")
 INLINE_BULLET = re.compile(r"\s+[•●▪◦‣]\s+")
@@ -84,7 +122,23 @@ REQUIREMENT_CUE = re.compile(
 BOILERPLATE = re.compile(
     r"equal opportunity|regardless of|qualified applicants|national origin|"
     r"sexual orientation|disability status|e-?verify|401\(?k\)?|apply (now|here|online)|"
-    r"https?://|www\.|salary|compensation|benefits package",
+    r"https?://|www\.|salary|compensation|benefits package|"
+    r"duties as (required|assigned)|covid|eligible for (a )?bonus|position type|"
+    r"type of hire|equity and benefits",
+    re.IGNORECASE,
+)
+HEADING_MAX_WORDS = 8
+HEADING_KEYWORD = re.compile(
+    r"\b(experience|skills?|qualifications?|requirements?|responsibilit\w*|abilit\w*|education|"
+    r"knowledge|duties|hire|overview|benefits|competenc\w*|standards)",
+    re.IGNORECASE,
+)
+HEADING_START = re.compile(r"^(why|what|about|who)\b", re.IGNORECASE)
+INLINE_LABEL = re.compile(
+    r"(?<=\S)[ \t]+((?:what you(?:['’]ll| will)(?: do| bring| need)|what we(?:['’]re| are) "
+    r"looking for|requirements for you|"
+    + "|".join(sorted(map(re.escape, HEADINGS), key=len, reverse=True))
+    + r")[ \t]*:)[ \t]*",
     re.IGNORECASE,
 )
 DEGREE_ABBR = re.compile(
@@ -139,10 +193,18 @@ def load_nlp():
     )
 
 
+def _split_job_history(line: str) -> str:
+    if len(line.split()) <= LONG_LINE_WORDS:
+        return line
+    return DATE_RANGE.sub(lambda m: ("\n" if m.start() else "") + m.group(0), line)
+
+
 def _clean(text: str) -> str:
     text = text.replace("\r", "")
     text = RUN_TOGETHER.sub(r"\1. \2", text)
-    return GLUED_HEADING.sub(r"\n\1\n", text)
+    text = LABELLED_HEADING.sub(r"\1\n\2\n", text)
+    text = GLUED_HEADING.sub(r"\n\1\n", text)
+    return "\n".join(_split_job_history(line) for line in text.split("\n"))
 
 
 def _lines(text: str) -> list[str]:
@@ -158,6 +220,7 @@ def _lines(text: str) -> list[str]:
                 and not is_bullet
                 and line[0].islower()
                 and not lines[-1].rstrip().endswith((".", ":", ";"))
+                and not _heading(lines[-1])
             ):
                 lines[-1] = f"{lines[-1]} {line}"
             else:
@@ -173,6 +236,35 @@ def _sentences(line: str) -> list[str]:
     return [s.text.strip() for s in _sentencizer()(line).sents if any(c.isalnum() for c in s.text)]
 
 
+def _unglue(sentence: str) -> list[str]:
+    if len(sentence.split()) <= LONG_UNIT_WORDS:
+        return [sentence]
+    return [p.strip() for p in LOWER_UPPER_GLUE.split(sentence) if p.strip()]
+
+
+def _heading_only(sentence: str) -> bool:
+    return sentence.rstrip(":").strip().lower() in HEADING_ONLY
+
+
+def _split_inline_labels(line: str) -> list[str]:
+    if len(line.split()) <= LONG_LINE_WORDS:
+        return [line]
+    return INLINE_LABEL.sub(r"\n\1\n", line).split("\n")
+
+
+def _unlabelled_heading(sentence: str) -> bool:
+    words = sentence.split()
+    if not words or len(words) > HEADING_MAX_WORDS or sentence.rstrip().endswith("."):
+        return False
+    if DEGREE_ABBR.search(sentence) or DEGREE_WORD.search(sentence):
+        return False
+    for word in words:
+        core = word.strip(",:;()&-")
+        if len(core) >= 4 and not core[0].isupper():
+            return False
+    return bool(HEADING_KEYWORD.search(sentence) or HEADING_START.match(sentence))
+
+
 def segment_resume(text: str) -> list[Unit]:
     units: list[Unit] = []
     section = "other"
@@ -182,16 +274,22 @@ def segment_resume(text: str) -> list[Unit]:
             section = heading
             continue
         for sent in _sentences(line):
-            units.append(Unit(sent, len(units), section))
+            for piece in _unglue(sent):
+                if not _heading_only(piece):
+                    units.append(Unit(piece, len(units), section))
     return units
 
 
 def segment_job(text: str, skills: dict[str, str]) -> list[Unit]:
+    lines = [
+        piece for line in _lines(_clean(text)) for piece in _split_inline_labels(line) if piece
+    ]
     segments = [
-        (line_no, sent)
-        for line_no, line in enumerate(_lines(_clean(text)))
+        (line_no, piece)
+        for line_no, line in enumerate(lines)
         if not _heading(line) and not line.rstrip().endswith(":")
         for sent in _sentences(line)
+        for piece in _unglue(sent)
     ]
     nlp = _sentencizer()
     matcher = _skill_matchers(nlp, skills)
@@ -199,9 +297,12 @@ def segment_job(text: str, skills: dict[str, str]) -> list[Unit]:
     for i, (line_no, sent) in enumerate(segments):
         if BOILERPLATE.search(sent):
             continue
-        cue = bool(
-            REQUIREMENT_CUE.search(sent) or DEGREE_ABBR.search(sent) or DEGREE_WORD.search(sent)
-        )
+        if _unlabelled_heading(sent) and not _skill_spans(nlp.make_doc(sent), matcher):
+            continue
+        degree = bool(DEGREE_ABBR.search(sent) or DEGREE_WORD.search(sent))
+        if READER_VOICE.search(sent) and not (degree or STRONG_CUE.search(sent)):
+            continue
+        cue = bool(REQUIREMENT_CUE.search(sent) or degree)
         if line_no == 0 and not cue and "," not in sent and len(sent.split()) <= TITLE_MAX_WORDS:
             continue
         skill_only = (

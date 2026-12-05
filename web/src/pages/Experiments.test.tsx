@@ -140,6 +140,30 @@ describe('Experiments page', () => {
     expect(section).toHaveTextContent('Not run yet: pipeline model swaps, skill finding.')
   })
 
+  it('shows experiment 3 apart from the earlier rounds', async () => {
+    const base = data.experiments[0]
+    const third = [
+      {
+        ...base,
+        name: 'screen_bi_qwen3',
+        title: 'Pipeline sample: step 2 with Qwen3-Embedding-0.6B instead of BGE-large',
+        macro_f1: 0.41,
+        round: 3,
+      },
+      { ...base, name: 'finetune_modernbert_nli', title: 'ModernBERT-large NLI model', macro_f1: 0.5, round: 3 },
+    ]
+    mockFetch({ '/api/experiments': { body: { ...data, experiments: [...data.experiments, ...third] } } })
+    render(<Experiments />)
+    const section = await screen.findByRole('region', { name: 'Experiment 3: 8 GB GPU upgrade' })
+    const table = within(section).getByRole('table', { name: 'Experiment 3 results' })
+    expect(within(table).getByText(/step 2 with Qwen3-Embedding/).closest('tr')).toHaveTextContent('0.410')
+    expect(within(table).getByText('ModernBERT-large NLI model').closest('tr')).toHaveTextContent('0.500')
+    const main = screen.getByRole('table', { name: 'Experiments' })
+    expect(within(main).getByText('ModernBERT-large NLI model').closest('tr')).toHaveTextContent('Experiment 3')
+    const first = screen.getByRole('table', { name: 'Experiment 1 results' })
+    expect(within(first).queryByText('ModernBERT-large NLI model')).not.toBeInTheDocument()
+  })
+
   it('explains how to produce experiments when there are none', async () => {
     mockFetch({ '/api/experiments': { body: { experiments: [], histories: [], reference: [] } } })
     render(<Experiments />)

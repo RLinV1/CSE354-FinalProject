@@ -1,0 +1,143 @@
+{
+  "name": "ensemble_modernbert",
+  "title": "Largest AI model plus the simpler models, blended",
+  "why": "Learns on the validation pairs how much to trust ModernBERT, the word-count models, the resume shortcut, and our pipeline's checks, then scores the test pairs.",
+  "date": "2026-12-05",
+  "job_blind": false,
+  "test": {
+    "accuracy": 0.4724,
+    "macro_f1": 0.4516,
+    "roc_auc": 0.7669,
+    "spearman": 0.4231
+  },
+  "best_set": "modernbert+tfidf",
+  "modernbert_argmax": {
+    "accuracy": 0.4974,
+    "macro_f1": 0.4557,
+    "roc_auc": 0.664,
+    "spearman": 0.388
+  },
+  "modernbert_cuts": {
+    "cuts": [
+      0.5239799858271321,
+      0.8797402478094343
+    ],
+    "test": {
+      "accuracy": 0.4628,
+      "macro_f1": 0.4468,
+      "roc_auc": 0.664,
+      "spearman": 0.388
+    }
+  },
+  "best_cuts": {
+    "set": "modernbert+tfidf",
+    "cuts": [
+      0.7675123613588902,
+      1.0641631168321388
+    ],
+    "test": {
+      "accuracy": 0.465,
+      "macro_f1": 0.4529,
+      "roc_auc": 0.7669,
+      "spearman": 0.4231
+    }
+  },
+  "sets": {
+    "modernbert_only": {
+      "features": [
+        "modernbert"
+      ],
+      "C": 10,
+      "cv_macro_f1": 0.5019,
+      "test": {
+        "accuracy": 0.4639,
+        "macro_f1": 0.4482,
+        "roc_auc": 0.7609,
+        "spearman": 0.3964
+      }
+    },
+    "modernbert+tfidf": {
+      "features": [
+        "modernbert",
+        "tfidf_resume",
+        "tfidf_both"
+      ],
+      "C": 0.01,
+      "cv_macro_f1": 0.4507,
+      "test": {
+        "accuracy": 0.4724,
+        "macro_f1": 0.4516,
+        "roc_auc": 0.7669,
+        "spearman": 0.4231
+      }
+    },
+    "modernbert+tfidf+lookup": {
+      "features": [
+        "modernbert",
+        "tfidf_resume",
+        "tfidf_both",
+        "lookup"
+      ],
+      "C": 0.01,
+      "cv_macro_f1": 0.4474,
+      "test": {
+        "accuracy": 0.4724,
+        "macro_f1": 0.451,
+        "roc_auc": 0.7676,
+        "spearman": 0.4231
+      }
+    },
+    "all": {
+      "features": [
+        "modernbert",
+        "tfidf_resume",
+        "tfidf_both",
+        "lookup",
+        "pipeline"
+      ],
+      "C": 0.01,
+      "cv_macro_f1": 0.4052,
+      "test": {
+        "accuracy": 0.4758,
+        "macro_f1": 0.4469,
+        "roc_auc": 0.7855,
+        "spearman": 0.4444
+      }
+    },
+    "no_modernbert": {
+      "features": [
+        "tfidf_resume",
+        "tfidf_both",
+        "lookup",
+        "pipeline"
+      ],
+      "C": 0.1,
+      "cv_macro_f1": 0.3486,
+      "test": {
+        "accuracy": 0.473,
+        "macro_f1": 0.4413,
+        "roc_auc": 0.7143,
+        "spearman": 0.3426
+      }
+    }
+  },
+  "pipeline_features": [
+    "keyword_overlap",
+    "sbert_document",
+    "sbert_requirements",
+    "cross_requirements",
+    "nli_coverage",
+    "combined",
+    "share_covered",
+    "share_partial",
+    "share_missing",
+    "requirements",
+    "resume_words",
+    "job_words"
+  ],
+  "sizes": {
+    "val": 1219,
+    "test": 1759,
+    "train": 5022
+  }
+}

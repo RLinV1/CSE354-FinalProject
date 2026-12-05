@@ -1,0 +1,183 @@
+{
+  "name": "finetune_modernbert_nli",
+  "title": "Largest AI model trained on our data (ModernBERT-large NLI, 395M parameters)",
+  "why": "ModernBERT-large, already trained on NLI, taught the fit answer with LoRA. It reads up to 2,048 tokens per pair instead of 512, so most resumes are seen whole.",
+  "date": "2026-12-05",
+  "job_blind": false,
+  "test": {
+    "accuracy": 0.4974,
+    "macro_f1": 0.4557,
+    "roc_auc": 0.664,
+    "spearman": 0.388
+  },
+  "shuffled_jobs": {
+    "accuracy": 0.4423,
+    "macro_f1": 0.3524,
+    "roc_auc": 0.5516,
+    "spearman": 0.0877
+  },
+  "synthetic": {
+    "pair_accuracy": 0.6666666666666666,
+    "pairs": [
+      {
+        "resume": "data_engineer_good.txt",
+        "job": "data_engineer.txt",
+        "expected_label": "Good Fit",
+        "predicted_label": "Potential Fit",
+        "p_good": 0.059,
+        "correct": false
+      },
+      {
+        "resume": "data_engineer_potential.txt",
+        "job": "data_engineer.txt",
+        "expected_label": "Potential Fit",
+        "predicted_label": "Potential Fit",
+        "p_good": 0.028,
+        "correct": true
+      },
+      {
+        "resume": "data_engineer_nofit.txt",
+        "job": "data_engineer.txt",
+        "expected_label": "No Fit",
+        "predicted_label": "No Fit",
+        "p_good": 0.002,
+        "correct": true
+      },
+      {
+        "resume": "registered_nurse_good.txt",
+        "job": "registered_nurse.txt",
+        "expected_label": "Good Fit",
+        "predicted_label": "Potential Fit",
+        "p_good": 0.066,
+        "correct": false
+      },
+      {
+        "resume": "registered_nurse_potential.txt",
+        "job": "registered_nurse.txt",
+        "expected_label": "Potential Fit",
+        "predicted_label": "Potential Fit",
+        "p_good": 0.024,
+        "correct": true
+      },
+      {
+        "resume": "registered_nurse_nofit.txt",
+        "job": "registered_nurse.txt",
+        "expected_label": "No Fit",
+        "predicted_label": "No Fit",
+        "p_good": 0.005,
+        "correct": true
+      },
+      {
+        "resume": "marketing_manager_good.txt",
+        "job": "marketing_manager.txt",
+        "expected_label": "Good Fit",
+        "predicted_label": "Potential Fit",
+        "p_good": 0.02,
+        "correct": false
+      },
+      {
+        "resume": "marketing_manager_potential.txt",
+        "job": "marketing_manager.txt",
+        "expected_label": "Potential Fit",
+        "predicted_label": "Potential Fit",
+        "p_good": 0.011,
+        "correct": true
+      },
+      {
+        "resume": "marketing_manager_nofit.txt",
+        "job": "marketing_manager.txt",
+        "expected_label": "No Fit",
+        "predicted_label": "No Fit",
+        "p_good": 0.001,
+        "correct": true
+      },
+      {
+        "resume": "staff_accountant_good.txt",
+        "job": "staff_accountant.txt",
+        "expected_label": "Good Fit",
+        "predicted_label": "Potential Fit",
+        "p_good": 0.186,
+        "correct": false
+      },
+      {
+        "resume": "staff_accountant_potential.txt",
+        "job": "staff_accountant.txt",
+        "expected_label": "Potential Fit",
+        "predicted_label": "Potential Fit",
+        "p_good": 0.089,
+        "correct": true
+      },
+      {
+        "resume": "staff_accountant_nofit.txt",
+        "job": "staff_accountant.txt",
+        "expected_label": "No Fit",
+        "predicted_label": "No Fit",
+        "p_good": 0.0,
+        "correct": true
+      },
+      {
+        "resume": "frontend_developer_good.txt",
+        "job": "frontend_developer.txt",
+        "expected_label": "Good Fit",
+        "predicted_label": "Potential Fit",
+        "p_good": 0.088,
+        "correct": false
+      },
+      {
+        "resume": "frontend_developer_potential.txt",
+        "job": "frontend_developer.txt",
+        "expected_label": "Potential Fit",
+        "predicted_label": "Potential Fit",
+        "p_good": 0.115,
+        "correct": true
+      },
+      {
+        "resume": "frontend_developer_nofit.txt",
+        "job": "frontend_developer.txt",
+        "expected_label": "No Fit",
+        "predicted_label": "No Fit",
+        "p_good": 0.0,
+        "correct": true
+      }
+    ]
+  },
+  "training": {
+    "settings": {
+      "base": "tasksource/ModernBERT-large-nli",
+      "epochs": 2,
+      "lr": 0.0001,
+      "batch": 1,
+      "accum": 16,
+      "max_length": 2048,
+      "seed": 0,
+      "val_frac": 0.2,
+      "save_every": 40,
+      "lora_rank": 16,
+      "token_budget": 3072
+    },
+    "train_pairs": 5022,
+    "val_pairs": 1219,
+    "trainable_parameters": 7232515,
+    "total_parameters": 403066886,
+    "history": [
+      {
+        "epoch": 1,
+        "seconds": 249,
+        "accuracy": 0.5086,
+        "macro_f1": 0.4176,
+        "roc_auc": 0.7276,
+        "spearman": 0.4084
+      },
+      {
+        "epoch": 2,
+        "seconds": 1796,
+        "accuracy": 0.4865,
+        "macro_f1": 0.4224,
+        "roc_auc": 0.7124,
+        "spearman": 0.4741
+      }
+    ],
+    "best_epoch": 2
+  },
+  "model_dir": "C:\\Users\\leel6\\cse354-models\\fit-classifier-modernbert"
+}

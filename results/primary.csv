@@ -1,9 +1,9 @@
 scorer,accuracy,spearman,roc_auc,macro_f1
-keyword_overlap,0.4088,0.1312,0.5789,0.3613
-sbert_document,0.4019,0.1078,0.5549,0.3413
-sbert_requirements,0.3974,0.072,0.5354,0.344
-cross_requirements,0.3798,0.0725,0.5412,0.3551
-nli_coverage,0.4053,0.04,0.5308,0.3326
-combined,0.4269,0.1415,0.5919,0.3869
+keyword_overlap,0.4105,0.1177,0.5706,0.3699
+sbert_document,0.4065,0.1885,0.608,0.3607
+sbert_requirements,0.3991,0.0888,0.5409,0.3414
+cross_requirements,0.4287,0.1433,0.5814,0.3776
+nli_coverage,0.3655,0.0014,0.4929,0.3283
+combined,0.3832,0.0844,0.5393,0.3611
 random_baseline,0.3968,-0.0132,0.4846,0.3008
 majority_class,0.4872,,0.5,0.2184
