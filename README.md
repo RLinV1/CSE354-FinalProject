@@ -30,6 +30,8 @@ flowchart TB
 - **Results:** how the checker and each step score on the test pairs.
 - **Experiments:** every model we tried, the wrong-job test and training curves.
 
+What each file does: [docs/STRUCTURE.md](docs/STRUCTURE.md).
+
 ## Models
 
 Size is the number of parameters (M = million).

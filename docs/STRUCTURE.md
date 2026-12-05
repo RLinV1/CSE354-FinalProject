@@ -1,0 +1,88 @@
+# File structure
+
+What each file in the repository does. Trained models and downloaded datasets are not in the repository: models are saved under `%LOCALAPPDATA%\cse354`, and datasets download from Hugging Face on first use.
+
+```
+CSE354/
+├── src/ats_analyzer/   Python package: the checker, training, evaluation and the web API
+├── web/                React web app (Analyze, Results, Experiments pages)
+├── ui/  app.py         Older Streamlit app
+├── tests/              Python tests
+├── results/            Recorded scores the app shows
+├── samples/            Sample resumes and jobs
+├── data/               Requirement labelling sheet
+├── docs/               This file and page screenshots
+├── pyproject.toml      Python dependencies and the `ats` command
+└── uv.lock             Exact Python package versions
+```
+
+## `src/ats_analyzer/` (Python package)
+
+| File | What it does |
+|---|---|
+| `cli.py` | The `ats` command: `analyze`, `evaluate`, `train`, `experiment`, `serve` |
+| `api.py` | FastAPI server. Serves the web app and its data: `/api/analyze`, `/api/document`, `/api/results`, `/api/experiments`, `/api/presets`, `/api/health` |
+| `report.py` | Runs the whole checker on one pair: requirement status, score out of 100, fit label, missing skills. Also asks the trained model for its label |
+| `extract.py` | Step 1. Splits the job into requirements and the resume into lines (spaCy), finds skills and degrees, and counts matching skill words |
+| `match.py` | Steps 2 and 3. Loads the models, finds the resume lines closest to each requirement, re-ranks them, and compares whole documents |
+| `verify.py` | Step 4. Asks the evidence checker (NLI) whether a line proves a requirement, and decides covered, partial or missing |
+| `train.py` | Trains the classifier (job-disjoint split, LoRA, checkpoints), scores it, and loads it for the app |
+| `evaluate.py` | Scores the checker and each step on the test pairs, tunes its cut-offs, and writes the files in `results/` |
+| `experiments.py` | Every experiment (word-count models, model swaps, trained models, skill finding). Saves each to `results/experiments/` and reads them back for the app |
+| `data.py` | Loads both datasets and builds the skill list |
+| `documents.py` | Reads uploaded PDF and text files |
+| `config.json` | The checker's tuned settings: cut-offs, thresholds, weights |
+| `skills.json` | The 3,711-skill list used to find skill words |
+
+## `web/` (React app)
+
+| File | What it does |
+|---|---|
+| `src/main.tsx` | Starts the app and loads the font |
+| `src/App.tsx` | Header, page links and routes |
+| `src/api.ts` | Types for the server's data, fetch helper, number formatting, and plain names for each checker step |
+| `src/components.tsx` | Shared pieces: page sections, metric tiles, data tables, loading state |
+| `src/chart.ts` | Chart colours and axis style |
+| `src/styles.css` | All styling (dark graphite and green theme) |
+| `src/pages/Analyze.tsx` | Paste, upload or pick a resume and job; shows both answers and a card per requirement |
+| `src/pages/SampleLibrary.tsx` | The sample picker on the Analyze page |
+| `src/pages/Results.tsx` | How the checker and each step score on the test pairs, and where it goes wrong |
+| `src/pages/Experiments.tsx` | Every experiment, Experiment 1 vs 2 vs 3, the wrong-job test, training curves |
+| `src/**/*.test.tsx` | Component tests (Vitest) |
+| `src/test/` | Test setup and a fake `fetch` |
+| `e2e/mocked.spec.ts` | Browser tests against saved server responses |
+| `e2e/live.spec.ts` | Browser tests against the real server and models |
+| `e2e/fixtures/` | Saved server responses for the mocked tests |
+| `index.html`, `public/favicon.svg` | Page shell and icon |
+| `package.json`, `package-lock.json` | Dependencies and the `lint`, `typecheck`, `test`, `e2e`, `build` scripts |
+| `vite.config.ts`, `tsconfig*.json`, `eslint.config.js`, `playwright.config.ts` | Build, type-check, lint and browser-test settings |
+
+## `ui/` and `app.py` (Streamlit app)
+
+The first version of the app, still runnable with `streamlit run app.py`. `app.py` sets up the pages, `ui/analyze.py` and `ui/results.py` are the two pages, and `ui/common.py` holds shared loading code. The React app replaces it.
+
+## `tests/`
+
+One test file per module, named `test_<module>.py`. Run the quick ones with `uv run pytest -m "not models"`; the rest load the real models.
+
+## `results/`
+
+| File | What it holds |
+|---|---|
+| `experiments/*.json` | One record per experiment: test scores, wrong-job scores, training history, models and settings. The Experiments page reads these |
+| `primary.csv` | Each checker step's score on the test pairs |
+| `secondary.csv` | How well each step ranks resumes for a job |
+| `extraction.csv` | How many of the dataset's listed skills our skill finding catches |
+| `hypothesis_forms.csv` | Evidence-checker scores for each way of wording a requirement |
+| `confusion.csv` | The checker's labels vs the real labels |
+| `metadata.json` | Dataset versions, models and settings used for these results |
+| `results.md` | The same results as one readable page |
+
+## Other folders
+
+| Path | What it is |
+|---|---|
+| `samples/resume.txt`, `samples/job.txt` | One example pair for the command line and the live browser tests |
+| `samples/synthetic/` | The sample library: 5 jobs, 15 resumes and `labels.csv` with the fit we expect for each. Only used as a picker, never to test models |
+| `data/gold_requirements_to_label.csv` | Requirement and evidence-line pairs to label by hand, for checking step 4 |
+| `docs/workflow/` | Screenshots of the app's pages |
