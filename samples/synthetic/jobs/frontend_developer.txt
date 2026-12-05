@@ -1,0 +1,12 @@
+Frontend Developer
+Tailspin Travel builds booking tools used by two million travelers a month.
+
+Requirements:
+- 2+ years of professional experience with React
+- Strong TypeScript skills
+- Experience building accessible user interfaces
+- Experience integrating REST APIs
+- Experience writing unit tests with Jest
+- Familiarity with CSS layout techniques such as Flexbox and Grid
+
+Tailspin Travel is an equal opportunity employer.

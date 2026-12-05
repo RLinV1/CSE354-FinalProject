@@ -1,0 +1,13 @@
+Marcus Bell
+Summary
+Data analyst moving toward data engineering.
+Skills
+SQL, Python, Excel, Tableau, Azure Blob Storage
+Experience
+Data Analyst, Litware Insurance, 2022 - present
+- Wrote SQL queries for weekly claims dashboards
+- Wrote Python scripts for two years to clean survey data
+- Stored report extracts in Azure Blob Storage
+- Completed an online course on Apache Spark
+Education
+BS in Economics, Lakeview College, 2022

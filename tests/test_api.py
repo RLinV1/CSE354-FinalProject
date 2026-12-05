@@ -189,8 +189,32 @@ def test_experiments_empty_without_results(client, monkeypatch, tmp_path):
     }
 
 
-def test_presets_endpoint_is_gone(client):
-    assert client.get("/api/presets").status_code == 404
+def test_presets_serve_the_synthetic_pairs(client):
+    res = client.get("/api/presets")
+    assert res.status_code == 200
+    body = res.json()
+
+    def text(folder, name):
+        return (SAMPLES / "synthetic" / folder / name).read_text(encoding="utf-8").strip()
+
+    assert [j["id"] for j in body["jobs"]] == [
+        "data_engineer",
+        "registered_nurse",
+        "marketing_manager",
+        "staff_accountant",
+        "frontend_developer",
+    ]
+    assert body["jobs"][0]["title"] == "Data Engineer"
+    assert body["jobs"][0]["text"] == text("jobs", "data_engineer.txt")
+    assert len(body["resumes"]) == 15
+    assert body["resumes"][0] == {
+        "id": "data_engineer_good",
+        "title": "Priya Raman",
+        "job": "data_engineer",
+        "label": "Good Fit",
+        "text": text("resumes", "data_engineer_good.txt"),
+    }
+    assert {r["label"] for r in body["resumes"]} == {"Good Fit", "Potential Fit", "No Fit"}
 
 
 def test_root_hints_when_frontend_not_built(client, monkeypatch, tmp_path):

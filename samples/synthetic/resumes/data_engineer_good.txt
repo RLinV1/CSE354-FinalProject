@@ -1,0 +1,15 @@
+Priya Raman
+Summary
+Data engineer with five years of experience building batch and streaming pipelines.
+Skills
+Python, SQL, Apache Spark, Airflow, AWS S3, Redshift, Docker
+Experience
+Senior Data Engineer, Wingtip Analytics, 2021 - present
+- Built Python data pipelines on Airflow that load 300 GB per day into Redshift
+- Wrote Spark jobs to deduplicate clickstream events stored in AWS S3
+- Tuned slow SQL queries, cutting dashboard load time by 60%
+- Mentored two junior engineers through weekly code reviews
+Data Engineer, Alpine Retail, 2019 - 2021
+- Maintained Python ETL jobs and SQL models for the finance team
+Education
+BS in Computer Science, Riverside University, 2019

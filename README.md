@@ -28,7 +28,7 @@ flowchart TB
 ```
 
 **Pages.**
-- **Analyze:** paste or upload a resume and a job, then see the score, a card for every requirement with the line that proves it, the missing skills, and the trained model's label.
+- **Analyze:** paste or upload a resume and a job, or pick one from the sample library (15 resumes and 5 jobs we wrote, for trying the app; they are not used to test any model), then see the score, a card for every requirement with the line that proves it, the missing skills, and the trained model's label.
 - **Results:** how the checker and each of its steps score on the test pairs, and where it goes wrong.
 - **Experiments:** every model we tried, with a plain explanation of each, Experiment 1 vs Experiment 2, the wrong-job test, and training curves.
 

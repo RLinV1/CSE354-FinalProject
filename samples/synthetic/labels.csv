@@ -1,0 +1,16 @@
+resume,job,expected_label
+data_engineer_good.txt,data_engineer.txt,Good Fit
+data_engineer_potential.txt,data_engineer.txt,Potential Fit
+data_engineer_nofit.txt,data_engineer.txt,No Fit
+registered_nurse_good.txt,registered_nurse.txt,Good Fit
+registered_nurse_potential.txt,registered_nurse.txt,Potential Fit
+registered_nurse_nofit.txt,registered_nurse.txt,No Fit
+marketing_manager_good.txt,marketing_manager.txt,Good Fit
+marketing_manager_potential.txt,marketing_manager.txt,Potential Fit
+marketing_manager_nofit.txt,marketing_manager.txt,No Fit
+staff_accountant_good.txt,staff_accountant.txt,Good Fit
+staff_accountant_potential.txt,staff_accountant.txt,Potential Fit
+staff_accountant_nofit.txt,staff_accountant.txt,No Fit
+frontend_developer_good.txt,frontend_developer.txt,Good Fit
+frontend_developer_potential.txt,frontend_developer.txt,Potential Fit
+frontend_developer_nofit.txt,frontend_developer.txt,No Fit

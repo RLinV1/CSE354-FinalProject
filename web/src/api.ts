@@ -1,3 +1,9 @@
+export type Preset = { id: string; title: string; text: string }
+
+export type ResumePreset = Preset & { job: string; label: string }
+
+export type Presets = { jobs: Preset[]; resumes: ResumePreset[] }
+
 export type Row = Record<string, string | number | boolean | null>
 
 export type Status = 'covered' | 'partial' | 'missing'
