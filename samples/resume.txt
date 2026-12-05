@@ -1,0 +1,16 @@
+Jordan Lee
+Summary
+Backend software engineer with six years of experience building data services.
+Skills
+Python, SQL, Docker, Kubernetes, PostgreSQL, Git, Apache Spark
+Experience
+Senior Software Engineer, Northwind Analytics, 2021 - present
+- Built ETL pipelines in Python and Apache Spark processing 2 TB per day
+- Deployed services on Kubernetes clusters with Docker images and Helm charts
+- Wrote pytest unit tests for Python services, reaching 90% coverage
+- Mentored three junior engineers through code reviews
+Software Engineer, Contoso Retail, 2018 - 2021
+- Designed PostgreSQL schemas and tuned slow SQL queries
+- Built REST APIs in Flask used by the mobile app
+Education
+BS in Computer Science, State University, 2018

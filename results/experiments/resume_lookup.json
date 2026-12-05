@@ -1,0 +1,19 @@
+{
+  "name": "resume_lookup",
+  "title": "Shortcut: guess from the resume alone",
+  "why": "Never reads the job. Gives each resume the answer it usually got in training, to see how much the answers depend on the resume.",
+  "date": "2026-12-03",
+  "job_blind": true,
+  "test": {
+    "accuracy": 0.5037,
+    "macro_f1": 0.4196,
+    "roc_auc": 0.679,
+    "spearman": 0.2911
+  },
+  "shuffled_jobs": {
+    "accuracy": 0.5037,
+    "macro_f1": 0.4196,
+    "roc_auc": 0.679,
+    "spearman": 0.2911
+  }
+}

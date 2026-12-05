@@ -1,0 +1,91 @@
+resume,requirement,expected_status,predicted_status,evidence,correct
+data_engineer_good.txt,3+ years of experience building data pipelines in Python,covered,partial,Data engineer with five years of experience building batch and streaming pipelines.,False
+data_engineer_good.txt,Strong SQL skills,covered,partial,Maintained Python ETL jobs and SQL models for the finance team,False
+data_engineer_good.txt,Experience with Apache Spark or Airflow,covered,covered,"Python, SQL, Apache Spark, Airflow, AWS S3, Redshift, Docker",True
+data_engineer_good.txt,Experience with AWS services such as S3 and Redshift,covered,covered,"Python, SQL, Apache Spark, Airflow, AWS S3, Redshift, Docker",True
+data_engineer_good.txt,Experience mentoring junior engineers,covered,covered,Mentored two junior engineers through weekly code reviews,True
+data_engineer_good.txt,Bachelor's degree in Computer Science or a related field,covered,partial,"BS in Computer Science, Riverside University, 2019",False
+data_engineer_potential.txt,3+ years of experience building data pipelines in Python,partial,partial,Wrote Python scripts for two years to clean survey data,True
+data_engineer_potential.txt,Strong SQL skills,covered,partial,Wrote SQL queries for weekly claims dashboards,False
+data_engineer_potential.txt,Experience with Apache Spark or Airflow,partial,partial,"SQL, Python, Excel, Tableau, Azure Blob Storage",True
+data_engineer_potential.txt,Experience with AWS services such as S3 and Redshift,partial,missing,Completed an online course on Apache Spark,False
+data_engineer_potential.txt,Experience mentoring junior engineers,missing,missing,Data analyst moving toward data engineering.,True
+data_engineer_potential.txt,Bachelor's degree in Computer Science or a related field,partial,missing,"BS in Economics, Lakeview College, 2022",False
+data_engineer_nofit.txt,3+ years of experience building data pipelines in Python,missing,missing,Pastry chef with eight years in high-volume bakeries.,True
+data_engineer_nofit.txt,Strong SQL skills,missing,missing,Ran daily production for breads and pastries,True
+data_engineer_nofit.txt,Experience with Apache Spark or Airflow,missing,missing,Pastry chef with eight years in high-volume bakeries.,True
+data_engineer_nofit.txt,Experience with AWS services such as S3 and Redshift,missing,missing,Created seasonal dessert menus for a 120-seat restaurant,True
+data_engineer_nofit.txt,Experience mentoring junior engineers,missing,missing,Pastry chef with eight years in high-volume bakeries.,True
+data_engineer_nofit.txt,Bachelor's degree in Computer Science or a related field,missing,missing,"Head Pastry Chef, Blue Door Bistro, 2018 - present",True
+registered_nurse_good.txt,Active Registered Nurse license,covered,covered,"Registered Nurse license, active",True
+registered_nurse_good.txt,Current BLS and ACLS certification,covered,partial,Documented assessments and medications in Epic,False
+registered_nurse_good.txt,2+ years of acute care nursing experience,covered,covered,Registered Nurse with four years on a medical-surgical floor.,True
+registered_nurse_good.txt,Experience documenting care in Epic or another EHR system,covered,partial,Documented assessments and medications in Epic,False
+registered_nurse_good.txt,Ability to educate patients and families on discharge plans,covered,covered,Taught patients and families how to manage medications after discharge,True
+registered_nurse_good.txt,Bachelor of Science in Nursing preferred,covered,partial,"Registered Nurse license, active",False
+registered_nurse_potential.txt,Active Registered Nurse license,partial,covered,Licensed Practical Nurse with three years in long-term care.,False
+registered_nurse_potential.txt,Current BLS and ACLS certification,partial,partial,BLS certified,True
+registered_nurse_potential.txt,2+ years of acute care nursing experience,partial,missing,Licensed Practical Nurse with three years in long-term care.,False
+registered_nurse_potential.txt,Experience documenting care in Epic or another EHR system,covered,missing,Charted resident care in PointClickCare,False
+registered_nurse_potential.txt,Ability to educate patients and families on discharge plans,covered,missing,Explained care plans to residents and their families,False
+registered_nurse_potential.txt,Bachelor of Science in Nursing preferred,partial,missing,Licensed Practical Nurse with three years in long-term care.,False
+registered_nurse_nofit.txt,Active Registered Nurse license,missing,missing,Software QA tester focused on mobile apps.,True
+registered_nurse_nofit.txt,Current BLS and ACLS certification,missing,missing,"QA Tester, Trey Research, 2020 - present",True
+registered_nurse_nofit.txt,2+ years of acute care nursing experience,missing,missing,"BA in English, Northgate University, 2019",True
+registered_nurse_nofit.txt,Experience documenting care in Epic or another EHR system,missing,missing,Software QA tester focused on mobile apps.,True
+registered_nurse_nofit.txt,Ability to educate patients and families on discharge plans,missing,missing,"Manual testing, Selenium, Jira, test plans",True
+registered_nurse_nofit.txt,Bachelor of Science in Nursing preferred,missing,missing,Software QA tester focused on mobile apps.,True
+marketing_manager_good.txt,5+ years of digital marketing experience,covered,covered,Digital marketing manager with seven years in e-commerce.,True
+marketing_manager_good.txt,Hands-on experience with Google Analytics,covered,covered,"Google Analytics 4, SEO, Google Ads, budget planning, team leadership",True
+marketing_manager_good.txt,Proven track record running SEO and paid search campaigns,covered,missing,"Led a team of five marketers across SEO, paid search, and email",False
+marketing_manager_good.txt,Experience managing a marketing budget,covered,partial,Managed a 1.2 million dollar annual marketing budget,False
+marketing_manager_good.txt,Experience leading a team of marketers,covered,partial,"Led a team of five marketers across SEO, paid search, and email",False
+marketing_manager_good.txt,Bachelor's degree in Marketing or Communications,covered,partial,"Bachelor's degree in Communications, Eastbrook University, 2017",False
+marketing_manager_potential.txt,5+ years of digital marketing experience,partial,partial,Social media coordinator with three years of experience.,True
+marketing_manager_potential.txt,Hands-on experience with Google Analytics,partial,covered,Reviewed basic Google Analytics reports for blog traffic,False
+marketing_manager_potential.txt,Proven track record running SEO and paid search campaigns,partial,missing,Wrote blog posts optimized for SEO keywords,False
+marketing_manager_potential.txt,Experience managing a marketing budget,missing,partial,Social media coordinator with three years of experience.,False
+marketing_manager_potential.txt,Experience leading a team of marketers,missing,missing,Social media coordinator with three years of experience.,True
+marketing_manager_potential.txt,Bachelor's degree in Marketing or Communications,covered,partial,"Bachelor's degree in Marketing, Lakeview College, 2022",False
+marketing_manager_nofit.txt,5+ years of digital marketing experience,missing,missing,Counted inventory and reported damaged goods,True
+marketing_manager_nofit.txt,Hands-on experience with Google Analytics,missing,missing,"Warehouse Associate, Blue Yonder Supply, 2019 - present",True
+marketing_manager_nofit.txt,Proven track record running SEO and paid search campaigns,missing,missing,Counted inventory and reported damaged goods,True
+marketing_manager_nofit.txt,Experience managing a marketing budget,missing,missing,Tom Alvarez,True
+marketing_manager_nofit.txt,Experience leading a team of marketers,missing,missing,Tom Alvarez,True
+marketing_manager_nofit.txt,Bachelor's degree in Marketing or Communications,missing,missing,"High school diploma, Central High School, 2018",True
+staff_accountant_good.txt,CPA certification required,covered,partial,"CPA certification, active",False
+staff_accountant_good.txt,Strong knowledge of GAAP,covered,partial,Prepared journal entries and financial statements under GAAP,False
+staff_accountant_good.txt,Experience with month-end close and account reconciliations,covered,partial,Led month-end close and reconciled 30 balance sheet accounts,False
+staff_accountant_good.txt,Proficiency in Excel and QuickBooks,covered,partial,Built Excel models for inventory costing and kept the ledger in QuickBooks,False
+staff_accountant_good.txt,3+ years of accounting experience,covered,covered,Certified Public Accountant with four years in manufacturing accounting.,True
+staff_accountant_good.txt,Bachelor's degree in Accounting,covered,covered,"Bachelor's degree in Accounting, State University, 2020",True
+staff_accountant_potential.txt,CPA certification required,partial,partial,Currently studying for the CPA exam,True
+staff_accountant_potential.txt,Strong knowledge of GAAP,partial,covered,Familiar with GAAP basics,False
+staff_accountant_potential.txt,Experience with month-end close and account reconciliations,covered,covered,Assisted with month-end close and bank reconciliations,True
+staff_accountant_potential.txt,Proficiency in Excel and QuickBooks,covered,partial,Currently studying for the CPA exam,False
+staff_accountant_potential.txt,3+ years of accounting experience,covered,covered,Bookkeeper with five years of small business accounting experience.,True
+staff_accountant_potential.txt,Bachelor's degree in Accounting,partial,partial,"Associate degree in Business Administration, Valley Technical College, 2019",True
+staff_accountant_nofit.txt,CPA certification required,missing,missing,Physical education teacher and volleyball coach.,True
+staff_accountant_nofit.txt,Strong knowledge of GAAP,missing,missing,Organized the annual field day,True
+staff_accountant_nofit.txt,Experience with month-end close and account reconciliations,missing,missing,Organized the annual field day,True
+staff_accountant_nofit.txt,Proficiency in Excel and QuickBooks,missing,missing,"BS in Kinesiology, Northgate University, 2018",True
+staff_accountant_nofit.txt,3+ years of accounting experience,missing,missing,Planned fitness lessons for 300 students a year,True
+staff_accountant_nofit.txt,Bachelor's degree in Accounting,missing,missing,Physical education teacher and volleyball coach.,True
+frontend_developer_good.txt,2+ years of professional experience with React,covered,covered,Frontend developer with three years building React apps in TypeScript.,True
+frontend_developer_good.txt,Strong TypeScript skills,covered,partial,Frontend developer with three years building React apps in TypeScript.,False
+frontend_developer_good.txt,Experience building accessible user interfaces,covered,partial,"React, TypeScript, Jest, CSS Grid, Flexbox, WCAG accessibility",False
+frontend_developer_good.txt,Experience integrating REST APIs,covered,partial,"Integrated REST APIs for search, payments, and user profiles",False
+frontend_developer_good.txt,Experience writing unit tests with Jest,covered,covered,"Wrote Jest unit tests for shared components, reaching 85% coverage",True
+frontend_developer_good.txt,Familiarity with CSS layout techniques such as Flexbox and Grid,covered,covered,"React, TypeScript, Jest, CSS Grid, Flexbox, WCAG accessibility",True
+frontend_developer_potential.txt,2+ years of professional experience with React,partial,partial,Built a personal React project to track book reading,True
+frontend_developer_potential.txt,Strong TypeScript skills,partial,missing,Built a personal React project to track book reading,False
+frontend_developer_potential.txt,Experience building accessible user interfaces,missing,missing,"Java, Spring Boot, JUnit, PostgreSQL, JavaScript",True
+frontend_developer_potential.txt,Experience integrating REST APIs,covered,partial,Built REST APIs in Spring Boot for the subscriptions service,False
+frontend_developer_potential.txt,Experience writing unit tests with Jest,partial,covered,Wrote JUnit unit tests for service classes,False
+frontend_developer_potential.txt,Familiarity with CSS layout techniques such as Flexbox and Grid,missing,missing,Built a personal React project to track book reading,True
+frontend_developer_nofit.txt,2+ years of professional experience with React,missing,missing,Registered dental hygienist with six years of clinical experience.,True
+frontend_developer_nofit.txt,Strong TypeScript skills,missing,missing,"Dental Hygienist, Smile Bright Dental, 2019 - present",True
+frontend_developer_nofit.txt,Experience building accessible user interfaces,missing,missing,Taught patients brushing and flossing techniques,True
+frontend_developer_nofit.txt,Experience integrating REST APIs,missing,missing,Taught patients brushing and flossing techniques,True
+frontend_developer_nofit.txt,Experience writing unit tests with Jest,missing,missing,Taught patients brushing and flossing techniques,True
+frontend_developer_nofit.txt,Familiarity with CSS layout techniques such as Flexbox and Grid,missing,missing,Taught patients brushing and flossing techniques,True

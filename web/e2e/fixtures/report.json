@@ -1,0 +1,80 @@
+{
+  "overall_score": 68.33,
+  "label": "Good Fit",
+  "counts": { "covered": 3, "partial": 2, "missing": 1 },
+  "requirements": [
+    {
+      "text": "5+ years of Python development",
+      "status": "covered",
+      "nli": "supported",
+      "evidence": "Backend software engineer with six years of experience building data services.",
+      "evidence_section": "summary",
+      "skills": ["python"],
+      "scores": { "bi": 0.6123, "cross": 2.418, "cross_prob": 0.9182, "entailment": 0.8731, "neutral": 0.1102, "contradiction": 0.0167 }
+    },
+    {
+      "text": "Strong SQL skills and experience with PostgreSQL",
+      "status": "covered",
+      "nli": "supported",
+      "evidence": "Designed PostgreSQL schemas and tuned slow SQL queries",
+      "evidence_section": "experience",
+      "skills": ["postgresql", "sql"],
+      "scores": { "bi": 0.7045, "cross": 3.102, "cross_prob": 0.957, "entailment": 0.9012, "neutral": 0.0871, "contradiction": 0.0117 }
+    },
+    {
+      "text": "Experience with Docker and Kubernetes",
+      "status": "covered",
+      "nli": "supported",
+      "evidence": "Deployed services on Kubernetes clusters with Docker images and Helm charts",
+      "evidence_section": "experience",
+      "skills": ["docker", "kubernetes"],
+      "scores": { "bi": 0.7311, "cross": 3.554, "cross_prob": 0.9722, "entailment": 0.9433, "neutral": 0.0498, "contradiction": 0.0069 }
+    },
+    {
+      "text": "Experience with AWS and Terraform",
+      "status": "missing",
+      "nli": "unsupported",
+      "evidence": "Deployed services on Kubernetes clusters with Docker images and Helm charts",
+      "evidence_section": "experience",
+      "skills": ["aws", "terraform"],
+      "scores": { "bi": 0.3912, "cross": -4.201, "cross_prob": 0.0148, "entailment": 0.0412, "neutral": 0.7731, "contradiction": 0.1857 }
+    },
+    {
+      "text": "Experience leading a team of engineers",
+      "status": "partial",
+      "nli": "unsupported",
+      "evidence": "Mentored three junior engineers through code reviews",
+      "evidence_section": "experience",
+      "skills": [],
+      "scores": { "bi": 0.5528, "cross": 0.512, "cross_prob": 0.6253, "entailment": 0.3215, "neutral": 0.6412, "contradiction": 0.0373 }
+    },
+    {
+      "text": "Bachelor's degree in Computer Science or related field",
+      "status": "partial",
+      "nli": "unsupported",
+      "evidence": "BS in Computer Science, State University, 2018",
+      "evidence_section": "education",
+      "skills": [],
+      "scores": { "bi": 0.6634, "cross": 1.204, "cross_prob": 0.7692, "entailment": 0.4471, "neutral": 0.5302, "contradiction": 0.0227 }
+    }
+  ],
+  "missing_qualifications": ["Experience with AWS and Terraform", "aws", "terraform"],
+  "keyword_overlap": { "score": 0.6667, "found": ["docker", "kubernetes", "postgresql", "python", "sql"], "missing": ["aws", "terraform"] },
+  "stage_scores": {
+    "keyword_overlap": 0.6667,
+    "sbert_document": 0.6215,
+    "sbert_requirements": 0.6092,
+    "cross_requirements": 0.7095,
+    "nli_coverage": 0.5,
+    "combined": 0.6833
+  },
+  "job_entities": { "degree": ["bachelor"], "experience_years": ["5"], "skill": ["aws", "docker", "kubernetes", "postgresql", "python", "sql", "terraform"] },
+  "resume_entities": { "degree": ["bs"], "skill": ["apache spark", "docker", "flask", "git", "kubernetes", "postgresql", "pytest", "python", "sql"] },
+  "config": { "k": 5, "hypothesis_form": "raw", "support_threshold": 0.5, "contradiction_threshold": 0.5, "partial_threshold": 0.3, "coverage_weight": 0.7, "label_thresholds": [21.26, 28.83] },
+  "models": { "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2", "cross_encoder": "cross-encoder/ms-marco-MiniLM-L6-v2", "nli": "cross-encoder/nli-MiniLM2-L6-H768" },
+  "trained_fit": {
+    "label": "Potential Fit",
+    "probabilities": { "No Fit": 0.1214, "Potential Fit": 0.5231, "Good Fit": 0.3555 },
+    "model": "cross-encoder/nli-deberta-v3-base"
+  }
+}

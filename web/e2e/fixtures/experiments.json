@@ -1,0 +1,247 @@
+{
+  "experiments": [
+    {
+      "name": "resume_lookup",
+      "title": "Shortcut: guess from the resume alone",
+      "why": "Never reads the job. Gives each resume the answer it usually got in training, to see how much the answers depend on the resume.",
+      "accuracy": 0.5037,
+      "macro_f1": 0.4196,
+      "roc_auc": 0.679,
+      "spearman": 0.2911,
+      "synthetic_pair_accuracy": null,
+      "synthetic_requirement_accuracy": null,
+      "job_blind": true,
+      "shuffled_macro_f1": 0.4196,
+      "shuffled_roc_auc": 0.679,
+      "date": "2026-12-03",
+      "round": 1
+    },
+    {
+      "name": "tfidf_resume",
+      "title": "Word-count model, resume only",
+      "why": "Learns which resume words go with each answer. Never sees the job.",
+      "accuracy": 0.4491,
+      "macro_f1": 0.4405,
+      "roc_auc": 0.6698,
+      "spearman": 0.2897,
+      "synthetic_pair_accuracy": null,
+      "synthetic_requirement_accuracy": null,
+      "job_blind": true,
+      "shuffled_macro_f1": 0.4405,
+      "shuffled_roc_auc": 0.6698,
+      "date": "2026-12-03",
+      "round": 1
+    },
+    {
+      "name": "tfidf_both",
+      "title": "Word-count model, resume and job",
+      "why": "The same word-count model, but it also reads the job description.",
+      "accuracy": 0.4906,
+      "macro_f1": 0.4358,
+      "roc_auc": 0.6473,
+      "spearman": 0.2545,
+      "synthetic_pair_accuracy": null,
+      "synthetic_requirement_accuracy": null,
+      "job_blind": false,
+      "shuffled_macro_f1": 0.3919,
+      "shuffled_roc_auc": 0.6212,
+      "date": "2026-12-03",
+      "round": 1
+    },
+    {
+      "name": "stacked_scores",
+      "title": "Our pipeline with learned weights",
+      "why": "Keeps our pipeline's checks but learns how much each one should count, instead of using fixed weights.",
+      "accuracy": 0.4241,
+      "macro_f1": 0.3997,
+      "roc_auc": 0.6077,
+      "spearman": 0.1599,
+      "synthetic_pair_accuracy": null,
+      "synthetic_requirement_accuracy": null,
+      "job_blind": false,
+      "shuffled_macro_f1": null,
+      "shuffled_roc_auc": null,
+      "date": "2026-12-03",
+      "round": 1
+    },
+    {
+      "name": "finetune_minilm",
+      "title": "Small AI model trained on our data (MiniLM, 22M parameters)",
+      "why": "A small language model taught to read the resume and job together and pick the answer.",
+      "accuracy": 0.4733,
+      "macro_f1": 0.4521,
+      "roc_auc": 0.6812,
+      "spearman": 0.2964,
+      "synthetic_pair_accuracy": 0.6,
+      "synthetic_requirement_accuracy": null,
+      "job_blind": false,
+      "shuffled_macro_f1": 0.3981,
+      "shuffled_roc_auc": 0.6015,
+      "date": "2026-12-03",
+      "base_model": "cross-encoder/ms-marco-MiniLM-L6-v2",
+      "lora_rank": 0,
+      "round": 2
+    },
+    {
+      "name": "finetune_deberta",
+      "title": "Large AI model trained on our data (DeBERTa-v3, 184M parameters)",
+      "why": "A larger language model, already good at telling whether one text backs up another, taught to pick the answer. The app uses this one.",
+      "accuracy": 0.5124,
+      "macro_f1": 0.4873,
+      "roc_auc": 0.7146,
+      "spearman": 0.3381,
+      "synthetic_pair_accuracy": 0.8667,
+      "synthetic_requirement_accuracy": null,
+      "job_blind": false,
+      "shuffled_macro_f1": 0.3712,
+      "shuffled_roc_auc": 0.5683,
+      "date": "2026-12-03",
+      "base_model": "cross-encoder/nli-deberta-v3-base",
+      "lora_rank": 0,
+      "round": 1
+    },
+    {
+      "name": "nli_deberta",
+      "title": "Our pipeline with a bigger evidence checker (DeBERTa-v3)",
+      "why": "Swaps the small evidence-checking model for a bigger one, to see if fewer proven skills get marked partial.",
+      "accuracy": null,
+      "macro_f1": null,
+      "roc_auc": null,
+      "spearman": null,
+      "synthetic_pair_accuracy": 0.8,
+      "synthetic_requirement_accuracy": 0.7111,
+      "job_blind": false,
+      "shuffled_macro_f1": null,
+      "shuffled_roc_auc": null,
+      "date": "2026-12-03",
+      "round": 1
+    },
+    {
+      "accuracy": null,
+      "spearman": null,
+      "job_blind": false,
+      "shuffled_macro_f1": null,
+      "shuffled_roc_auc": null,
+      "date": "2026-12-04",
+      "name": "screen_large",
+      "title": "Pipeline sample: current models (BGE-large, BGE-reranker, DeBERTa-v3-large)",
+      "why": "The current pipeline on the same 400 test pairs as the model swaps below.",
+      "macro_f1": 0.41,
+      "roc_auc": 0.62,
+      "synthetic_pair_accuracy": 0.8,
+      "synthetic_requirement_accuracy": 0.7,
+      "round": 2
+    },
+    {
+      "accuracy": null,
+      "spearman": null,
+      "job_blind": false,
+      "shuffled_macro_f1": null,
+      "shuffled_roc_auc": null,
+      "date": "2026-12-04",
+      "name": "screen_nli_minilm",
+      "title": "Pipeline sample: step 4 with MiniLM NLI instead of DeBERTa-v3-large",
+      "why": "Changes only the evidence checker, to the smallest one.",
+      "macro_f1": 0.38,
+      "roc_auc": 0.58,
+      "synthetic_pair_accuracy": 0.6667,
+      "synthetic_requirement_accuracy": 0.6,
+      "round": 2
+    }
+  ],
+  "histories": [
+    {
+      "name": "finetune_minilm",
+      "epoch": 1,
+      "seconds": 210,
+      "accuracy": 0.4412,
+      "macro_f1": 0.4105,
+      "roc_auc": 0.6391,
+      "spearman": 0.2301
+    },
+    {
+      "name": "finetune_minilm",
+      "epoch": 2,
+      "seconds": 418,
+      "accuracy": 0.4688,
+      "macro_f1": 0.4437,
+      "roc_auc": 0.6702,
+      "spearman": 0.2813
+    },
+    {
+      "name": "finetune_minilm",
+      "epoch": 3,
+      "seconds": 627,
+      "accuracy": 0.4702,
+      "macro_f1": 0.4498,
+      "roc_auc": 0.6755,
+      "spearman": 0.2876
+    },
+    {
+      "name": "finetune_deberta",
+      "epoch": 1,
+      "seconds": 1342,
+      "accuracy": 0.4801,
+      "macro_f1": 0.4512,
+      "roc_auc": 0.6834,
+      "spearman": 0.2952
+    },
+    {
+      "name": "finetune_deberta",
+      "epoch": 2,
+      "seconds": 2690,
+      "accuracy": 0.5093,
+      "macro_f1": 0.4826,
+      "roc_auc": 0.7088,
+      "spearman": 0.3317
+    },
+    {
+      "name": "finetune_deberta",
+      "epoch": 3,
+      "seconds": 4031,
+      "accuracy": 0.5051,
+      "macro_f1": 0.4779,
+      "roc_auc": 0.7102,
+      "spearman": 0.329
+    }
+  ],
+  "reference": [
+    {
+      "scorer": "combined",
+      "accuracy": 0.4269,
+      "spearman": 0.1415,
+      "roc_auc": 0.5919,
+      "macro_f1": 0.3869
+    },
+    {
+      "scorer": "random_baseline",
+      "accuracy": 0.3968,
+      "spearman": -0.0132,
+      "roc_auc": 0.4846,
+      "macro_f1": 0.3008
+    },
+    {
+      "scorer": "majority_class",
+      "accuracy": 0.4872,
+      "spearman": null,
+      "roc_auc": 0.5,
+      "macro_f1": 0.2184
+    }
+  ],
+  "skills": [
+    {
+      "method": "skill_list",
+      "precision": 0.61,
+      "recall": 0.52,
+      "f1": 0.5614,
+      "phrases_per_job": 8.1
+    },
+    {
+      "method": "jjzha/jobbert_skill_extraction",
+      "precision": 0.44,
+      "recall": 0.63,
+      "f1": 0.5181,
+      "phrases_per_job": 14.2
+    }
+  ]
+}

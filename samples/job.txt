@@ -1,0 +1,13 @@
+Senior Backend Engineer
+About Us
+We build software that helps small businesses manage their inventory.
+
+Requirements:
+- 5+ years of Python development
+- Strong SQL skills and experience with PostgreSQL
+- Experience with Docker and Kubernetes
+- Experience with AWS and Terraform
+- Experience leading a team of engineers
+- Bachelor's degree in Computer Science or related field
+
+We are an equal opportunity employer.

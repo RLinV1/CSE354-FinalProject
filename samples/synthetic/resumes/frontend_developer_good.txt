@@ -1,0 +1,14 @@
+Kenji Watanabe
+Summary
+Frontend developer with three years building React apps in TypeScript.
+Skills
+React, TypeScript, Jest, CSS Grid, Flexbox, WCAG accessibility
+Experience
+Frontend Developer, Wide World Importers, 2022 - present
+- Built React and TypeScript booking screens used by 500,000 monthly users
+- Fixed WCAG accessibility issues so screens work with screen readers and keyboards
+- Integrated REST APIs for search, payments, and user profiles
+- Wrote Jest unit tests for shared components, reaching 85% coverage
+- Built responsive layouts with CSS Grid and Flexbox
+Education
+BS in Computer Science, Riverside University, 2022

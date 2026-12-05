@@ -1,0 +1,26 @@
+{
+  "name": "stacked_scores",
+  "title": "Our pipeline with learned weights",
+  "why": "Keeps our pipeline's checks but learns how much each one should count, instead of using fixed weights.",
+  "date": "2026-12-03",
+  "test": {
+    "accuracy": 0.4241,
+    "macro_f1": 0.3997,
+    "roc_auc": 0.6077,
+    "spearman": 0.1599
+  },
+  "features": [
+    "keyword_overlap",
+    "sbert_document",
+    "sbert_requirements",
+    "cross_requirements",
+    "nli_coverage",
+    "combined",
+    "share_covered",
+    "share_partial",
+    "share_missing",
+    "requirements",
+    "resume_words",
+    "job_words"
+  ]
+}

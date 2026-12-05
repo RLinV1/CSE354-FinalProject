@@ -1,0 +1,7 @@
+scorer,ndcg@10,jobs
+keyword_overlap,0.9636,50
+sbert_document,0.9639,50
+sbert_requirements,0.9659,50
+cross_requirements,0.9666,50
+nli_coverage,0.9621,50
+combined,0.964,50

@@ -1,0 +1,16 @@
+resume,job,expected_label,predicted_label,score,correct
+data_engineer_good.txt,data_engineer.txt,Good Fit,Good Fit,75.83,True
+data_engineer_potential.txt,data_engineer.txt,Potential Fit,Potential Fit,27.5,True
+data_engineer_nofit.txt,data_engineer.txt,No Fit,No Fit,0.0,True
+registered_nurse_good.txt,registered_nurse.txt,Good Fit,Good Fit,82.5,True
+registered_nurse_potential.txt,registered_nurse.txt,Potential Fit,No Fit,17.5,False
+registered_nurse_nofit.txt,registered_nurse.txt,No Fit,No Fit,0.0,True
+marketing_manager_good.txt,marketing_manager.txt,Good Fit,Good Fit,70.83,True
+marketing_manager_potential.txt,marketing_manager.txt,Potential Fit,Good Fit,49.17,False
+marketing_manager_nofit.txt,marketing_manager.txt,No Fit,No Fit,0.0,True
+staff_accountant_good.txt,staff_accountant.txt,Good Fit,Good Fit,68.1,True
+staff_accountant_potential.txt,staff_accountant.txt,Potential Fit,Good Fit,73.93,False
+staff_accountant_nofit.txt,staff_accountant.txt,No Fit,No Fit,0.0,True
+frontend_developer_good.txt,frontend_developer.txt,Good Fit,Good Fit,82.5,True
+frontend_developer_potential.txt,frontend_developer.txt,Potential Fit,Good Fit,35.33,False
+frontend_developer_nofit.txt,frontend_developer.txt,No Fit,No Fit,0.0,True

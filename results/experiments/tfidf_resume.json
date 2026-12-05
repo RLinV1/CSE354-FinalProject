@@ -1,0 +1,22 @@
+{
+  "name": "tfidf_resume",
+  "title": "Word-count model, resume only",
+  "why": "Learns which resume words go with each answer. Never sees the job.",
+  "date": "2026-12-03",
+  "job_blind": true,
+  "test": {
+    "accuracy": 0.4491,
+    "macro_f1": 0.4405,
+    "roc_auc": 0.6698,
+    "spearman": 0.2897
+  },
+  "shuffled_jobs": {
+    "accuracy": 0.4491,
+    "macro_f1": 0.4405,
+    "roc_auc": 0.6698,
+    "spearman": 0.2897
+  },
+  "columns": [
+    "resume"
+  ]
+}

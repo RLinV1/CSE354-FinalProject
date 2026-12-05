@@ -1,0 +1,13 @@
+Ana Souza
+Summary
+Backend Java developer learning frontend development.
+Skills
+Java, Spring Boot, JUnit, PostgreSQL, JavaScript
+Experience
+Backend Developer, Lucerne Publishing, 2021 - present
+- Built REST APIs in Spring Boot for the subscriptions service
+- Wrote JUnit unit tests for service classes
+- Built a personal React project to track book reading
+- Wrote some JavaScript for internal admin pages
+Education
+BS in Information Systems, Eastbrook University, 2021

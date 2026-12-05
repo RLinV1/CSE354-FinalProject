@@ -1,0 +1,91 @@
+resume,requirement,expected_status
+data_engineer_good.txt,3+ years of experience building data pipelines in Python,covered
+data_engineer_good.txt,Strong SQL skills,covered
+data_engineer_good.txt,Experience with Apache Spark or Airflow,covered
+data_engineer_good.txt,Experience with AWS services such as S3 and Redshift,covered
+data_engineer_good.txt,Experience mentoring junior engineers,covered
+data_engineer_good.txt,Bachelor's degree in Computer Science or a related field,covered
+data_engineer_potential.txt,3+ years of experience building data pipelines in Python,partial
+data_engineer_potential.txt,Strong SQL skills,covered
+data_engineer_potential.txt,Experience with Apache Spark or Airflow,partial
+data_engineer_potential.txt,Experience with AWS services such as S3 and Redshift,partial
+data_engineer_potential.txt,Experience mentoring junior engineers,missing
+data_engineer_potential.txt,Bachelor's degree in Computer Science or a related field,partial
+data_engineer_nofit.txt,3+ years of experience building data pipelines in Python,missing
+data_engineer_nofit.txt,Strong SQL skills,missing
+data_engineer_nofit.txt,Experience with Apache Spark or Airflow,missing
+data_engineer_nofit.txt,Experience with AWS services such as S3 and Redshift,missing
+data_engineer_nofit.txt,Experience mentoring junior engineers,missing
+data_engineer_nofit.txt,Bachelor's degree in Computer Science or a related field,missing
+registered_nurse_good.txt,Active Registered Nurse license,covered
+registered_nurse_good.txt,Current BLS and ACLS certification,covered
+registered_nurse_good.txt,2+ years of acute care nursing experience,covered
+registered_nurse_good.txt,Experience documenting care in Epic or another EHR system,covered
+registered_nurse_good.txt,Ability to educate patients and families on discharge plans,covered
+registered_nurse_good.txt,Bachelor of Science in Nursing preferred,covered
+registered_nurse_potential.txt,Active Registered Nurse license,partial
+registered_nurse_potential.txt,Current BLS and ACLS certification,partial
+registered_nurse_potential.txt,2+ years of acute care nursing experience,partial
+registered_nurse_potential.txt,Experience documenting care in Epic or another EHR system,covered
+registered_nurse_potential.txt,Ability to educate patients and families on discharge plans,covered
+registered_nurse_potential.txt,Bachelor of Science in Nursing preferred,partial
+registered_nurse_nofit.txt,Active Registered Nurse license,missing
+registered_nurse_nofit.txt,Current BLS and ACLS certification,missing
+registered_nurse_nofit.txt,2+ years of acute care nursing experience,missing
+registered_nurse_nofit.txt,Experience documenting care in Epic or another EHR system,missing
+registered_nurse_nofit.txt,Ability to educate patients and families on discharge plans,missing
+registered_nurse_nofit.txt,Bachelor of Science in Nursing preferred,missing
+marketing_manager_good.txt,5+ years of digital marketing experience,covered
+marketing_manager_good.txt,Hands-on experience with Google Analytics,covered
+marketing_manager_good.txt,Proven track record running SEO and paid search campaigns,covered
+marketing_manager_good.txt,Experience managing a marketing budget,covered
+marketing_manager_good.txt,Experience leading a team of marketers,covered
+marketing_manager_good.txt,Bachelor's degree in Marketing or Communications,covered
+marketing_manager_potential.txt,5+ years of digital marketing experience,partial
+marketing_manager_potential.txt,Hands-on experience with Google Analytics,partial
+marketing_manager_potential.txt,Proven track record running SEO and paid search campaigns,partial
+marketing_manager_potential.txt,Experience managing a marketing budget,missing
+marketing_manager_potential.txt,Experience leading a team of marketers,missing
+marketing_manager_potential.txt,Bachelor's degree in Marketing or Communications,covered
+marketing_manager_nofit.txt,5+ years of digital marketing experience,missing
+marketing_manager_nofit.txt,Hands-on experience with Google Analytics,missing
+marketing_manager_nofit.txt,Proven track record running SEO and paid search campaigns,missing
+marketing_manager_nofit.txt,Experience managing a marketing budget,missing
+marketing_manager_nofit.txt,Experience leading a team of marketers,missing
+marketing_manager_nofit.txt,Bachelor's degree in Marketing or Communications,missing
+staff_accountant_good.txt,CPA certification required,covered
+staff_accountant_good.txt,Strong knowledge of GAAP,covered
+staff_accountant_good.txt,Experience with month-end close and account reconciliations,covered
+staff_accountant_good.txt,Proficiency in Excel and QuickBooks,covered
+staff_accountant_good.txt,3+ years of accounting experience,covered
+staff_accountant_good.txt,Bachelor's degree in Accounting,covered
+staff_accountant_potential.txt,CPA certification required,partial
+staff_accountant_potential.txt,Strong knowledge of GAAP,partial
+staff_accountant_potential.txt,Experience with month-end close and account reconciliations,covered
+staff_accountant_potential.txt,Proficiency in Excel and QuickBooks,covered
+staff_accountant_potential.txt,3+ years of accounting experience,covered
+staff_accountant_potential.txt,Bachelor's degree in Accounting,partial
+staff_accountant_nofit.txt,CPA certification required,missing
+staff_accountant_nofit.txt,Strong knowledge of GAAP,missing
+staff_accountant_nofit.txt,Experience with month-end close and account reconciliations,missing
+staff_accountant_nofit.txt,Proficiency in Excel and QuickBooks,missing
+staff_accountant_nofit.txt,3+ years of accounting experience,missing
+staff_accountant_nofit.txt,Bachelor's degree in Accounting,missing
+frontend_developer_good.txt,2+ years of professional experience with React,covered
+frontend_developer_good.txt,Strong TypeScript skills,covered
+frontend_developer_good.txt,Experience building accessible user interfaces,covered
+frontend_developer_good.txt,Experience integrating REST APIs,covered
+frontend_developer_good.txt,Experience writing unit tests with Jest,covered
+frontend_developer_good.txt,Familiarity with CSS layout techniques such as Flexbox and Grid,covered
+frontend_developer_potential.txt,2+ years of professional experience with React,partial
+frontend_developer_potential.txt,Strong TypeScript skills,partial
+frontend_developer_potential.txt,Experience building accessible user interfaces,missing
+frontend_developer_potential.txt,Experience integrating REST APIs,covered
+frontend_developer_potential.txt,Experience writing unit tests with Jest,partial
+frontend_developer_potential.txt,Familiarity with CSS layout techniques such as Flexbox and Grid,missing
+frontend_developer_nofit.txt,2+ years of professional experience with React,missing
+frontend_developer_nofit.txt,Strong TypeScript skills,missing
+frontend_developer_nofit.txt,Experience building accessible user interfaces,missing
+frontend_developer_nofit.txt,Experience integrating REST APIs,missing
+frontend_developer_nofit.txt,Experience writing unit tests with Jest,missing
+frontend_developer_nofit.txt,Familiarity with CSS layout techniques such as Flexbox and Grid,missing

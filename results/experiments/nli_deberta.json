@@ -1,0 +1,60 @@
+{
+  "name": "nli_deberta",
+  "title": "Our pipeline with a bigger evidence checker (DeBERTa-v3)",
+  "why": "Swaps the small evidence-checking model for a bigger one, to see if fewer proven skills get marked partial.",
+  "date": "2026-12-03",
+  "synthetic": {
+    "pair_accuracy": 0.7333333333333333,
+    "requirement_accuracy": 0.6666666666666666,
+    "covered_detection_accuracy": 0.7444444444444445,
+    "pairs": 15,
+    "requirements": 90
+  },
+  "status_table": [
+    {
+      "expected_status": "covered",
+      "predicted_status": "covered",
+      "requirements": 19
+    },
+    {
+      "expected_status": "covered",
+      "predicted_status": "missing",
+      "requirements": 3
+    },
+    {
+      "expected_status": "covered",
+      "predicted_status": "partial",
+      "requirements": 16
+    },
+    {
+      "expected_status": "missing",
+      "predicted_status": "covered",
+      "requirements": 2
+    },
+    {
+      "expected_status": "missing",
+      "predicted_status": "missing",
+      "requirements": 32
+    },
+    {
+      "expected_status": "missing",
+      "predicted_status": "partial",
+      "requirements": 1
+    },
+    {
+      "expected_status": "partial",
+      "predicted_status": "covered",
+      "requirements": 2
+    },
+    {
+      "expected_status": "partial",
+      "predicted_status": "missing",
+      "requirements": 6
+    },
+    {
+      "expected_status": "partial",
+      "predicted_status": "partial",
+      "requirements": 9
+    }
+  ]
+}
