@@ -87,19 +87,19 @@ const VERSUS: [string, string, string, string][] = [
   [
     'Step 2: find candidate lines',
     'MiniLM (all-MiniLM-L6-v2, 22M parameters)',
-    'BGE-large (335M); also tried MiniLM, MPNet and mxbai-embed-large',
+    'BGE-large (335M)',
     'BGE-large (335M) with its query prefix; also tried Qwen3-Embedding (0.6B)',
   ],
   [
     'Step 3: re-rank the lines',
     'MiniLM re-ranker (22M)',
-    'BGE-reranker-v2-m3 (568M); also tried the MiniLM and mxbai re-rankers',
+    'BGE-reranker-v2-m3 (568M)',
     'Qwen3 re-ranker (0.6B), which beat BGE-reranker-v2-m3',
   ],
   [
     'Step 4: check the evidence',
     'MiniLM NLI, then DeBERTa-v3-base NLI (184M)',
-    'DeBERTa-v3-large NLI (435M); also tried MiniLM and DeBERTa-v3-base NLI',
+    'DeBERTa-v3-large NLI (435M)',
     'DeBERTa-v3-large NLI (435M); also tried a zero-shot DeBERTa-v3-large',
   ],
   [
@@ -111,8 +111,8 @@ const VERSUS: [string, string, string, string][] = [
   [
     'How it was tested',
     'Each model run once on all test pairs.',
-    'One model swapped at a time on the same 400 test pairs; the winners then run on all test pairs.',
-    'Same as Experiment 2.',
+    'Each model run once on all test pairs.',
+    'One model swapped at a time on the same 400 test pairs.',
   ],
 ]
 
@@ -191,37 +191,14 @@ function FirstRound({ experiments }: { experiments: Experiment[] }) {
 }
 
 function SecondRound({ experiments, skills }: { experiments: Experiment[]; skills: ExperimentsData['skills'] }) {
-  const screens = experiments.filter((e) => isScreen(e) && e.round === 2)
   const tuned = experiments.filter((e) => e.round === 2 && e.name.startsWith('finetune_'))
   const missing = [
-    !screens.length && 'pipeline model swaps',
     !tuned.length && 'fine-tuned classifiers',
     !skills?.length && 'skill finding',
   ].filter(Boolean)
   return (
-    <Section title="Experiment 2: stronger models, compared one step at a time">
-      <p className="muted">
-        Each swap changes one model at a time on the same 400 test pairs, so any change comes from that model.
-        Differences under 0.03 are noise.
-      </p>
-      {screens.length > 0 && (
-        <>
-          <h3>Pipeline model swaps</h3>
-          <Table
-            label="Pipeline model swaps"
-            head={[
-              'Models used',
-              'Overall (macro-F1)',
-              'Good above bad (ROC-AUC)',
-            ]}
-            rows={screens.map((e) => [
-              e.title.replace(/^Pipeline sample: /, ''),
-              num(e.macro_f1, 3),
-              num(e.roc_auc, 3),
-            ])}
-          />
-        </>
-      )}
+    <Section title="Experiment 2: stronger models">
+      <p className="muted">Larger models in every step, each run on all test pairs. Differences under 0.03 are noise.</p>
       {tuned.length > 0 && (
         <>
           <h3>Fine-tuned classifiers</h3>

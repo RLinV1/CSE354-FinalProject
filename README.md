@@ -39,8 +39,8 @@ Size is the number of parameters (M = million).
 | Step | What it does | Current model (size) | Also tested |
 |---|---|---|---|
 | 1. Find skills | Spots skill words | spaCy + our skill list | JobBERT and ESCOXLM-R skill finders |
-| 2. Find candidate lines | Finds resume lines close in meaning to each requirement | BGE-large (335M) | MiniLM (22M), MPNet (110M), mxbai (335M) |
-| 3. Re-rank | Puts the most relevant line first | BGE-reranker-v2-m3 (568M) | MiniLM (22M), mxbai (435M) |
+| 2. Find candidate lines | Finds resume lines close in meaning to each requirement | BGE-large (335M) | MiniLM (22M), Qwen3-Embedding (0.6B) |
+| 3. Re-rank | Puts the most relevant line first | BGE-reranker-v2-m3 (568M) | MiniLM (22M), Qwen3 re-ranker (0.6B) |
 | 4. Check the evidence | Decides whether the line proves the requirement | DeBERTa-v3-large (435M) | MiniLM (82M), DeBERTa-v3-base (184M) |
 | Trained model | Reads job and resume together and picks a label | DeBERTa-v3-large, trained on our pairs (435M) | MiniLM (22M), JobBERT (110M), BGE-reranker (568M) |
 
@@ -79,7 +79,7 @@ Differences under about 0.03 are noise.
 | 4. Check the evidence | MiniLM (82M), then DeBERTa-v3-base (184M) | DeBERTa-v3-large (435M) | DeBERTa-v3-large (435M) |
 | Trained model | DeBERTa-v3-base, every weight (184M) | DeBERTa-v3-large, LoRA (435M) | ModernBERT-large NLI, LoRA (395M), 2,048 tokens |
 | Training / practice split | 85 / 15 | 80 / 20 by job | 80 / 20 by job |
-| Comparing models | each on all test pairs | one model swapped at a time, 400 test pairs | same as Experiment 2 |
+| Comparing models | each on all test pairs | each on all test pairs | one model swapped at a time, 400 test pairs |
 
 ### Results so far
 
@@ -92,7 +92,7 @@ Differences under about 0.03 are noise.
 | **Experiment 2** | | |
 | Checker with large models | *queued* | *queued* |
 | Trained model: DeBERTa-v3-large | 0.439 | 0.702 |
-| Model swaps, skill finding, other trained models | *queued* | |
+| Skill finding, other trained models | *queued* | |
 | **Experiment 3** (branch `model-upgrade-8gb-v2`) | | |
 | Checker with the 8 GB model set | 0.361 | 0.539 |
 | Trained model: ModernBERT-large NLI | **0.456** | 0.664 |

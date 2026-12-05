@@ -87,34 +87,6 @@
       "base_model": "cross-encoder/nli-deberta-v3-base",
       "lora_rank": 0,
       "round": 1
-    },
-    {
-      "accuracy": null,
-      "spearman": null,
-      "job_blind": false,
-      "shuffled_macro_f1": null,
-      "shuffled_roc_auc": null,
-      "date": "2026-12-04",
-      "name": "screen_large",
-      "title": "Pipeline sample: current models (BGE-large, BGE-reranker, DeBERTa-v3-large)",
-      "why": "The current pipeline on the same 400 test pairs as the model swaps below.",
-      "macro_f1": 0.41,
-      "roc_auc": 0.62,
-      "round": 2
-    },
-    {
-      "accuracy": null,
-      "spearman": null,
-      "job_blind": false,
-      "shuffled_macro_f1": null,
-      "shuffled_roc_auc": null,
-      "date": "2026-12-04",
-      "name": "screen_nli_minilm",
-      "title": "Pipeline sample: step 4 with MiniLM NLI instead of DeBERTa-v3-large",
-      "why": "Changes only the evidence checker, to the smallest one.",
-      "macro_f1": 0.38,
-      "roc_auc": 0.58,
-      "round": 2
     }
   ],
   "histories": [

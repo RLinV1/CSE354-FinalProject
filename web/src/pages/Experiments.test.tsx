@@ -84,7 +84,10 @@ describe('Experiments page', () => {
     const row = (label: string) => within(versus).getByRole('rowheader', { name: label }).closest('tr')!
     expect(row('Step 2: find candidate lines')).toHaveTextContent('all-MiniLM-L6-v2')
     expect(row('Step 2: find candidate lines')).toHaveTextContent('BGE-large')
+    expect(row('Step 2: find candidate lines')).not.toHaveTextContent('MPNet')
     expect(row('Step 3: re-rank the lines')).toHaveTextContent('Qwen3 re-ranker')
+    expect(row('Step 3: re-rank the lines')).not.toHaveTextContent('mxbai')
+    expect(row('How it was tested')).toHaveTextContent('Each model run once on all test pairs.Each model run once on all test pairs.One model swapped at a time')
     expect(row('Step 4: check the evidence')).toHaveTextContent('DeBERTa-v3-large NLI')
     expect(row('Trained classifier')).toHaveTextContent('LoRA')
     expect(row('Trained classifier')).toHaveTextContent('ModernBERT-large NLI')
@@ -97,15 +100,12 @@ describe('Experiments page', () => {
     expect(within(main).getByText(/Small AI model trained/).closest('tr')).toHaveTextContent('Experiment 2')
   })
 
-  it('shows experiment 2 model by model, one step at a time', async () => {
+  it('shows experiment 2 trained models and skill finding, with no model swaps', async () => {
     mockFetch({ '/api/experiments': { body: data } })
     render(<Experiments />)
-    const section = await screen.findByRole('region', { name: 'Experiment 2: stronger models, compared one step at a time' })
-    expect(section).toHaveTextContent('changes one model at a time')
-    const swaps = within(section).getByRole('table', { name: 'Pipeline model swaps' })
-    const nli = within(swaps).getByText(/step 4 with MiniLM NLI/).closest('tr')!
-    expect(nli).toHaveTextContent('0.380')
-    expect(within(swaps).queryByRole('columnheader', { name: /Hand-written/ })).not.toBeInTheDocument()
+    const section = await screen.findByRole('region', { name: 'Experiment 2: stronger models' })
+    expect(section).not.toHaveTextContent(/swap/i)
+    expect(within(section).queryByRole('table', { name: 'Pipeline model swaps' })).not.toBeInTheDocument()
     const tuned = within(section).getByRole('table', { name: 'Fine-tuned classifiers' })
     const minilm = within(tuned).getByText('cross-encoder/ms-marco-MiniLM-L6-v2').closest('tr')!
     expect(minilm).toHaveTextContent('Every weight')
@@ -120,12 +120,10 @@ describe('Experiments page', () => {
   })
 
   it('says which parts of experiment 2 have not run yet', async () => {
-    const experiments = data.experiments.filter((e) => !e.name.startsWith('screen_'))
-    mockFetch({ '/api/experiments': { body: { ...data, skills: [], experiments } } })
+    mockFetch({ '/api/experiments': { body: { ...data, skills: [] } } })
     render(<Experiments />)
     const section = await screen.findByRole('region', { name: /^Experiment 2/ })
-    expect(within(section).queryByRole('table', { name: 'Pipeline model swaps' })).not.toBeInTheDocument()
-    expect(section).toHaveTextContent('Not run yet: pipeline model swaps, skill finding.')
+    expect(section).toHaveTextContent('Not run yet: skill finding.')
   })
 
   it('shows experiment 3 on its own, kept out of experiments 1 and 2', async () => {
@@ -142,8 +140,7 @@ describe('Experiments page', () => {
     expect(within(table).getByText(/step 3 with the Qwen3 re-ranker/).closest('tr')).toHaveTextContent('0.366')
     const first = screen.getByRole('table', { name: 'Experiment 1 results' })
     expect(within(first).queryByText(/8 GB/)).not.toBeInTheDocument()
-    const swaps = screen.getByRole('table', { name: 'Pipeline model swaps' })
-    expect(within(swaps).queryByText(/Qwen3/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Pipeline model swaps' })).not.toBeInTheDocument()
     const main = screen.getByRole('table', { name: 'Experiments' })
     expect(within(main).getByText('Our pipeline with the 8 GB model set').closest('tr')).toHaveTextContent('Experiment 3')
   })
