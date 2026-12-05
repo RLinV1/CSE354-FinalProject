@@ -1,7 +1,7 @@
 {
-  "name": "finetune_deberta_large",
-  "title": "Largest AI model trained on our data (DeBERTa-v3-large, 435M parameters)",
-  "why": "The strongest model that fits a 6 GB laptop GPU, trained with LoRA: small add-on layers are trained while the original model stays frozen.",
+  "name": "finetune_deberta_large_backwards",
+  "title": "Large AI model trained on our data, first try (output layer started backwards)",
+  "why": "The same DeBERTa-v3-large LoRA recipe, before the fix that lines its NLI output layer up with our labels. No Fit started on the entailment row, so the model began training believing the opposite of what it knew.",
   "date": "2026-12-04",
   "job_blind": false,
   "test": {
@@ -187,5 +187,6 @@
     "best_epoch": 3,
     "skipped_steps": 0
   },
-  "model_dir": "C:\\Users\\rlin7\\AppData\\Local\\cse354\\fit-classifier-large"
+  "model_dir": "C:\\Users\\rlin7\\AppData\\Local\\cse354\\fit-classifier-large",
+  "round": 2
 }

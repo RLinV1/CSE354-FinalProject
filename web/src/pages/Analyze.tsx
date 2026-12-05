@@ -1,6 +1,9 @@
 import { useState, type ChangeEvent } from 'react'
-import { isNum, num, pct, request, type Report } from '../api'
+import { isNum, num, pct, request, type Presets, type Report } from '../api'
 import { Loading, Metric, Section } from '../components'
+import SampleLibrary from './SampleLibrary'
+
+const STATUSES = ['covered', 'partial', 'missing'] as const
 
 const INPUTS = [
   ['resume', 'Resume'],
@@ -16,6 +19,7 @@ function InputPanel({
   error,
   onText,
   onError,
+  onBrowse,
 }: {
   kind: Kind
   label: string
@@ -23,6 +27,7 @@ function InputPanel({
   error: string | null
   onText: (text: string) => void
   onError: (error: string | null) => void
+  onBrowse: () => void
 }) {
   const [reading, setReading] = useState(false)
 
@@ -44,12 +49,19 @@ function InputPanel({
   }
 
   return (
-    <div className="panel">
-      <h2>{label}</h2>
-      <label className="upload">
-        <span>Upload {label.toLowerCase()} (.txt or .pdf)</span>
-        <input type="file" accept=".txt,.pdf" onChange={upload} />
-      </label>
+    <div className="panel input">
+      <div className="panel-head">
+        <h2>{label}</h2>
+        <div className="panel-actions">
+          <button type="button" className="button secondary" onClick={onBrowse}>
+            Browse sample {label.toLowerCase()}s
+          </button>
+          <label className="button secondary">
+            Upload {label.toLowerCase()} <span className="upload-types">(.txt or .pdf)</span>
+            <input type="file" accept=".txt,.pdf" className="visually-hidden" onChange={upload} />
+          </label>
+        </div>
+      </div>
       {reading && <Loading>Reading file...</Loading>}
       {error && (
         <p className="error" role="alert">
@@ -64,7 +76,7 @@ function InputPanel({
         value={text}
         onChange={(e) => onText(e.target.value)}
         rows={14}
-        placeholder="Paste text, or upload a file and fix any extraction errors here."
+        placeholder="Paste text, pick a sample, or upload a file and fix any extraction errors here."
       />
     </div>
   )
@@ -101,12 +113,28 @@ function ReportView({ report }: { report: Report }) {
   return (
     <div className="report">
       <div className="fit-row">
-        <Section title="Requirement-based score" className="card">
+        <Section title="Requirement-based score" className="card score-card">
           <div className="metrics">
             <Metric label="Score" value={isNum(report.overall_score) ? report.overall_score.toFixed(1) : '-'} note="out of 100" />
             <Metric label="Fit" value={report.label} />
             <Metric label="Requirements covered" value={`${counts.covered} of ${total}`} />
           </div>
+          {total > 0 && (
+            <>
+              <div className="coverage" aria-hidden="true">
+                {STATUSES.map((s) => (
+                  <span key={s} className={s} style={{ flexGrow: counts[s] }} />
+                ))}
+              </div>
+              <ul className="legend">
+                {STATUSES.map((s) => (
+                  <li key={s} className={s}>
+                    {counts[s]} {s}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </Section>
         {report.trained_fit && <TrainedFit fit={report.trained_fit} />}
       </div>
@@ -156,7 +184,7 @@ function ReportView({ report }: { report: Report }) {
 
       <Section title="Missing qualifications">
         {report.missing_qualifications.length ? (
-          <ul aria-label="Missing qualifications" className="missing">
+          <ul aria-label="Missing qualifications" className="chips">
             {report.missing_qualifications.map((m) => (
               <li key={m}>{m}</li>
             ))}
@@ -166,24 +194,29 @@ function ReportView({ report }: { report: Report }) {
         )}
       </Section>
 
-      <details>
-        <summary>Stage scores and extracted entities</summary>
-        <pre>
-          {JSON.stringify(
-            {
-              stage_scores: report.stage_scores,
-              job_entities: report.job_entities,
-              resume_entities: report.resume_entities,
-            },
-            null,
-            2,
-          )}
-        </pre>
-      </details>
-
-      <a className="button secondary" download="ats_report.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(json)}`}>
-        Download JSON report
-      </a>
+      <div className="report-foot">
+        <details>
+          <summary>Stage scores and extracted entities</summary>
+          <pre>
+            {JSON.stringify(
+              {
+                stage_scores: report.stage_scores,
+                job_entities: report.job_entities,
+                resume_entities: report.resume_entities,
+              },
+              null,
+              2,
+            )}
+          </pre>
+        </details>
+        <a
+          className="button secondary"
+          download="ats_report.json"
+          href={`data:application/json;charset=utf-8,${encodeURIComponent(json)}`}
+        >
+          Download JSON report
+        </a>
+      </div>
     </div>
   )
 }
@@ -194,6 +227,20 @@ export default function Analyze() {
   const [problems, setProblems] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [report, setReport] = useState<Report | null>(null)
+  const [browsing, setBrowsing] = useState<Kind | null>(null)
+  const [library, setLibrary] = useState<Presets | null>(null)
+  const [libraryError, setLibraryError] = useState<string | null>(null)
+
+  async function browse(kind: Kind) {
+    setBrowsing(kind)
+    if (library) return
+    setLibraryError(null)
+    try {
+      setLibrary(await request<Presets>('/api/presets'))
+    } catch (e) {
+      setLibraryError((e as Error).message)
+    }
+  }
 
   async function analyze() {
     const empty = INPUTS.filter(([kind]) => !text[kind].trim()).map(
@@ -221,7 +268,7 @@ export default function Analyze() {
   return (
     <>
       <h1>Analyze a resume</h1>
-      <p className="muted">
+      <p className="muted lede">
         Scores come from pretrained NLP models and are not a basis for real hiring decisions. Inputs are sent to the
         local server for analysis and are not saved.
       </p>
@@ -235,19 +282,31 @@ export default function Analyze() {
             error={uploadError[kind]}
             onText={(t) => setText((s) => ({ ...s, [kind]: t }))}
             onError={(e) => setUploadError((s) => ({ ...s, [kind]: e }))}
+            onBrowse={() => browse(kind)}
           />
         ))}
       </div>
-      <button className="button" onClick={analyze} disabled={loading}>
-        Analyze
-      </button>
-      {problems.map((p) => (
-        <p key={p} className="error" role="alert">
-          {p}
-        </p>
-      ))}
+      <div className="action-bar">
+        <button className="button primary" onClick={analyze} disabled={loading}>
+          Analyze
+        </button>
+        {problems.map((p) => (
+          <p key={p} className="error" role="alert">
+            {p}
+          </p>
+        ))}
+      </div>
       {loading && <Loading>Analyzing. The first run loads the models and can take 30 seconds or more.</Loading>}
       {report && <ReportView report={report} />}
+      {browsing && (
+        <SampleLibrary
+          kind={browsing}
+          library={library}
+          error={libraryError}
+          onPick={(t) => setText((s) => ({ ...s, ...t }))}
+          onClose={() => setBrowsing(null)}
+        />
+      )}
     </>
   )
 }

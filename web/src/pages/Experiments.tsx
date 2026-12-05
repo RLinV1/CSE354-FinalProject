@@ -268,9 +268,17 @@ function SecondRound({ experiments, skills }: { experiments: Experiment[]; skill
           <h3>Fine-tuned classifiers</h3>
           <Table
             label="Fine-tuned classifiers"
-            head={['Starting model', 'What was trained', 'Overall (macro-F1)', 'Good above bad (ROC-AUC)', 'Drop with wrong job']}
+            head={[
+              'Attempt',
+              'Starting model',
+              'What was trained',
+              'Overall (macro-F1)',
+              'Good above bad (ROC-AUC)',
+              'Drop with wrong job',
+            ]}
             rows={tuned.map((e) => [
-              e.base_model ?? e.title,
+              e.title,
+              e.base_model ?? '-',
               e.lora_rank ? `LoRA add-on layers (rank ${e.lora_rank})` : 'Every weight',
               num(e.macro_f1, 3),
               num(e.roc_auc, 3),

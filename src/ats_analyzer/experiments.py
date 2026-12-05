@@ -164,7 +164,8 @@ def load_experiments(folder: Path = EXPERIMENTS_DIR) -> pd.DataFrame:
                 "date": rec.get("date"),
                 "base_model": settings.get("base"),
                 "lora_rank": settings.get("lora_rank"),
-                "round": 2 if rec["name"] in {*FINETUNES, *PIPELINES, "skill_extractors"} else 1,
+                "round": rec.get("round")
+                or (2 if rec["name"] in {*FINETUNES, *PIPELINES, "skill_extractors"} else 1),
             }
         )
     return pd.DataFrame(rows)

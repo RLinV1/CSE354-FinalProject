@@ -122,6 +122,7 @@ describe('Experiments page', () => {
     const tuned = within(section).getByRole('table', { name: 'Fine-tuned classifiers' })
     const minilm = within(tuned).getByText('cross-encoder/ms-marco-MiniLM-L6-v2').closest('tr')!
     expect(minilm).toHaveTextContent('Every weight')
+    expect(minilm).toHaveTextContent('Small AI model trained on our data')
     expect(minilm).toHaveTextContent('0.452')
     expect(within(tuned).queryByText('cross-encoder/nli-deberta-v3-base')).not.toBeInTheDocument()
     const skills = within(section).getByRole('table', { name: 'Skill finding' })

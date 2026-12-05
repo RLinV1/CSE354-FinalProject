@@ -162,3 +162,12 @@ def test_skill_comparison_loads_from_its_record(tmp_path):
     rows = [{"method": "skill_list", "precision": 0.1, "recall": 0.2, "f1": 0.13}]
     save_experiment(tmp_path, "skill_extractors", {"skills": rows, "jobs": 3})
     assert load_skill_comparison(tmp_path) == rows
+
+
+def test_a_saved_attempt_keeps_its_own_title_and_round(tmp_path):
+    record = {"title": "Large model, first try", "round": 2, "test": {"macro_f1": 0.4}}
+    (tmp_path / "finetune_deberta_large_backwards.json").write_text(
+        json.dumps({"name": "finetune_deberta_large_backwards", **record}), encoding="utf-8"
+    )
+    row = load_experiments(tmp_path).iloc[0]
+    assert (row["title"], row["round"]) == ("Large model, first try", 2)

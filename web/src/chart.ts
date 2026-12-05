@@ -1,9 +1,9 @@
 export const COLORS = {
-  model: '#4c78a8',
-  second: '#f58518',
-  baseline: '#9d9d9d',
-  baselineSecond: '#c7c7c7',
-  chance: '#d62728',
+  model: '#3f5fd6',
+  second: '#d98a2b',
+  baseline: '#959cab',
+  baselineSecond: '#c2c7d0',
+  chance: '#d6453d',
 }
 
 export const axis = { tick: { fill: 'currentColor', fontSize: 12 }, stroke: 'currentColor' }

@@ -24,6 +24,12 @@ export type Report = {
   trained_fit?: { label: string; probabilities: Record<string, number>; model: string } | null
 }
 
+export type Preset = { id: string; title: string; text: string }
+
+export type ResumePreset = Preset & { job: string; label: string }
+
+export type Presets = { jobs: Preset[]; resumes: ResumePreset[] }
+
 export type PrimaryRow = {
   scorer: string
   accuracy: number | null

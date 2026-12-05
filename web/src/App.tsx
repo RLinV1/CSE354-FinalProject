@@ -15,6 +15,7 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <Link to="/" className="brand">
+            <span className="brand-mark" aria-hidden="true" />
             Resume ATS Analyzer
           </Link>
           <nav aria-label="Pages">
