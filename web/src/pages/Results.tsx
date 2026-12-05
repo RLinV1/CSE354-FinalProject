@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { BASELINES, SCORER_NAMES, isNum, num, pct, request, signed, type PrimaryRow, type ResultsData, type Row } from '../api'
+import { BASELINES, SCORER_NAMES, isNum, num, pct, request, signed, type Experiment, type ExperimentsData, type PrimaryRow, type ResultsData, type Row } from '../api'
 import { axis, COLORS } from '../chart'
 import { DataTable, Loading, Metric, Section } from '../components'
 
@@ -61,38 +61,13 @@ function Headline({ primary, meta }: { primary: PrimaryRow[]; meta: Record<strin
         <Metric label="Good above bad (ROC-AUC)" value={num(final.roc_auc)} delta={delta(final.roc_auc, 0.5, (d) => `${signed(d)} vs coin flip`)} />
         <Metric label="Order (Spearman)" value={num(final.spearman)} delta={delta(final.spearman, 0, (d) => `${signed(d)} vs no relation`)} />
       </div>
-      <ul className="plain">
-        <li>
-          These numbers are for our untrained pipeline, the part that builds the requirement table on the Analyze page. The
-          trained AI model is scored on the Experiments page.
-        </li>
-        {majority && (
-          <li>
-            On <strong>{String(n)} held-out test pairs</strong>, it gives the right answer{' '}
-            <strong>{pct(final.accuracy)}</strong> of the time. Always guessing the most common label gets{' '}
-            {pct(majority.accuracy)}.
-            {below &&
-              ' That baseline never predicts Potential or Good Fit, so it says nothing about fit; macro-F1 below is the fairer comparison.'}
-          </li>
-        )}
-        <li>
-          Shown one Good Fit and one No Fit pair, it scores the Good Fit higher <strong>{pct(final.roc_auc)}</strong> of the
-          time. 50% would be a coin flip.
-        </li>
-        {random && (
-          <li>
-            The overall score (macro-F1) is <strong>{num(final.macro_f1)}</strong> against {num(random.macro_f1)} for random
-            guessing. It is the fairest single number because about half the pairs are No Fit.
-          </li>
-        )}
-      </ul>
+      <p className="muted">
+        Untrained pipeline on {String(n)} held-out test pairs. The trained AI model is scored on the Experiments page.
+        {below && ' That baseline never predicts Potential or Good Fit, so macro-F1 is the fairer number.'}
+      </p>
       <details>
         <summary>What do these numbers mean?</summary>
         <DataTable rows={GUIDE} label="Metric guide" />
-        <p className="muted">
-          The cut-offs that turn scores into answers were set on training data only, so every number here comes from
-          pairs the model was never tuned on.
-        </p>
       </details>
     </Section>
   )
@@ -121,7 +96,7 @@ function Comparison({ primary }: { primary: PrimaryRow[] }) {
             <CartesianGrid horizontal={false} strokeDasharray="3 3" strokeOpacity={0.3} />
             <XAxis type="number" domain={metric === 'spearman' ? ['auto', 'auto'] : [0, 'auto']} {...axis} />
             <YAxis type="category" dataKey="model" width={150} interval={0} {...axis} />
-            <Tooltip formatter={(v) => num(v, 3)} contentStyle={{ color: '#222' }} />
+            <Tooltip formatter={(v) => num(v, 3)} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} />
             <Bar dataKey={metric} name={METRICS[metric][0]}>
               {rows.map((r) => (
                 <Cell key={r.scorer} fill={BASELINES.includes(r.scorer) ? COLORS.baseline : COLORS.model} />
@@ -174,7 +149,7 @@ function Confusion({ confusion }: { confusion: Row[] }) {
                 {labels.map((l) => {
                   const share = value(r, l) / max
                   return (
-                    <td key={l} style={{ background: `rgba(76, 120, 168, ${share.toFixed(2)})`, color: share > 0.55 ? '#fff' : undefined }}>
+                    <td key={l} style={{ background: `rgba(76, 195, 138, ${share.toFixed(2)})`, color: share > 0.55 ? '#07150e' : undefined }}>
                       {value(r, l)}
                     </td>
                   )
@@ -194,11 +169,7 @@ function Synthetic({ pairs, reqs, summary }: { pairs: Row[]; reqs?: Row[] | null
   const predicted = STATUSES.filter((s) => reqs?.some((r) => r.predicted_status === s))
   return (
     <Section title="Hand-written resumes with known answers">
-      <p className="muted">
-        Five job descriptions, each with a good, a potential, and a no-fit resume, written for this project with the right
-        answer and the expected status of every requirement. They are in samples/synthetic, so you can also try
-        them on the Analyze page.
-      </p>
+      <p className="muted">Five jobs, each with a good, a potential and a no-fit resume. Try them on the Analyze page.</p>
       <div className="metrics">
         <Metric label="Pairs labeled right" value={`${Math.round((summary.pair_accuracy ?? 0) * pairs.length)} of ${pairs.length}`} />
         {isNum(summary.requirement_accuracy) && <Metric label="Requirement status right" value={pct(summary.requirement_accuracy)} />}
@@ -237,12 +208,51 @@ function Synthetic({ pairs, reqs, summary }: { pairs: Row[]; reqs?: Row[] | null
   )
 }
 
+function AllModels({ experiments }: { experiments: Experiment[] }) {
+  const sorted = [...experiments].sort(
+    (a, b) => (a.round ?? 1) - (b.round ?? 1) || (b.macro_f1 ?? -1) - (a.macro_f1 ?? -1),
+  )
+  return (
+    <Section title="All models we tried">
+      <div className="table-wrap">
+        <table aria-label="All models we tried">
+          <thead>
+            <tr>
+              {['Model', 'Round', 'Overall (macro-F1)', 'Good above bad (ROC-AUC)', 'Hand-written pairs', 'Hand-written requirements'].map(
+                (h) => (
+                  <th key={h} scope="col">
+                    {h}
+                  </th>
+                ),
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((e) => (
+              <tr key={e.name}>
+                <td title={e.why}>{e.title}</td>
+                <td className="nowrap">Experiment {e.round === 2 ? 2 : 1}</td>
+                <td className="num">{num(e.macro_f1, 3)}</td>
+                <td className="num">{num(e.roc_auc, 3)}</td>
+                <td className="num">{pct(e.synthetic_pair_accuracy)}</td>
+                <td className="num">{pct(e.synthetic_requirement_accuracy)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Section>
+  )
+}
+
 export default function Results() {
+  const [models, setModels] = useState<Experiment[]>([])
   const [data, setData] = useState<ResultsData | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     request<ResultsData>('/api/results').then(setData, (e: Error) => setError(e.message))
+    request<ExperimentsData>('/api/experiments').then((d) => setModels(d.experiments), () => setModels([]))
   }, [])
 
   const meta = (data?.metadata ?? {}) as Record<string, unknown>
@@ -267,6 +277,7 @@ export default function Results() {
             cnamuangtoun/resume-job-description-fit, seed {String(meta.seed ?? '?')}.
           </p>
           <Headline primary={data.primary} meta={meta} />
+          {models.length > 0 && <AllModels experiments={models} />}
           <Comparison primary={data.primary} />
           {data.confusion?.length ? <Confusion confusion={data.confusion} /> : null}
           {data.synthetic_pairs?.length ? (

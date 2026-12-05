@@ -40,16 +40,16 @@ test('navigates between all three pages', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Experiments', level: 1 })).toBeVisible()
   await nav.getByRole('link', { name: 'Analyze' }).click()
   await expect(page.getByRole('heading', { name: 'Analyze a resume' })).toBeVisible()
-  await expect(page.getByRole('contentinfo')).toContainText('not a basis for hiring decisions')
+  await expect(page.getByRole('contentinfo')).toHaveCount(0)
 })
 
 test('analyzes a pasted resume and job', async ({ page }) => {
   await analyze(page)
   await expect(page.getByText('68.3')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Trained DeBERTa classifier' })).toContainText('Potential Fit')
-  const table = page.getByRole('table', { name: 'Requirements' })
-  await expect(table.getByRole('row')).toHaveCount(7)
-  await expect(table).toContainText('Designed PostgreSQL schemas and tuned slow SQL queries')
+  const cards = page.getByRole('list', { name: 'Requirements' })
+  await expect(cards.getByRole('listitem')).toHaveCount(6)
+  await expect(cards).toContainText('Designed PostgreSQL schemas and tuned slow SQL queries')
   await expect(page.getByRole('list', { name: 'Missing qualifications' })).toContainText('terraform')
   const download = page.waitForEvent('download')
   await page.getByRole('link', { name: 'Download JSON report' }).click()
@@ -140,7 +140,7 @@ test('shows every results section', async ({ page }) => {
   await expect(page.getByText('"sample_size": 1759')).toBeVisible()
 })
 
-test('shows the experiments table, charts and lessons', async ({ page }) => {
+test('shows the experiments table, and charts', async ({ page }) => {
   await page.goto('/experiments')
   const table = page.getByRole('table', { name: 'Experiments' })
   await expect(table).toContainText('Our pipeline, untrained (zero-shot)')
@@ -151,7 +151,7 @@ test('shows the experiments table, charts and lessons', async ({ page }) => {
   const chart = page.getByRole('region', { name: 'Scores by experiment' })
   await expect(chart.locator('.recharts-bar-rectangle').first()).toBeVisible()
   await expect(page.getByRole('region', { name: 'Training curves' }).locator('.recharts-line')).toHaveCount(4)
-  await expect(page.getByRole('region', { name: 'What we learned' })).toContainText('over our untrained pipeline')
+  await expect(page.getByRole('region', { name: 'What we learned' })).toHaveCount(0)
 })
 
 test.describe('phone width', () => {

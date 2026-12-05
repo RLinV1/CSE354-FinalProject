@@ -62,12 +62,17 @@ All pairs come from `cnamuangtoun/resume-job-description-fit`. Test is the datas
 
 ### Experiment 1 vs Experiment 2
 
-| | Experiment 1: small models | Experiment 2: large models |
-|---|---|---|
-| Goal | Get the pipeline working and see whether training helps | Use the strongest models a 6 GB laptop GPU can run, and test several per step |
-| Pipeline | MiniLM for steps 2 to 4 (22M each) | BGE-large, BGE-reranker-v2-m3, DeBERTa-v3-large NLI |
-| Trained classifier | DeBERTa-v3-base, every weight trained | DeBERTa-v3-large with LoRA, plus three others |
-| How it was tested | Each model once on all test pairs | One model swapped at a time on the same 400 test pairs; winners then on all pairs |
+Experiment 2 replaced every model with a larger one. Model by model:
+
+| Step | Experiment 1 model | Size | Experiment 2 model | Size | What changed |
+|---|---|---|---|---|---|
+| 1. Find skills | spaCy `en_core_web_sm` + skill list | small | same, compared with `jjzha/jobbert_skill_extraction` and `jjzha/escoxlmr_skill_extraction` | small, 110M, 280M | Skill taggers tested against the list |
+| 2. Find candidate lines | `sentence-transformers/all-MiniLM-L6-v2` | 22M | `BAAI/bge-large-en-v1.5` | 335M | 15× larger embedding model |
+| 3. Re-rank | `cross-encoder/ms-marco-MiniLM-L6-v2` | 22M | `BAAI/bge-reranker-v2-m3` | 568M | 26× larger re-ranker |
+| 4. Check the evidence | `cross-encoder/nli-MiniLM2-L6-H768`, then `cross-encoder/nli-deberta-v3-base` | 82M, 184M | `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` | 435M | Larger NLI model trained on five NLI datasets |
+| Trained classifier | `cross-encoder/nli-deberta-v3-base`, every weight trained | 184M | the DeBERTa-v3-large NLI model, trained with LoRA | 435M | 2.4× larger; LoRA so it fits a 6 GB GPU |
+| Train / practice split | 85 / 15 | | 80 / 20 by job | | No job shared between parts |
+| How models were compared | each run once on all test pairs | | one model swapped at a time on the same 400 test pairs, winners then on all pairs | | Any score change comes from the swapped model |
 
 ### Results so far
 
@@ -80,8 +85,7 @@ All pairs come from `cnamuangtoun/resume-job-description-fit`. Test is the datas
 | Classifier: DeBERTa-v3-base | 0.430 | 0.665 | 8 of 15 | - |
 | **Experiment 2** | | | | |
 | Pipeline, untrained (large models) | *queued* | *queued* | 12 of 15 | **79%** |
-| Classifier: DeBERTa-v3-large, first try (output layer backwards) | 0.408 | 0.571 | 9 of 15 | - |
-| Classifier: DeBERTa-v3-large, fixed | *training* (practice after pass 1: 0.370 / 0.690) | | | |
+| Classifier: DeBERTa-v3-large | *training* (practice after pass 1: 0.370 / 0.690) | | | |
 | Pipeline model swaps, skill finding, other classifiers | *queued* | | | |
 | **Baselines** | | | | |
 | Word-count model, resume only (never reads the job) | 0.441 | 0.670 | - | - |

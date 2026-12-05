@@ -1,11 +1,23 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import experiments from '../../e2e/fixtures/experiments.json'
 import results from '../../e2e/fixtures/results.json'
 import { mockFetch } from '../test/mockFetch'
 import Results from './Results'
 
 describe('Results page', () => {
+
+  it('lists every model we tried with its scores', async () => {
+    mockFetch({ '/api/results': { body: results }, '/api/experiments': { body: experiments } })
+    render(<Results />)
+    const all = await screen.findByRole('table', { name: 'All models we tried' })
+    const row = (title: RegExp) => within(all).getByText(title).closest('tr')!
+    expect(row(/Small AI model trained on our data/)).toHaveTextContent('Experiment 2')
+    expect(row(/Small AI model trained on our data/)).toHaveTextContent('0.452')
+    expect(row(/Word-count model, resume only/)).toHaveTextContent('Experiment 1')
+    expect(within(all).getByText(/current models/)).toBeInTheDocument()
+  })
   it('tells the user to run the evaluation when no results exist', async () => {
     mockFetch({ '/api/results': { body: Object.fromEntries(Object.keys(results).map((k) => [k, k === 'available' ? false : null])) } })
     render(<Results />)
@@ -26,7 +38,6 @@ describe('Results page', () => {
     expect(headline).toHaveTextContent('1759 held-out test pairs')
     expect(headline).toHaveTextContent('The trained AI model is scored on the Experiments page')
     expect(headline).toHaveTextContent('That baseline never predicts Potential or Good Fit')
-    expect(headline).toHaveTextContent('The overall score (macro-F1) is 0.39 against 0.30 for random guessing')
     expect(screen.getByText('What do these numbers mean?')).toBeInTheDocument()
   })
 

@@ -106,6 +106,15 @@ function TrainedFit({ fit }: { fit: NonNullable<Report['trained_fit']> }) {
   )
 }
 
+function StatusMark({ status }: { status: string }) {
+  const d = status === 'covered' ? 'M2 6.5 4.8 9 10 3' : status === 'partial' ? 'M2 6h8' : 'M3 3l6 6M9 3 3 9'
+  return (
+    <svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d={d} />
+    </svg>
+  )
+}
+
 function ReportView({ report }: { report: Report }) {
   const { counts } = report
   const total = counts.covered + counts.partial + counts.missing
@@ -140,45 +149,62 @@ function ReportView({ report }: { report: Report }) {
       </div>
 
       <Section title="Requirements">
-        <p className="muted">
-          Covered: the evidence checker found a resume line that backs up the requirement. Partial: similar wording or a
-          matching skill, but no line that proves it. Missing: nothing relevant found. Number columns run from 0 to 1;
-          higher means a stronger match.
-        </p>
         {report.requirements.length === 0 ? (
           <p className="info">No requirements were found in the job description.</p>
         ) : (
-          <div className="table-wrap">
-            <table aria-label="Requirements">
-              <thead>
-                <tr>
-                  {['Status', 'Requirement', 'Best resume line', 'Checker verdict', 'Similarity', 'Relevance', 'Backs it up', 'Contradicts'].map(
-                    (h) => (
-                      <th key={h} scope="col">
-                        {h}
-                      </th>
-                    ),
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {report.requirements.map((r, i) => (
-                  <tr key={i}>
-                    <td>
-                      <span className={`badge ${r.status}`}>{r.status}</span>
-                    </td>
-                    <td>{r.text}</td>
-                    <td className="evidence">{r.evidence ?? '-'}</td>
-                    <td>{r.nli}</td>
-                    <td className="num">{num(r.scores.bi)}</td>
-                    <td className="num">{num(r.scores.cross_prob)}</td>
-                    <td className="num">{num(r.scores.entailment)}</td>
-                    <td className="num">{num(r.scores.contradiction)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <ol aria-label="Requirements" className="catalog">
+              {report.requirements.map((r, i) => (
+                <li key={i}>
+                  <article className={`index-card ${r.status}`}>
+                    <span className={`card-tab ${r.status}`}>
+                      <StatusMark status={r.status} />
+                      {r.status}
+                    </span>
+                    <h3 className="card-req" title={r.text}>
+                      {r.text}
+                    </h3>
+                    <span className="card-call">R-{String(i + 1).padStart(2, '0')}</span>
+                    <p className="card-ev">
+                      <span className="card-k">{r.status === 'covered' ? 'proved by: ' : 'closest line: '}</span>
+                      {r.evidence ?? 'no matching line'}
+                    </p>
+                    <p className="card-nums">backs it up {num(r.scores.entailment)}</p>
+                  </article>
+                </li>
+              ))}
+            </ol>
+            <details className="score-details">
+              <summary>Model scores for each requirement</summary>
+              <div className="table-wrap">
+                <table aria-label="Requirement scores">
+                  <thead>
+                    <tr>
+                      {['Requirement', 'Checker verdict', 'Similarity', 'Relevance', 'Backs it up', 'Contradicts'].map(
+                        (h) => (
+                          <th key={h} scope="col">
+                            {h}
+                          </th>
+                        ),
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.requirements.map((r, i) => (
+                      <tr key={i}>
+                        <td>{r.text}</td>
+                        <td>{r.nli}</td>
+                        <td className="num">{num(r.scores.bi)}</td>
+                        <td className="num">{num(r.scores.cross_prob)}</td>
+                        <td className="num">{num(r.scores.entailment)}</td>
+                        <td className="num">{num(r.scores.contradiction)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </>
         )}
       </Section>
 

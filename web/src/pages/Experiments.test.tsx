@@ -26,21 +26,12 @@ describe('Experiments page', () => {
     expect(best).toHaveTextContent('0.487')
   })
 
-  it('writes what we learned from the data', async () => {
+  it('has no lessons or score guide sections', async () => {
     mockFetch({ '/api/experiments': { body: data } })
     render(<Experiments />)
-    const learned = await screen.findByRole('region', { name: 'What we learned' })
-    expect(learned).toHaveTextContent(
-      'The best model that reads the job is Large AI model trained on our data (DeBERTa-v3, 184M parameters). Its overall score (macro-F1) is 0.49, +0.10 over our untrained pipeline (0.39).',
-    )
-    expect(learned).toHaveTextContent(
-      'A shortcut that never reads the job (Word-count model, resume only) scores 0.44. So in this dataset the answer mostly depends on the resume, not the job',
-    )
-    expect(learned).toHaveTextContent(
-      'Large AI model trained on our data (DeBERTa-v3, 184M parameters) relies on the job the most: given the wrong job, its overall score falls by 0.12 (0.49 to 0.37).',
-    )
-    expect(learned).toHaveTextContent('a drop near zero means it ignores the job.')
-    expect(learned).toHaveTextContent('gets the most pairs right (87%)')
+    await screen.findByRole('table', { name: 'Experiments' })
+    expect(screen.queryByRole('region', { name: 'What we learned' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'How to read the scores' })).not.toBeInTheDocument()
   })
 
   it('never calls a job-blind experiment the best, even when it scores highest', async () => {
@@ -50,13 +41,6 @@ describe('Experiments page', () => {
     const table = await screen.findByRole('table', { name: 'Experiments' })
     expect(within(table).getByText('Best').closest('tr')).toHaveTextContent('Word-count model, resume and job')
     expect(within(table).getByText('ignores job').closest('tr')).toHaveTextContent('Word-count model, resume only')
-    const learned = screen.getByRole('region', { name: 'What we learned' })
-    expect(learned).toHaveTextContent('The best model that reads the job is Word-count model, resume and job')
-    expect(learned).toHaveTextContent('+0.05 over our untrained pipeline')
-    expect(learned).toHaveTextContent('scores 0.44. So in this dataset')
-    expect(learned).toHaveTextContent(
-      'Word-count model, resume and job relies on the job the most: given the wrong job, its overall score falls by 0.04 (0.44 to 0.39).',
-    )
     expect(screen.queryByRole('region', { name: 'Training curves' })).not.toBeInTheDocument()
   })
 
@@ -81,12 +65,9 @@ describe('Experiments page', () => {
     expect(within(curves).getByRole('heading', { name: /Large AI model/ })).toBeInTheDocument()
   })
 
-  it('explains every score in plain words', async () => {
+  it('names the ranking score in plain words', async () => {
     mockFetch({ '/api/experiments': { body: data } })
     render(<Experiments />)
-    const guide = await screen.findByRole('region', { name: 'How to read the scores' })
-    expect(guide).toHaveTextContent('Overall score (macro-F1)')
-    expect(guide).toHaveTextContent('0.5 is a coin flip')
     const table = await screen.findByRole('table', { name: 'Experiments' })
     expect(within(table).getByRole('columnheader', { name: 'Good above bad (ROC-AUC)' })).toBeInTheDocument()
   })

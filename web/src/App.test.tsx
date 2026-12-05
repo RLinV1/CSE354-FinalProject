@@ -6,7 +6,7 @@ import App from './App'
 import { mockFetch } from './test/mockFetch'
 
 describe('App shell', () => {
-  it('has the title, navigation and course-project footer', () => {
+  it('has the title and navigation, with no footer or logo mark', () => {
     mockFetch({})
     render(
       <MemoryRouter>
@@ -18,7 +18,8 @@ describe('App shell', () => {
     expect(nav).toHaveTextContent('Analyze')
     expect(nav).toHaveTextContent('Results')
     expect(nav).toHaveTextContent('Experiments')
-    expect(screen.getByRole('contentinfo')).toHaveTextContent('not a basis for hiring decisions')
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument()
+    expect(document.querySelector('.brand-mark')).toBeNull()
     expect(screen.getByRole('button', { name: 'Analyze' })).toBeInTheDocument()
   })
 

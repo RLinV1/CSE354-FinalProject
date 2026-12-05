@@ -15,7 +15,6 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-inner">
           <Link to="/" className="brand">
-            <span className="brand-mark" aria-hidden="true" />
             Resume ATS Analyzer
           </Link>
           <nav aria-label="Pages">
@@ -35,9 +34,6 @@ export default function App() {
           <Route path="*" element={<Analyze />} />
         </Routes>
       </main>
-      <footer>
-        CSE354 NLP course project. Scores come from NLP models and are not a basis for hiring decisions.
-      </footer>
     </div>
   )
 }

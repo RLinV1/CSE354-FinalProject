@@ -58,60 +58,8 @@ function tableRows(data: ExperimentsData): TableRow[] {
   return [...experiments, ...reference].sort((a, b) => (b.macro_f1 ?? -Infinity) - (a.macro_f1 ?? -Infinity))
 }
 
-const top = (rows: Experiment[], value: (e: Experiment) => number | null | undefined) =>
-  rows.reduce<Experiment | undefined>((a, e) => {
-    const v = value(e)
-    return isNum(v) && (!a || v > value(a)!) ? e : a
-  }, undefined)
-
 const drop = (e: Experiment) =>
   isNum(e.macro_f1) && isNum(e.shuffled_macro_f1) ? e.macro_f1 - e.shuffled_macro_f1 : null
-
-function Learned({ experiments, zero }: { experiments: Experiment[]; zero?: TableRow }) {
-  const best = top(
-    experiments.filter((e) => !e.job_blind),
-    (e) => e.macro_f1,
-  )
-  const blind = top(
-    experiments.filter((e) => e.job_blind),
-    (e) => e.macro_f1,
-  )
-  const reliant = top(experiments, drop)
-  const synthetic = top(experiments, (e) => e.synthetic_pair_accuracy)
-  if (!best || !zero || !isNum(zero.macro_f1)) return null
-  return (
-    <Section title="What we learned" className="callout">
-      <ul className="plain">
-        <li>
-          The best model that reads the job is <strong>{best.title}</strong>. Its overall score (macro-F1) is{' '}
-          {num(best.macro_f1)}, {signed(best.macro_f1! - zero.macro_f1)} over our untrained pipeline ({num(zero.macro_f1)}).
-          {isNum(best.roc_auc) &&
-            isNum(zero.roc_auc) &&
-            ` It ranks a good match above a bad one ${pct(best.roc_auc)} of the time, against ${pct(zero.roc_auc)} (a coin flip is 50%).`}
-        </li>
-        {blind && (
-          <li>
-            A shortcut that never reads the job ({blind.title}) scores {num(blind.macro_f1)}. So in this dataset the answer
-            mostly depends on the resume, not the job: the same resumes appear in training and testing.
-          </li>
-        )}
-        {reliant && (
-          <li>
-            <strong>{reliant.title}</strong> relies on the job the most: given the wrong job, its overall score falls by{' '}
-            {num(drop(reliant))} ({num(reliant.macro_f1)} to {num(reliant.shuffled_macro_f1)}). A model that really reads
-            the job should drop like this; a drop near zero means it ignores the job.
-          </li>
-        )}
-        {synthetic && (
-          <li>
-            On our hand-written resumes with known answers, <strong>{synthetic.title}</strong> gets the most pairs right (
-            {pct(synthetic.synthetic_pair_accuracy)}).
-          </li>
-        )}
-      </ul>
-    </Section>
-  )
-}
 
 const SKILL_METHODS: Record<string, string> = { skill_list: 'Our skill list (spaCy)' }
 
@@ -167,7 +115,7 @@ function Table({ label, head, rows }: { label: string; head: string[]; rows: (st
             <tr key={first}>
               <td>{first}</td>
               {rest.map((v, i) => (
-                <td key={i} className="num">
+                <td key={i} className={/^[-+]?[\d.]+%?$|^-$/.test(String(v)) ? 'num' : undefined}>
                   {v}
                 </td>
               ))}
@@ -211,11 +159,7 @@ function FirstRound({ experiments }: { experiments: Experiment[] }) {
   if (!rows.length) return null
   return (
     <Section title="Experiment 1: small starting models">
-      <p className="muted">
-        The first round. The pipeline used small MiniLM models, and the trained classifier was DeBERTa-v3-base. The
-        word-count models and the resume-only shortcut were also run here to test the dataset. The scores were low, which
-        is why Experiment 2 was run.
-      </p>
+      <p className="muted">Small MiniLM pipeline and a DeBERTa-v3-base classifier. Scores were low, so we ran Experiment 2.</p>
       <Table
         label="Experiment 1 results"
         head={['Experiment', 'Overall (macro-F1)', 'Good above bad (ROC-AUC)', 'Hand-written pairs right']}
@@ -236,10 +180,8 @@ function SecondRound({ experiments, skills }: { experiments: Experiment[]; skill
   return (
     <Section title="Experiment 2: stronger models, compared one step at a time">
       <p className="muted">
-        Each step of the pipeline can use a different AI model, so we tried several. A model swap changes one model at a
-        time and keeps the other two, then scores the same 400 test pairs and the 15 hand-written pairs, so any change in
-        score comes from that one model. Each classifier is fine-tuned on the same 80/20 split by job and scored on all
-        test pairs. Differences under about 0.03 are within noise. The winner of each step is then run on all test pairs.
+        Each swap changes one model at a time on the same 400 test pairs, so any change comes from that model.
+        Differences under 0.03 are noise.
       </p>
       {screens.length > 0 && (
         <>
@@ -323,7 +265,7 @@ function Curve({ title, history }: { title: string; history: HistoryRow[] }) {
             <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.3} />
             <XAxis dataKey="epoch" allowDecimals={false} tickFormatter={(e) => `Pass ${e}`} {...axis} />
             <YAxis domain={['auto', 'auto']} width={44} {...axis} />
-            <Tooltip formatter={(v) => num(v, 3)} contentStyle={{ color: '#222' }} />
+            <Tooltip formatter={(v) => num(v, 3)} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} />
             <Legend />
             <Line type="monotone" dataKey="macro_f1" name="Practice overall (macro-F1)" stroke={COLORS.model} strokeWidth={2} />
             <Line type="monotone" dataKey="roc_auc" name="Practice good above bad (ROC-AUC)" stroke={COLORS.second} strokeWidth={2} />
@@ -355,54 +297,6 @@ export default function Experiments() {
   return (
     <>
       <h1>Experiments</h1>
-      <Section title="How the model was built and checked">
-        <ol className="steps">
-          <li>
-            <strong>Start without training.</strong> Our pipeline checks each job requirement against the resume with four
-            tools (keyword matching, two text-similarity models, and an evidence checker) and adds the results with fixed
-            weights. It is never shown the right answers; only the cut-offs between No, Potential, and Good Fit are set from
-            training data. This is called zero-shot.
-          </li>
-          <li>
-            <strong>Then train models on the answers.</strong> Simple word-count models, a version of our pipeline that
-            learns its own weights, and AI language models taught to read a resume and a job together and pick the answer.
-          </li>
-          <li>
-            <strong>Practice test before the real test.</strong> Some training data is held back as a practice set, using
-            jobs the model never trains on. After each pass through the training data, the model takes the practice test,
-            and the version with the best practice score is kept.
-          </li>
-          <li>
-            <strong>Wrong-job test.</strong> Each resume is scored again against the wrong job. A model that really reads
-            the job should get worse.
-          </li>
-          <li>
-            <strong>Final test taken once.</strong> Every number below is from test pairs no model learned from or was tuned
-            on. Hand-written resumes with known answers give a second check you can read yourself.
-          </li>
-        </ol>
-      </Section>
-      <Section title="How to read the scores">
-        <ul className="plain">
-          <li>
-            <strong>Overall score (macro-F1)</strong>, 0 to 1: how often each answer (No, Potential, Good Fit) is right,
-            with all three counted equally, so always guessing the common answer scores low. Random guessing gets about
-            0.33.
-          </li>
-          <li>
-            <strong>Good above bad (ROC-AUC)</strong>, 0 to 1: shown one Good Fit pair and one No Fit pair, how often the
-            model scores the Good Fit higher. 0.5 is a coin flip.
-          </li>
-          <li>
-            <strong>Accuracy</strong>: share of pairs given the right answer. Always answering No Fit already gets 49%, so
-            this one is easy to inflate.
-          </li>
-          <li>
-            <strong>Order (Spearman)</strong>, -1 to 1: whether scores rise from No Fit to Potential to Good Fit. 0 means no
-            link.
-          </li>
-        </ul>
-      </Section>
       {error && (
         <p className="error" role="alert">
           {error}
@@ -416,14 +310,8 @@ export default function Experiments() {
       )}
       {data && data.experiments.length > 0 && (
         <>
-          <Learned experiments={data.experiments.filter((e) => !isScreen(e))} zero={rows.find((r) => r.kind === 'zero-shot')} />
           <Section title="All experiments">
-            <p className="muted">
-              Scores on the test pairs, best overall score first. The "reference" rows are our untrained pipeline and two
-              guessing baselines. A dash means that experiment was only checked on the hand-written resumes. "Drop with
-              wrong job" is how much the overall score falls when each resume gets the wrong job; near zero means the model
-              ignores the job. Rows marked "ignores job" are shortcuts used to test the dataset, not real candidates.
-            </p>
+            <p className="muted">Test-set scores, best first. A dash means only the hand-written pairs were checked.</p>
             <div className="table-wrap">
               <table aria-label="Experiments" className="experiments">
                 <thead>
@@ -448,7 +336,7 @@ export default function Experiments() {
                 <tbody>
                   {rows.map((r) => (
                     <tr key={`${r.kind}-${r.name}`} className={[r.kind, r.name === bestName ? 'best' : ''].join(' ')}>
-                      <td>
+                      <td title={r.why}>
                         <div className="exp-title">
                           {r.title}
                           {r.name === bestName && <span className="badge covered">Best</span>}
@@ -458,7 +346,6 @@ export default function Experiments() {
                             <span className="badge ref">Experiment {r.round === 2 ? 2 : 1}</span>
                           )}
                         </div>
-                        <div className="muted small">{r.why}</div>
                       </td>
                       <td className="num">{num(r.macro_f1, 3)}</td>
                       <td className="num">{num(r.roc_auc, 3)}</td>
@@ -483,7 +370,7 @@ export default function Experiments() {
                   <CartesianGrid horizontal={false} strokeDasharray="3 3" strokeOpacity={0.3} />
                   <XAxis type="number" domain={[0, 'auto']} {...axis} />
                   <YAxis type="category" dataKey="short" width={160} interval={0} {...axis} />
-                  <Tooltip formatter={(v) => num(v, 3)} contentStyle={{ color: '#222' }} />
+                  <Tooltip formatter={(v) => num(v, 3)} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} />
                   <Legend />
                   <Bar dataKey="macro_f1" name="Overall (macro-F1)" fill={COLORS.model}>
                     {charted.map((r) => (
@@ -502,10 +389,8 @@ export default function Experiments() {
           {swapped.length > 0 && (
             <Section title="Wrong-job test">
               <p className="muted">
-                Almost every test resume also appears in the training data, so a model can score well just by remembering
-                resumes. To check, the same pairs are scored again, but we give each resume a different, random job
-                description from the test set and keep the original answer. A model that really judges fit should fall
-                toward random guessing (the dashed line). A model whose score barely moves is not using the job.
+                We give each resume a different, random job description and keep the original answer. A model that reads the
+                job should fall toward guessing (dashed line).
               </p>
               <div className="chart">
                 <ResponsiveContainer width="100%" height={56 * swapped.length + 60}>
@@ -513,7 +398,7 @@ export default function Experiments() {
                     <CartesianGrid horizontal={false} strokeDasharray="3 3" strokeOpacity={0.3} />
                     <XAxis type="number" domain={[0, 'auto']} {...axis} />
                     <YAxis type="category" dataKey="short" width={160} interval={0} {...axis} />
-                    <Tooltip formatter={(v) => num(v, 3)} contentStyle={{ color: '#222' }} />
+                    <Tooltip formatter={(v) => num(v, 3)} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} />
                     <Legend />
                     <Bar dataKey="macro_f1" name="Overall score, right job" fill={COLORS.model} />
                     <Bar dataKey="shuffled_macro_f1" name="Overall score, wrong job" fill={COLORS.baseline} />
@@ -525,10 +410,7 @@ export default function Experiments() {
           )}
           {curves.length > 0 && (
             <Section title="Training curves">
-              <p className="muted">
-                Practice-set scores after each pass through the training data (an epoch). The practice jobs never appear in
-                training, so a rising line means the model is learning something that carries over to new jobs.
-              </p>
+              <p className="muted">Practice-set score after each pass. Rising means it learns something that carries over to new jobs.</p>
               <div className="curves">
                 {curves.map((name) => (
                   <Curve key={name} title={titleOf(name)} history={data.histories.filter((h) => h.name === name)} />

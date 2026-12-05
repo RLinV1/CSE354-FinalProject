@@ -20,7 +20,7 @@ test('analyzes the sample resume and job', async ({ page, request }) => {
   await page.getByLabel('Job description text').fill(sample('job.txt'))
   await page.getByRole('button', { name: 'Analyze' }).click()
   await expect(page.getByText('out of 100')).toBeVisible({ timeout: 280_000 })
-  await expect(page.getByRole('table', { name: 'Requirements' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Requirements' })).toBeVisible()
   await expect(page.getByText('Trained DeBERTa classifier')).toHaveCount(classifier ? 1 : 0)
 })
 
