@@ -1,7 +1,7 @@
 {
   "name": "finetune_deberta_large_backwards",
   "title": "Large AI model trained on our data, first try (output layer started backwards)",
-  "why": "The same DeBERTa-v3-large LoRA recipe, before the fix that lines its NLI output layer up with our labels. No Fit started on the entailment row, so the model began training believing the opposite of what it knew.",
+  "why": "Our first try at the largest model. A setup mistake made its last layer start with the labels reversed (No Fit where Good Fit should be), so it began training believing the opposite of what it knew.",
   "date": "2026-12-04",
   "job_blind": false,
   "test": {

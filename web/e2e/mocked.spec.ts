@@ -124,16 +124,16 @@ test('shows every results section', async ({ page }) => {
   await page.goto('/results')
   for (const name of [
     'How good is the final model?',
-    'Which model adds the most?',
+    'Which step helps the most?',
     'Where does it go wrong?',
     'Hand-written resumes with known answers',
     'Other checks',
   ]) {
     await expect(page.getByRole('region', { name })).toBeVisible()
   }
-  const comparison = page.getByRole('region', { name: 'Which model adds the most?' })
+  const comparison = page.getByRole('region', { name: 'Which step helps the most?' })
   await expect(comparison.locator('.recharts-bar-rectangle')).toHaveCount(8)
-  await comparison.getByRole('radio', { name: 'Good above bad (ROC-AUC)' }).check()
+  await comparison.getByRole('radio', { name: 'Good beats bad' }).check()
   await expect(comparison).toContainText('how often the Good Fit gets the higher score')
   await expect(page.getByRole('table', { name: 'Confusion matrix' })).toContainText('462')
   await page.getByText('Run details').click()

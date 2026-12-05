@@ -97,12 +97,12 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const SCORER_NAMES: Record<string, string> = {
-  keyword_overlap: 'Keyword match (spaCy)',
-  sbert_document: 'Whole-text similarity (SBERT)',
-  sbert_requirements: 'Per-requirement similarity (SBERT)',
-  cross_requirements: 'Re-ranker (cross-encoder)',
-  nli_coverage: 'Evidence checker (NLI)',
-  combined: 'All combined (final pipeline)',
+  keyword_overlap: 'Matching skill words',
+  sbert_document: 'Whole resume vs whole job (meaning)',
+  sbert_requirements: 'Each requirement vs its closest line',
+  cross_requirements: 'Re-ranking the closest lines',
+  nli_coverage: 'Checking a line proves the requirement',
+  combined: 'All steps combined (our checker)',
   random_baseline: 'Baseline: random guessing',
   majority_class: 'Baseline: always guess the most common answer',
 }

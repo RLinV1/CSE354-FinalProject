@@ -23,12 +23,15 @@ EXPERIMENTS_DIR = Path("results") / "experiments"
 EXPERIMENTS = {
     "resume_lookup": (
         "Shortcut: guess from the resume alone",
-        "Never reads the job. Gives each resume the answer it usually got in training,"
-        " to see how much the answers depend on the resume.",
+        "Never reads the job. If a resume was mostly labeled Good Fit in training, it says"
+        " Good Fit again. Shows how much the labels depend on the resume alone.",
     ),
     "tfidf_resume": (
         "Word-count model, resume only",
-        "Learns which resume words go with each answer. Never sees the job.",
+        "Learns which resume words go with each answer. Never sees the job. It counts words"
+        " such as Python or nurse and learns from the training pairs which words come with"
+        " each label. It still scores well because the same resumes appear in training and"
+        " testing, so it partly memorises them.",
     ),
     "tfidf_both": (
         "Word-count model, resume and job",
@@ -36,42 +39,43 @@ EXPERIMENTS = {
     ),
     "stacked_scores": (
         "Our pipeline with learned weights",
-        "Keeps our pipeline's checks but learns how much each one should count,"
-        " instead of using fixed weights.",
+        "Uses our step-by-step checker's results, but learns from the training pairs how"
+        " much each check should count instead of using weights we picked.",
     ),
     "finetune_deberta": (
         "Earlier: AI model trained on our data (DeBERTa-v3-base, 184M parameters)",
-        "A larger language model, already good at telling whether one text backs up another,"
-        " taught to pick the answer. The app uses this one.",
+        "A language model that already reads English well, trained further on our 5,022"
+        " labeled pairs so it learns to pick the label itself.",
     ),
     "finetune_deberta_large": (
         "Largest AI model trained on our data (DeBERTa-v3-large, 435M parameters)",
-        "The strongest model that fits a 6 GB laptop GPU, trained with LoRA:"
-        " small add-on layers are trained while the original model stays frozen.",
+        "The biggest language model that fits our 6 GB laptop GPU, trained on our labeled"
+        " pairs. To fit, only small add-on layers are trained (LoRA) and the rest stays"
+        " fixed.",
     ),
     "pipeline_minilm": (
         "Earlier: our pipeline with small models (MiniLM)",
-        "The original pipeline: small, fast models for finding, ranking, and checking evidence.",
+        "Our step-by-step checker with small, fast models: split the job into requirements,"
+        " find the resume line for each one, and check whether it proves it.",
     ),
     "pipeline_large": (
         "Our pipeline with large models (BGE + DeBERTa-v3-large)",
-        "The same pipeline with the strongest finder, ranker, and evidence checker that fit"
-        " a 6 GB GPU.",
+        "The same step-by-step checker with the biggest models that fit a 6 GB GPU.",
     ),
     "finetune_minilm": (
         "Small AI model trained on our data (MiniLM re-ranker, 22M parameters)",
-        "The small search re-ranker fully fine-tuned on the fit labels,"
-        " to see how much model size matters.",
+        "A small language model trained on our labeled pairs, to see how much model size"
+        " matters.",
     ),
     "finetune_jobbert": (
         "Job-ad AI model trained on our data (JobBERT, 110M parameters)",
-        "A BERT model pretrained on job postings, fully fine-tuned on the fit labels,"
-        " to see whether knowing job-ad language helps.",
+        "A language model that first learned from job postings, trained on our labeled"
+        " pairs, to see whether knowing job-ad wording helps.",
     ),
     "finetune_bge_reranker": (
         "Large search re-ranker trained on our data (BGE-reranker-v2-m3, 568M parameters)",
-        "The pipeline's step-3 model fine-tuned on the fit labels with LoRA, to compare a search"
-        " model with an NLI model of similar size.",
+        "The checker's step-3 model (it ranks resume lines by relevance) trained on our"
+        " labeled pairs, to compare it with a similar-size model from step 4.",
     ),
     "screen_large": (
         "Pipeline sample: current models (BGE-large, BGE-reranker, DeBERTa-v3-large)",
@@ -111,8 +115,8 @@ EXPERIMENTS = {
     ),
     "nli_deberta": (
         "Earlier: our pipeline with a bigger evidence checker (DeBERTa-v3-base)",
-        "Swaps the small evidence-checking model for a bigger one,"
-        " to see if fewer proven skills get marked partial.",
+        "Our step-by-step checker with a bigger model for the last step, which decides"
+        " whether a resume line proves a requirement.",
     ),
 }
 JOB_BLIND = frozenset({"resume_lookup", "tfidf_resume"})

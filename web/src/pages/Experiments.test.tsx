@@ -20,7 +20,7 @@ describe('Experiments page', () => {
     }
     const nli = within(table).getByText('Our pipeline with a bigger evidence checker (DeBERTa-v3)').closest('tr')!
     expect(within(nli).getByText('80%')).toBeInTheDocument()
-    expect(within(nli).getAllByText('-').length).toBeGreaterThanOrEqual(5)
+    expect(within(nli).getAllByText('-')).toHaveLength(3)
     const best = within(table).getByText('Best').closest('tr')!
     expect(best).toHaveTextContent('Large AI model trained on our data')
     expect(best).toHaveTextContent('0.487')
@@ -48,7 +48,7 @@ describe('Experiments page', () => {
     mockFetch({ '/api/experiments': { body: data } })
     render(<Experiments />)
     const table = await screen.findByRole('table', { name: 'Experiments' })
-    expect(within(table).getByRole('columnheader', { name: 'Drop with wrong job' })).toHaveAttribute('title')
+    expect(within(table).getByRole('columnheader', { name: /Drop with wrong job/ })).toHaveAttribute('title')
     const row = (title: string) => within(table).getByText(title).closest('tr')!
     expect(row('Word-count model, resume only')).toHaveTextContent('+0.00')
     expect(row('Small AI model trained on our data (MiniLM, 22M parameters)')).toHaveTextContent('+0.05')
@@ -65,11 +65,19 @@ describe('Experiments page', () => {
     expect(within(curves).getByRole('heading', { name: /Large AI model/ })).toBeInTheDocument()
   })
 
-  it('names the ranking score in plain words', async () => {
+  it('explains how the numbers are made, each column, and each row in plain words', async () => {
     mockFetch({ '/api/experiments': { body: data } })
     render(<Experiments />)
     const table = await screen.findByRole('table', { name: 'Experiments' })
-    expect(within(table).getByRole('columnheader', { name: 'Good above bad (ROC-AUC)' })).toBeInTheDocument()
+    const all = screen.getByRole('region', { name: 'All experiments' })
+    expect(all).toHaveTextContent('never saw while learning')
+    expect(within(table).getByRole('columnheader', { name: /Score.*guessing/ })).toBeInTheDocument()
+    expect(within(table).getByRole('columnheader', { name: /Good beats bad.*coin flip/ })).toBeInTheDocument()
+    expect(within(table).getByRole('columnheader', { name: /Hand-written resumes right/ })).toBeInTheDocument()
+    expect(within(table).getByRole('columnheader', { name: /Drop with wrong job.*ignores the job/ })).toBeInTheDocument()
+    expect(within(table).queryByRole('columnheader', { name: /Spearman|Accuracy|macro-F1|ROC-AUC/ })).not.toBeInTheDocument()
+    const row = within(table).getByText('Word-count model, resume only').closest('tr')!
+    expect(row).toHaveTextContent('Learns which resume words go with each answer. Never sees the job.')
   })
 
   it('shows clearly what experiment 1 and experiment 2 were', async () => {

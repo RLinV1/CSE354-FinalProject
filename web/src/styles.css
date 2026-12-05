@@ -1411,3 +1411,26 @@ tbody tr:hover {
 .table-wrap td:first-child {
   min-width: 13rem;
 }
+
+.th-hint {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.35;
+  color: #6b727b;
+}
+
+.exp-why {
+  margin: 0.3rem 0 0;
+  max-width: 52ch;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.experiments th:not(:first-child) {
+  text-align: right;
+}

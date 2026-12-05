@@ -23,15 +23,26 @@ const REFERENCE: Record<string, [string, string, string]> = {
   combined: [
     'Our pipeline, untrained (zero-shot)',
     'Our pipeline, untrained',
-    'Checks each job requirement against the resume and adds the results with fixed weights. Never shown the right answers.',
+    'Our step-by-step checker as downloaded, never trained on our labels: it checks each job requirement against the resume and adds up the results.',
   ],
-  random_baseline: ['Baseline: random guessing', 'Random guessing', 'Picks at random. Anything close to this learned nothing.'],
+  random_baseline: ['Baseline: random guessing', 'Random guessing', 'Picks a label at random. A model near this learned nothing.'],
   majority_class: [
     'Baseline: always guess the most common answer',
     'Always most common',
     'Always answers No Fit, the most common answer.',
   ],
 }
+
+const COLUMNS: [string, string, string][] = [
+  ['Score', 'share of right labels, each label counted equally; guessing gets 0.33, perfect is 1', 'macro-F1'],
+  ['Good beats bad', 'how often a Good Fit pair gets a higher score than a No Fit pair; 0.5 is a coin flip', 'ROC-AUC'],
+  ['Hand-written resumes right', 'out of our 15 made-up resumes with known answers', 'Synthetic pair accuracy'],
+  [
+    'Drop with wrong job',
+    'score lost when each resume gets a random job; near 0 means it ignores the job',
+    'Score on the real pairs minus the score with each job swapped for a random other test job',
+  ],
+]
 
 const isScreen = (e: Experiment) => e.name.startsWith('screen_')
 
@@ -311,32 +322,28 @@ export default function Experiments() {
       {data && data.experiments.length > 0 && (
         <>
           <Section title="All experiments">
-            <p className="muted">Test-set scores, best first. A dash means only the hand-written pairs were checked.</p>
+            <p className="muted">
+              Each model was given 1,759 test pairs (one resume plus one job) that it never saw while learning, and
+              picked a label for each: No Fit, Potential Fit or Good Fit. We compare its labels with the real ones.
+              Best first; a dash means that number was not measured.
+            </p>
             <div className="table-wrap">
               <table aria-label="Experiments" className="experiments">
                 <thead>
                   <tr>
-                    {[
-                      'Experiment',
-                      'Overall (macro-F1)',
-                      'Good above bad (ROC-AUC)',
-                      'Accuracy',
-                      'Order (Spearman)',
-                      'Hand-written pairs right',
-                    ].map((h) => (
-                      <th key={h} scope="col">
-                        {h}
+                    <th scope="col">Model</th>
+                    {COLUMNS.map(([label, hint, detail]) => (
+                      <th key={label} scope="col" title={detail}>
+                        {label}
+                        <span className="th-hint">{hint}</span>
                       </th>
                     ))}
-                    <th scope="col" title="Overall score on the real pairs minus the overall score with each job swapped for a random other test job">
-                      Drop with wrong job
-                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((r) => (
                     <tr key={`${r.kind}-${r.name}`} className={[r.kind, r.name === bestName ? 'best' : ''].join(' ')}>
-                      <td title={r.why}>
+                      <td>
                         <div className="exp-title">
                           {r.title}
                           {r.name === bestName && <span className="badge covered">Best</span>}
@@ -346,11 +353,10 @@ export default function Experiments() {
                             <span className="badge ref">Experiment {r.round === 2 ? 2 : 1}</span>
                           )}
                         </div>
+                        {r.why && <p className="exp-why">{r.why}</p>}
                       </td>
                       <td className="num">{num(r.macro_f1, 3)}</td>
                       <td className="num">{num(r.roc_auc, 3)}</td>
-                      <td className="num">{num(r.accuracy, 3)}</td>
-                      <td className="num">{num(r.spearman, 3)}</td>
                       <td className="num">{pct(r.synthetic_pair_accuracy)}</td>
                       <td className="num">{isNum(drop(r)) ? signed(drop(r)!) : '-'}</td>
                     </tr>

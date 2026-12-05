@@ -4,36 +4,29 @@ import { BASELINES, SCORER_NAMES, isNum, num, pct, request, signed, type Experim
 import { axis, COLORS } from '../chart'
 import { DataTable, Loading, Metric, Section } from '../components'
 
-type MetricKey = 'accuracy' | 'macro_f1' | 'roc_auc' | 'spearman'
+type MetricKey = 'accuracy' | 'macro_f1' | 'roc_auc'
 
 const METRICS: Record<MetricKey, [string, string]> = {
-  accuracy: ['Accuracy', 'Share of test pairs given the right answer.'],
+  accuracy: ['Right answers', 'Share of test pairs given the right label.'],
   macro_f1: [
-    'Overall (macro-F1)',
-    'How often each answer is right, with No, Potential, and Good Fit counted equally, so guessing the common answer scores low.',
+    'Score',
+    'Right labels, with No, Potential and Good Fit counted equally, so always guessing the most common label scores low. Guessing gets 0.33.',
   ],
-  roc_auc: ['Good above bad (ROC-AUC)', 'Given one Good Fit and one No Fit pair, how often the Good Fit gets the higher score.'],
-  spearman: ['Order (Spearman)', 'Whether scores rise from No Fit to Potential to Good Fit.'],
+  roc_auc: ['Good beats bad', 'Given one Good Fit and one No Fit pair, how often the Good Fit gets the higher score. 0.5 is a coin flip.'],
 }
 
 const GUIDE: Row[] = [
-  {
-    Metric: 'Accuracy',
-    Measures: 'Right answer out of three',
-    'Chance level': 'about 33% random; the share of the most common label if it always guesses that',
-    Perfect: '100%',
-  },
-  { Metric: 'Overall (macro-F1)', Measures: 'Right answers, each answer counted equally', 'Chance level': 'about 0.33', Perfect: '1.0' },
-  { Metric: 'Good above bad (ROC-AUC)', Measures: 'Ranks a Good Fit above a No Fit', 'Chance level': '0.5 (coin flip)', Perfect: '1.0' },
-  { Metric: 'Order (Spearman)', Measures: 'Scores rise from No Fit to Good Fit', 'Chance level': '0', Perfect: '1.0' },
+  { Number: 'Right answers', 'What it measures': 'Right label out of three', 'Guessing gets': 'about 33%', Perfect: '100%' },
+  { Number: 'Score', 'What it measures': 'Right labels, each label counted equally', 'Guessing gets': 'about 0.33', Perfect: '1.0' },
+  { Number: 'Good beats bad', 'What it measures': 'Puts a Good Fit above a No Fit', 'Guessing gets': '0.5 (coin flip)', Perfect: '1.0' },
 ]
 
-const CHANCE: Record<MetricKey, number | null> = { accuracy: null, macro_f1: 1 / 3, roc_auc: 0.5, spearman: 0 }
+const CHANCE: Record<MetricKey, number | null> = { accuracy: null, macro_f1: 1 / 3, roc_auc: 0.5 }
 
 const OTHER: [keyof ResultsData, string, string | null][] = [
-  ['hypothesis_forms', 'Evidence checker: how the requirement is worded', 'The requirement as written vs. turned into a sentence.'],
-  ['secondary', 'Ranking candidates per job (NDCG@10)', "Partly circular: this dataset's scores were built from embeddings and skill overlap."],
-  ['extraction', 'Skill extraction vs. job.csv skills', 'Silver labels: the reference skills were machine-extracted.'],
+  ['hypothesis_forms', 'How the requirement is worded for the checker', 'The requirement as written vs. turned into a full sentence.'],
+  ['secondary', 'Ranking resumes for each job', "Take with a grain of salt: the dataset's own ranking was made with similar tools."],
+  ['extraction', "Finding skills vs the dataset's skill list", 'The reference skills were found by a program, not by people.'],
   ['gold', 'Hand-labeled requirement pairs', null],
 ]
 
@@ -51,19 +44,19 @@ function Headline({ primary, meta }: { primary: PrimaryRow[]; meta: Record<strin
   const below = isNum(final.accuracy) && isNum(majority?.accuracy) && final.accuracy < majority.accuracy
   return (
     <Section title="How good is the final model?">
-      <div className="metrics four">
+      <div className="metrics">
         <Metric
-          label="Accuracy"
+          label="Right answers"
           value={pct(final.accuracy)}
-          delta={delta(final.accuracy, majority?.accuracy, (d) => `${signed(d * 100, 0)} pts vs always guessing`)}
+          delta={delta(final.accuracy, majority?.accuracy, (d) => `${signed(d * 100, 0)} pts vs always saying No Fit`)}
         />
-        <Metric label="Overall (macro-F1)" value={num(final.macro_f1)} delta={delta(final.macro_f1, random?.macro_f1, (d) => `${signed(d)} vs random`)} />
-        <Metric label="Good above bad (ROC-AUC)" value={num(final.roc_auc)} delta={delta(final.roc_auc, 0.5, (d) => `${signed(d)} vs coin flip`)} />
-        <Metric label="Order (Spearman)" value={num(final.spearman)} delta={delta(final.spearman, 0, (d) => `${signed(d)} vs no relation`)} />
+        <Metric label="Score" value={num(final.macro_f1)} delta={delta(final.macro_f1, random?.macro_f1, (d) => `${signed(d)} vs random`)} />
+        <Metric label="Good beats bad" value={num(final.roc_auc)} delta={delta(final.roc_auc, 0.5, (d) => `${signed(d)} vs coin flip`)} />
       </div>
       <p className="muted">
-        Untrained pipeline on {String(n)} held-out test pairs. The trained AI model is scored on the Experiments page.
-        {below && ' That baseline never predicts Potential or Good Fit, so macro-F1 is the fairer number.'}
+        Our step-by-step checker as downloaded (never trained on our labels), tested on {String(n)} pairs it never saw.
+        The trained models are on the Experiments page.
+        {below && ' Always saying No Fit gets more right answers because No Fit is the most common label, so Score is the fairer number.'}
       </p>
       <details>
         <summary>What do these numbers mean?</summary>
@@ -78,10 +71,10 @@ function Comparison({ primary }: { primary: PrimaryRow[] }) {
   const rows = primary.map((r) => ({ ...r, model: SCORER_NAMES[r.scorer] ?? r.scorer }))
   const chance = CHANCE[metric]
   return (
-    <Section title="Which model adds the most?">
-      <p className="muted">Each tool in our pipeline scored on its own, on the same test pairs. Grey bars are the guessing baselines.</p>
+    <Section title="Which step helps the most?">
+      <p className="muted">Each step of our checker scored on its own, on the same test pairs. Grey bars are guessing; the dashed line is what guessing gets.</p>
       <fieldset className="segmented">
-        <legend>Metric</legend>
+        <legend>Number</legend>
         {(Object.keys(METRICS) as MetricKey[]).map((m) => (
           <label key={m}>
             <input type="radio" name="metric" checked={metric === m} onChange={() => setMetric(m)} />
@@ -94,7 +87,7 @@ function Comparison({ primary }: { primary: PrimaryRow[] }) {
         <ResponsiveContainer width="100%" height={36 * rows.length + 40}>
           <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 4 }}>
             <CartesianGrid horizontal={false} strokeDasharray="3 3" strokeOpacity={0.3} />
-            <XAxis type="number" domain={metric === 'spearman' ? ['auto', 'auto'] : [0, 'auto']} {...axis} />
+            <XAxis type="number" domain={[0, 'auto']} {...axis} />
             <YAxis type="category" dataKey="model" width={150} interval={0} {...axis} />
             <Tooltip formatter={(v) => num(v, 3)} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} />
             <Bar dataKey={metric} name={METRICS[metric][0]}>
@@ -129,12 +122,12 @@ function Confusion({ confusion }: { confusion: Row[] }) {
     .filter(Boolean)
   return (
     <Section title="Where does it go wrong?">
-      <p className="muted">Rows are the right answers, columns are what the pipeline said. The diagonal is where it was right.</p>
+      <p className="muted">Rows are the real labels, columns are what our checker said. The diagonal is where it was right.</p>
       <div className="table-wrap">
         <table className="heatmap" aria-label="Confusion matrix">
           <thead>
             <tr>
-              <th scope="col">Actual \ Predicted</th>
+              <th scope="col">Real label \ Checker said</th>
               {labels.map((l) => (
                 <th key={l} scope="col">
                   {l}
@@ -179,16 +172,21 @@ function Synthetic({ pairs, reqs, summary }: { pairs: Row[]; reqs?: Row[] | null
       </div>
       <DataTable
         label="Synthetic pairs"
-        columns={['resume', 'expected_label', 'predicted_label', 'score', 'result']}
-        rows={pairs.map((p) => ({ ...p, result: p.correct ? 'right' : 'wrong' }))}
+        rows={pairs.map((p) => ({
+          Resume: p.resume,
+          'Real label': p.expected_label,
+          'Checker said': p.predicted_label,
+          Score: p.score,
+          Result: p.correct ? 'right' : 'wrong',
+        }))}
       />
       {reqs && (
         <>
-          <h3>Requirement status: expected (rows) vs predicted (columns)</h3>
+          <h3>Requirement status: real (rows) vs what the checker said (columns)</h3>
           <DataTable
             label="Requirement status: expected vs predicted"
             rows={expected.map((e) => ({
-              expected: e,
+              real: e,
               ...Object.fromEntries(
                 predicted.map((p) => [p, reqs.filter((r) => r.expected_status === e && r.predicted_status === p).length]),
               ),
@@ -218,7 +216,7 @@ function AllModels({ experiments }: { experiments: Experiment[] }) {
         <table aria-label="All models we tried">
           <thead>
             <tr>
-              {['Model', 'Round', 'Overall (macro-F1)', 'Good above bad (ROC-AUC)', 'Hand-written pairs', 'Hand-written requirements'].map(
+              {['Model', 'Round', 'Score', 'Good beats bad', 'Hand-written resumes right', 'Hand-written requirements right'].map(
                 (h) => (
                   <th key={h} scope="col">
                     {h}
