@@ -1,30 +1,106 @@
 {
-  "date": "2026-12-01",
+  "date": "2026-12-06",
   "seed": 0,
-  "sample_size": 1759,
-  "train_sample_size": 1000,
-  "secondary_jobs": 50,
-  "secondary_candidates_per_job": 40,
+  "sample_size": 426,
+  "train_sample_size": 755,
   "datasets": {
     "cnamuangtoun/resume-job-description-fit": "08978e21714984bb417547d2c0f9b477f5298163",
     "nonameee12233/job-resume-matching": "6186dded39f983b96a1a2eb4d1ecf365a90a46f9"
   },
   "models": {
     "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
-    "cross_encoder": "cross-encoder/ms-marco-MiniLM-L6-v2",
-    "nli": "cross-encoder/nli-MiniLM2-L6-H768"
+    "cross_encoder": "cross-encoder/ms-marco-MiniLM-L6-v2"
   },
   "config": {
     "k": 5,
-    "hypothesis_form": "raw",
-    "support_threshold": 0.5,
-    "contradiction_threshold": 0.5,
+    "cover_threshold": 0.5,
     "partial_threshold": 0.3,
     "coverage_weight": 0.7,
     "label_thresholds": [
       21.26,
       28.83
-    ]
+    ],
+    "final_weights": {
+      "features": [
+        "keyword_overlap",
+        "sbert_document",
+        "sbert_requirements",
+        "cross_requirements",
+        "strong_matches",
+        "share_partial",
+        "share_missing",
+        "requirements",
+        "resume_words",
+        "job_words"
+      ],
+      "mean": [
+        0.170832,
+        0.420435,
+        0.398256,
+        0.034873,
+        0.027064,
+        0.271279,
+        0.699008,
+        11.675497,
+        6.468839,
+        5.65337
+      ],
+      "scale": [
+        0.138511,
+        0.121325,
+        0.064602,
+        0.057201,
+        0.062042,
+        0.246325,
+        0.257742,
+        8.152316,
+        0.472365,
+        0.809227
+      ],
+      "coef": [
+        [
+          -0.229584,
+          -0.276953,
+          -0.056652,
+          -0.112202,
+          0.1927,
+          0.379321,
+          0.32922,
+          0.12223,
+          0.043408,
+          -0.07743
+        ],
+        [
+          0.1061,
+          0.174361,
+          0.094749,
+          0.133589,
+          -0.372187,
+          -0.650826,
+          -0.555267,
+          -0.36315,
+          0.037214,
+          0.078983
+        ],
+        [
+          0.123484,
+          0.102593,
+          -0.038097,
+          -0.021387,
+          0.179487,
+          0.271505,
+          0.226046,
+          0.24092,
+          -0.080622,
+          -0.001553
+        ]
+      ],
+      "intercept": [
+        0.022328,
+        -0.021877,
+        -0.00045
+      ]
+    }
   },
   "label_order": [
     "No Fit",
@@ -34,31 +110,31 @@
   "train_cuts": {
     "keyword_overlap": [
       0.1538,
-      0.2222
+      0.2083
     ],
     "sbert_document": [
-      0.4218,
-      0.5174
+      0.4697,
+      0.5733
     ],
     "sbert_requirements": [
-      0.3966,
-      0.4218
+      0.3907,
+      0.409
     ],
     "cross_requirements": [
-      0.0033,
-      0.0167
+      0.0039,
+      0.0263
     ],
-    "nli_coverage": [
-      0.0883,
-      0.169
+    "strong_matches": [
+      0.0354,
+      0.0742
     ],
     "combined": [
-      0.2126,
-      0.2883
+      0.4814,
+      0.5875
     ],
     "random_baseline": [
-      0.6794,
-      0.8259
+      0.3653,
+      0.6468
     ],
     "majority_class": [
       null,
@@ -67,8 +143,8 @@
   },
   "gold_labeled": false,
   "test_label_counts": {
-    "No Fit": 857,
-    "Potential Fit": 444,
-    "Good Fit": 458
+    "No Fit": 198,
+    "Potential Fit": 109,
+    "Good Fit": 119
   }
 }

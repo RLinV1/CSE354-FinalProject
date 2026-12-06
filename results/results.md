@@ -1,48 +1,27 @@
 # Evaluation results
 
-Run 2026-12-01, seed 0, 1759 test pairs, 1000 train pairs.
+Run 2026-12-06, seed 0, 426 test pairs, 755 train pairs.
 
 ## Primary benchmark (resume-job fit)
 
 | scorer | accuracy | spearman | roc_auc | macro_f1 |
 |---|---|---|---|---|
-| keyword_overlap | 0.4088 | 0.1312 | 0.5789 | 0.3613 |
-| sbert_document | 0.4019 | 0.1078 | 0.5549 | 0.3413 |
-| sbert_requirements | 0.3974 | 0.072 | 0.5354 | 0.344 |
-| cross_requirements | 0.3798 | 0.0725 | 0.5412 | 0.3551 |
-| nli_coverage | 0.4053 | 0.04 | 0.5308 | 0.3326 |
-| combined | 0.4269 | 0.1415 | 0.5919 | 0.3869 |
-| random_baseline | 0.3968 | -0.0132 | 0.4846 | 0.3008 |
-| majority_class | 0.4872 | nan | 0.5 | 0.2184 |
+| keyword_overlap | 0.4343 | 0.1629 | 0.6049 | 0.3859 |
+| sbert_document | 0.4507 | 0.1655 | 0.6079 | 0.3572 |
+| sbert_requirements | 0.3944 | 0.047 | 0.5302 | 0.333 |
+| cross_requirements | 0.4014 | 0.1764 | 0.6177 | 0.3813 |
+| strong_matches | 0.4437 | 0.0517 | 0.5262 | 0.3173 |
+| combined | 0.4272 | 0.2338 | 0.6601 | 0.4043 |
+| random_baseline | 0.3052 | -0.0628 | 0.4646 | 0.2946 |
+| majority_class | 0.4648 | nan | 0.5 | 0.2115 |
 
 ## Confusion matrix (combined scorer, test split)
 
 | actual | No Fit | Potential Fit | Good Fit |
 |---|---|---|---|
-| No Fit | 462 | 163 | 232 |
-| Potential Fit | 190 | 95 | 159 |
-| Good Fit | 190 | 74 | 194 |
-
-
-## NLI hypothesis forms
-
-| scorer | accuracy | spearman | roc_auc | macro_f1 | hypothesis_form |
-|---|---|---|---|---|---|
-| nli_coverage | 0.4053 | 0.04 | 0.5308 | 0.3326 | raw |
-| combined | 0.4269 | 0.1415 | 0.5919 | 0.3869 | raw |
-| nli_coverage | 0.3667 | 0.0705 | 0.5531 | 0.3101 | template |
-| combined | 0.3991 | 0.1235 | 0.5817 | 0.3722 | template |
-
-## Secondary benchmark (NDCG@10, partly circular)
-
-| scorer | ndcg@10 | jobs |
-|---|---|---|
-| keyword_overlap | 0.9636 | 50 |
-| sbert_document | 0.9639 | 50 |
-| sbert_requirements | 0.9659 | 50 |
-| cross_requirements | 0.9666 | 50 |
-| nli_coverage | 0.9621 | 50 |
-| combined | 0.964 | 50 |
+| No Fit | 102 | 57 | 39 |
+| Potential Fit | 44 | 33 | 32 |
+| Good Fit | 48 | 24 | 47 |
 
 ## Skill extraction vs job.csv clean_skills (silver)
 

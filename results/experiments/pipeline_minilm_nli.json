@@ -1,7 +1,5 @@
 {
-  "name": "pipeline_minilm",
-  "title": "Our pipeline with small models (MiniLM)",
-  "why": "The original pipeline: small, fast models for finding, ranking, and checking evidence.",
+  "name": "pipeline_minilm_nli",
   "date": "2026-12-04",
   "job_blind": false,
   "test": {

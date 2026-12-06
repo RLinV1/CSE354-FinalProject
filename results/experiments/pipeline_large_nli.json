@@ -1,7 +1,5 @@
 {
-  "name": "pipeline_large",
-  "title": "Our pipeline with large models (BGE + DeBERTa-v3-large)",
-  "why": "The same step-by-step checker with the biggest models that fit a 6 GB GPU.",
+  "name": "pipeline_large_nli",
   "date": "2026-12-05",
   "job_blind": false,
   "test": {

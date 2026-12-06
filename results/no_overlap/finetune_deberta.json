@@ -1,0 +1,72 @@
+{
+  "name": "finetune_deberta",
+  "title": "Earlier: AI model trained on our data (DeBERTa-v3-base, 184M parameters)",
+  "why": "A language model that already reads English well, trained further on our 5,022 labeled pairs so it learns to pick the label itself.",
+  "date": "2026-12-06",
+  "job_blind": false,
+  "test": {
+    "accuracy": 0.4038,
+    "macro_f1": 0.3509,
+    "roc_auc": 0.4974,
+    "spearman": 0.1423
+  },
+  "shuffled_jobs": {
+    "accuracy": 0.3709,
+    "macro_f1": 0.3128,
+    "roc_auc": 0.4895,
+    "spearman": 0.0101
+  },
+  "shuffled_resumes": {
+    "accuracy": 0.3991,
+    "macro_f1": 0.3409,
+    "roc_auc": 0.5013,
+    "spearman": 0.1015
+  },
+  "training": {
+    "settings": {
+      "base": "cross-encoder/nli-deberta-v3-base",
+      "epochs": 3,
+      "lr": 2e-05,
+      "batch": 4,
+      "accum": 4,
+      "max_length": 512,
+      "seed": 0,
+      "val_frac": 0.15,
+      "save_every": 40,
+      "lora_rank": 0
+    },
+    "train_pairs": 2574,
+    "val_pairs": 319,
+    "trainable_parameters": 184424451,
+    "total_parameters": 184424451,
+    "history": [
+      {
+        "epoch": 1,
+        "seconds": 298,
+        "accuracy": 0.3918,
+        "macro_f1": 0.2984,
+        "roc_auc": 0.4838,
+        "spearman": 0.0216
+      },
+      {
+        "epoch": 2,
+        "seconds": 617,
+        "accuracy": 0.3103,
+        "macro_f1": 0.2908,
+        "roc_auc": 0.4107,
+        "spearman": -0.0416
+      },
+      {
+        "epoch": 3,
+        "seconds": 940,
+        "accuracy": 0.3605,
+        "macro_f1": 0.3052,
+        "roc_auc": 0.3825,
+        "spearman": -0.0328
+      }
+    ],
+    "best_epoch": 3,
+    "skipped_steps": 0
+  },
+  "model_dir": "C:\\Users\\rlin7\\AppData\\Local\\cse354\\fit-classifier-no-overlap"
+}

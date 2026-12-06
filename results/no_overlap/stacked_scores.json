@@ -2,20 +2,20 @@
   "name": "stacked_scores",
   "title": "Our pipeline with learned weights",
   "why": "Uses our step-by-step checker's results, but learns from the training pairs how much each check should count instead of using weights we picked.",
-  "date": "2026-12-05",
+  "date": "2026-12-06",
   "job_blind": false,
   "test": {
-    "accuracy": 0.4038,
-    "macro_f1": 0.372,
-    "roc_auc": 0.6626,
-    "spearman": 0.2292
+    "accuracy": 0.4296,
+    "macro_f1": 0.4064,
+    "roc_auc": 0.6857,
+    "spearman": 0.2312
   },
   "features": [
     "keyword_overlap",
     "sbert_document",
     "sbert_requirements",
     "cross_requirements",
-    "nli_coverage",
+    "strong_matches",
     "combined",
     "share_covered",
     "share_partial",

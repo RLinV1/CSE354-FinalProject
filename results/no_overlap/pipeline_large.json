@@ -1,22 +1,22 @@
 {
   "name": "pipeline_large",
-  "title": "Our pipeline with large models (BGE + DeBERTa-v3-large)",
-  "why": "The same step-by-step checker with the biggest models that fit a 6 GB GPU.",
-  "date": "2026-12-05",
+  "title": "Pipeline, BGE-large, re-ranker decides",
+  "why": "The same checker with BGE-large and BGE-reranker-v2-m3.",
+  "date": "2026-12-06",
   "job_blind": false,
   "test": {
-    "accuracy": 0.4155,
-    "spearman": 0.1593,
-    "roc_auc": 0.5997,
-    "macro_f1": 0.3645
+    "accuracy": 0.3803,
+    "spearman": 0.2308,
+    "roc_auc": 0.642,
+    "macro_f1": 0.3448
   },
   "stages": [
     {
       "scorer": "keyword_overlap",
       "accuracy": 0.4343,
-      "spearman": 0.1628,
-      "roc_auc": 0.6036,
-      "macro_f1": 0.3944
+      "spearman": 0.1629,
+      "roc_auc": 0.6049,
+      "macro_f1": 0.3859
     },
     {
       "scorer": "sbert_document",
@@ -27,49 +27,109 @@
     },
     {
       "scorer": "sbert_requirements",
-      "accuracy": 0.3732,
-      "spearman": 0.0575,
-      "roc_auc": 0.5348,
-      "macro_f1": 0.3402
+      "accuracy": 0.3967,
+      "spearman": 0.099,
+      "roc_auc": 0.5653,
+      "macro_f1": 0.35
     },
     {
       "scorer": "cross_requirements",
-      "accuracy": 0.4507,
-      "spearman": 0.1764,
-      "roc_auc": 0.6176,
-      "macro_f1": 0.3939
+      "accuracy": 0.4178,
+      "spearman": 0.1282,
+      "roc_auc": 0.5855,
+      "macro_f1": 0.3555
     },
     {
-      "scorer": "nli_coverage",
-      "accuracy": 0.3897,
-      "spearman": 0.0044,
-      "roc_auc": 0.4998,
-      "macro_f1": 0.3004
+      "scorer": "strong_matches",
+      "accuracy": 0.4789,
+      "spearman": 0.1253,
+      "roc_auc": 0.5656,
+      "macro_f1": 0.3682
     },
     {
       "scorer": "combined",
-      "accuracy": 0.4155,
-      "spearman": 0.1593,
-      "roc_auc": 0.5997,
-      "macro_f1": 0.3645
+      "accuracy": 0.3803,
+      "spearman": 0.2308,
+      "roc_auc": 0.642,
+      "macro_f1": 0.3448
     }
   ],
   "models": {
     "bi_encoder": "BAAI/bge-large-en-v1.5",
-    "cross_encoder": "BAAI/bge-reranker-v2-m3",
-    "nli": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli"
+    "cross_encoder": "BAAI/bge-reranker-v2-m3"
   },
   "config": {
     "k": 5,
-    "hypothesis_form": "raw",
-    "support_threshold": 0.5,
-    "contradiction_threshold": 0.5,
-    "partial_threshold": 0.2,
+    "cover_threshold": 0.7,
+    "partial_threshold": 0.1,
     "coverage_weight": 0.7,
     "label_thresholds": [
-      25.0,
-      34.25
-    ]
+      21.26,
+      28.83
+    ],
+    "final_weights": {
+      "features": [
+        "keyword_overlap",
+        "sbert_document",
+        "sbert_requirements",
+        "cross_requirements",
+        "strong_matches",
+        "share_partial",
+        "share_missing"
+      ],
+      "mean": [
+        0.170832,
+        0.651672,
+        0.616591,
+        0.117388,
+        0.045031,
+        0.373487,
+        0.578833
+      ],
+      "scale": [
+        0.138511,
+        0.056106,
+        0.049037,
+        0.140469,
+        0.122989,
+        0.247476,
+        0.265742
+      ],
+      "coef": [
+        [
+          -0.175749,
+          -0.338968,
+          -0.067205,
+          -0.018873,
+          0.234264,
+          0.411694,
+          0.398606
+        ],
+        [
+          0.079704,
+          0.082831,
+          -0.00203,
+          -0.186296,
+          -0.017352,
+          -0.496608,
+          -0.569091
+        ],
+        [
+          0.096045,
+          0.256138,
+          0.069235,
+          0.205169,
+          -0.216912,
+          0.084914,
+          0.170485
+        ]
+      ],
+      "intercept": [
+        0.008042,
+        0.025452,
+        -0.033494
+      ]
+    }
   },
   "test_pairs": 426,
   "train_pairs": 755
