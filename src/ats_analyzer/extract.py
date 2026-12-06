@@ -72,7 +72,8 @@ GLUED_HEADING = re.compile(
 SKILL_ONLY_MAX_WORDS = 12
 TITLE_MAX_WORDS = 6
 COMPANY_VOICE = re.compile(r"^(we|our|join|at|about)\b", re.IGNORECASE)
-RUN_TOGETHER = re.compile(r"([a-z0-9)])\.([A-Z])")
+RUN_TOGETHER = re.compile(r"((?<![A-Z])[a-z]|[0-9)])\.([A-Z])")
+GLUED_WORD = re.compile(r"(\b[a-z]{3,}(?=[A-Z][a-z])|:(?=[A-Z]))")
 BULLET_START = re.compile(r"^\s*[-*•●▪◦·‣–]\s*")
 INLINE_BULLET = re.compile(r"\s+[•●▪◦‣]\s+")
 REQUIREMENT_CUE = re.compile(
@@ -84,7 +85,16 @@ REQUIREMENT_CUE = re.compile(
 BOILERPLATE = re.compile(
     r"equal opportunity|regardless of|qualified applicants|national origin|"
     r"sexual orientation|disability status|e-?verify|401\(?k\)?|apply (now|here|online)|"
-    r"https?://|www\.|salary|compensation|benefits package",
+    r"https?://|www\.|salary|compensation|benefits package|"
+    r"equal employment|\beeo\b|reasonable accommodation|without regard to|affirmative action|"
+    r"\$\s?\d|pay (range|rate)|base pay|per hour|hourly rate|"
+    r"(year-end|discretionary|signing|sign-on) bonus|bonus (opportunit|potential|eligib)|"
+    r"(medical|dental|vision|disability|life|pet) insurance|(dental|vision) plans|vacation|"
+    r"health (coverage|benefits)|\bpto\b|"
+    r"paid (time off|vacation|holidays?|leave|sick)|sick (leave|days)|"
+    r"tuition (reimbursement|assistance)|retirement (plan|savings)|benefits (and|&) perks|"
+    r"^we are (a|an)\b|leading provider|industry[- ]leading|join (our|us)\b|"
+    r"interested candidates|how to apply|(send|submit) (your|a) (resume|cv)",
     re.IGNORECASE,
 )
 DEGREE_ABBR = re.compile(
@@ -189,9 +199,10 @@ def segment_resume(text: str) -> list[Unit]:
 def segment_job(text: str, skills: dict[str, str]) -> list[Unit]:
     segments = [
         (line_no, sent)
-        for line_no, line in enumerate(_lines(_clean(text)))
-        if not _heading(line) and not line.rstrip().endswith(":")
+        for line_no, line in enumerate(_lines(GLUED_WORD.sub(r"\1\n", _clean(text))))
+        if not _heading(line)
         for sent in _sentences(line)
+        if not sent.endswith(":") or len(sent.split()) > SKILL_ONLY_MAX_WORDS
     ]
     nlp = _sentencizer()
     matcher = _skill_matchers(nlp, skills)

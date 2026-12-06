@@ -83,6 +83,95 @@ def test_glued_job_heading_is_split():
     assert reqs == ["Bachelor's degree in Finance"]
 
 
+def test_pay_benefits_eeo_and_company_lines_are_dropped():
+    job = """Requirements:
+- 3+ years of Python experience
+- Knowledge of insurance accounting a plus
+Pay Range: $81k - $102k, depending on experience.
+Hourly rate of $60-95 per hour, varying based on skills and experience.
+Medical, dental and vision insurance
+Generous PTO and paid holidays
+Flexible vacation policy and Python training
+Extensive Medical, Dental, and Vision plans
+Pet insurance and AWS credits
+Tuition reimbursement and professional development budget
+We are an Equal Employment Opportunity employer and value diverse skills.
+If you are a qualified individual with a disability, you may request a reasonable accommodation.
+We are a leading provider of cloud software with 20 years of experience.
+When you join our team, you will grow your skills every day.
+Interested candidates should send your resume with relevant experience.
+"""
+    assert texts(segment_job(job, SKILLS)) == [
+        "3+ years of Python experience",
+        "Knowledge of insurance accounting a plus",
+    ]
+
+
+def test_bonus_as_a_plus_is_kept():
+    reqs = texts(segment_job("Knowledge of Docker is a bonus.", SKILLS))
+    assert reqs == ["Knowledge of Docker is a bonus."]
+
+
+@pytest.mark.parametrize(
+    "glued, expected",
+    [
+        (
+            "RequirementsBachelor's degree in Computer Science",
+            ["Bachelor's degree in Computer Science"],
+        ),
+        ("QualificationsExperience with Python", ["Experience with Python"]),
+        (
+            "Strong communication skillsExperience with Python",
+            ["Strong communication skills", "Experience with Python"],
+        ),
+        (
+            "Responsibilities:Build data pipelines in Python",
+            ["Build data pipelines in Python"],
+        ),
+        (
+            "What you bring:Strong SQL skillsKnowledge of AWS",
+            ["Strong SQL skills", "Knowledge of AWS"],
+        ),
+    ],
+)
+def test_glued_job_text_is_split(glued, expected):
+    assert texts(segment_job(glued, SKILLS)) == expected
+
+
+def test_line_ending_in_colon_keeps_earlier_sentences():
+    reqs = texts(segment_job("Strong SQL skills. This role has the following demands:", SKILLS))
+    assert reqs == ["Strong SQL skills."]
+
+
+def test_long_sentence_ending_in_glued_heading_is_kept():
+    line = "Strong understanding of SQL and process improvement methods in an Agile team Plusses:"
+    assert texts(segment_job(line + "Docker", SKILLS))[0] == line
+
+
+def test_run_together_after_acronym_is_split():
+    reqs = texts(segment_job("Knowledge of balance of systems (BOS).Experience with SQL.", SKILLS))
+    assert reqs == ["Knowledge of balance of systems (BOS).", "Experience with SQL."]
+
+
+def test_camel_case_names_are_not_split():
+    line = "Experience with JavaScript, GitHub, PowerPoint and macOS"
+    assert texts(segment_job(line, SKILLS)) == [line]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Ph.D. in Physics required.",
+        "M.S. or Ph.D. in Computer Science preferred.",
+        "B.S. in Accounting required.",
+        "Experience with cloud tools, e.g. AWS or GCP.",
+        "Knowledge of scripting, i.e. Python and Bash.",
+    ],
+)
+def test_abbreviations_are_not_split(line):
+    assert texts(segment_job(line, SKILLS)) == [line]
+
+
 def test_requirement_units_keep_position():
     units = segment_job(JOB, SKILLS)
     assert [u.index for u in units] == sorted(u.index for u in units)
