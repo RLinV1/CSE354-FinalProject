@@ -22,9 +22,9 @@ class Models:
     nli: object
 
 
-def model_tag() -> str:
-    names = "|".join((BI_MODEL, CROSS_MODEL, NLI_MODEL))
-    return hashlib.sha1(names.encode()).hexdigest()[:8]
+def model_tag(names: tuple[str, str, str] | None = None) -> str:
+    joined = "|".join(names or (BI_MODEL, CROSS_MODEL, NLI_MODEL))
+    return hashlib.sha1(joined.encode()).hexdigest()[:8]
 
 
 @lru_cache(maxsize=1)

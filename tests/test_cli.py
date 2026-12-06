@@ -52,13 +52,17 @@ def test_experiment_command_runs_named_experiment(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr(
         "ats_analyzer.experiments.run",
-        lambda name, out_dir, skip_training: calls.append((name, out_dir, skip_training)) or {},
+        lambda name, out_dir, skip_training, no_overlap: (
+            calls.append((name, out_dir, skip_training, no_overlap)) or {}
+        ),
     )
     assert main(["experiment", "tfidf_both", "--out-dir", str(tmp_path)]) == 0
     assert main(["train", "--skip-training", "--out-dir", str(tmp_path)]) == 0
+    assert main(["experiment", "tfidf_both", "--no-overlap"]) == 0
     assert calls == [
-        ("tfidf_both", tmp_path, False),
-        ("finetune_deberta_large", tmp_path, True),
+        ("tfidf_both", tmp_path, False, False),
+        ("finetune_deberta_large", tmp_path, True, False),
+        ("tfidf_both", Path("results/no_overlap"), False, True),
     ]
 
 

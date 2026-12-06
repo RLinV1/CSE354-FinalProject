@@ -60,7 +60,13 @@ def run_evaluate(args) -> int:
 def run_experiment(args) -> int:
     from . import experiments
 
-    experiments.run(args.name, out_dir=Path(args.out_dir), skip_training=args.skip_training)
+    out_dir = args.out_dir or ("results/no_overlap" if args.no_overlap else "results/experiments")
+    experiments.run(
+        args.name,
+        out_dir=Path(out_dir),
+        skip_training=args.skip_training,
+        no_overlap=args.no_overlap,
+    )
     return 0
 
 
@@ -92,13 +98,19 @@ def main(argv: list[str] | None = None) -> int:
 
     x = sub.add_parser("experiment", help="run one named experiment and save its record")
     x.add_argument("name", choices=sorted(EXPERIMENTS))
-    x.add_argument("--out-dir", default="results/experiments")
+    x.add_argument("--out-dir", default=None)
     x.add_argument("--skip-training", action="store_true", help="evaluate a saved model only")
+    x.add_argument(
+        "--no-overlap", action="store_true", help="test on resumes never seen in training"
+    )
     x.set_defaults(func=run_experiment)
 
     t = sub.add_parser("train", help="fine-tune the DeBERTa fit classifier used by the app")
-    t.add_argument("--out-dir", default="results/experiments")
+    t.add_argument("--out-dir", default=None)
     t.add_argument("--skip-training", action="store_true", help="evaluate the saved model only")
+    t.add_argument(
+        "--no-overlap", action="store_true", help="test on resumes never seen in training"
+    )
     t.set_defaults(func=run_experiment, name="finetune_deberta_large")
 
     s = sub.add_parser("serve", help="run the web API and the built frontend")

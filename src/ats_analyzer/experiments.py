@@ -14,6 +14,7 @@ from .train import (
     job_disjoint_split,
     load_classifier,
     predict_probs,
+    resume_disjoint_split,
     train_classifier,
 )
 
@@ -62,8 +63,7 @@ EXPERIMENTS = {
     ),
     "finetune_minilm": (
         "Small AI model trained on our data (MiniLM re-ranker, 22M parameters)",
-        "A small language model trained on our labeled pairs, to see how much model size"
-        " matters.",
+        "A small language model trained on our labeled pairs, to see how much model size matters.",
     ),
     "finetune_jobbert": (
         "Job-ad AI model trained on our data (JobBERT, 110M parameters)",
@@ -148,6 +148,7 @@ def load_experiments(folder: Path = EXPERIMENTS_DIR) -> pd.DataFrame:
     rows = []
     for rec in _records(folder):
         shuffled = rec.get("shuffled_jobs", {})
+        resume_swap = rec.get("shuffled_resumes", {})
         settings = rec.get("training", {}).get("settings", {})
         saved = (rec.get("title", rec["name"]), rec.get("why", ""))
         title, why = EXPERIMENTS.get(rec["name"], saved)
@@ -160,11 +161,12 @@ def load_experiments(folder: Path = EXPERIMENTS_DIR) -> pd.DataFrame:
                 **rec.get("test", {}),
                 "shuffled_macro_f1": shuffled.get("macro_f1"),
                 "shuffled_roc_auc": shuffled.get("roc_auc"),
+                "resume_swap_macro_f1": resume_swap.get("macro_f1"),
+                "resume_swap_roc_auc": resume_swap.get("roc_auc"),
                 "date": rec.get("date"),
                 "base_model": settings.get("base"),
                 "lora_rank": settings.get("lora_rank"),
-                "round": rec.get("round")
-                or (2 if rec["name"] in {*FINETUNES, *PIPELINES, "skill_extractors"} else 1),
+                "round": rec.get("round") or (2 if rec["name"] in SECOND_ROUND else 1),
             }
         )
     return pd.DataFrame(rows)
@@ -205,18 +207,41 @@ def shuffled_jobs(test: pd.DataFrame, seed: int = 0) -> pd.DataFrame:
     return test.assign(job=jobs)
 
 
-def _splits():
+def shuffled_resumes(test: pd.DataFrame, seed: int = 0) -> pd.DataFrame:
+    flipped = test.rename(columns={"resume": "job", "job": "resume"})
+    return shuffled_jobs(flipped, seed).rename(columns={"resume": "job", "job": "resume"})
+
+
+def _splits(no_overlap: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:
     from .data import load_fit_pairs
 
-    return load_fit_pairs("train"), load_fit_pairs("test")
+    train, test = load_fit_pairs("train"), load_fit_pairs("test")
+    if not no_overlap:
+        return train, test
+    training, practice, held = resume_disjoint_split(train, test)
+    return pd.concat([training, practice]), held
 
 
-def _tfidf(columns: list[str]) -> dict:
+def no_overlap_resumes() -> tuple[set[str], set[str]]:
+    from .data import load_fit_pairs
+
+    training, practice, test = resume_disjoint_split(
+        load_fit_pairs("train"), load_fit_pairs("test")
+    )
+    return set(training["resume"]) | set(practice["resume"]), set(test["resume"])
+
+
+def _keep(raws: list, pairs: pd.DataFrame, resumes: set[str]) -> tuple[list, pd.DataFrame]:
+    mask = pairs["resume"].isin(resumes).to_numpy()
+    return [r for r, m in zip(raws, mask, strict=True) if m], pairs[mask]
+
+
+def _tfidf(columns: list[str], no_overlap: bool = False) -> dict:
     from scipy.sparse import hstack
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.linear_model import LogisticRegression
 
-    train, test = _splits()
+    train, test = _splits(no_overlap)
     vecs = {
         c: TfidfVectorizer(max_features=30000, ngram_range=(1, 2), sublinear_tf=True, min_df=2).fit(
             train[c]
@@ -230,15 +255,23 @@ def _tfidf(columns: list[str]) -> dict:
         probs = model.predict_proba(hstack([vecs[c].transform(pairs[c]) for c in columns]))
         return classifier_metrics(pairs["label"], probs)
 
-    return {"test": score(test), "shuffled_jobs": score(shuffled_jobs(test)), "columns": columns}
+    return {
+        "test": score(test),
+        "shuffled_jobs": score(shuffled_jobs(test)),
+        "shuffled_resumes": score(shuffled_resumes(test)),
+        "columns": columns,
+    }
 
 
-def run_resume_lookup() -> dict:
-    train, test = _splits()
+def run_resume_lookup(no_overlap: bool = False) -> dict:
+    train, test = _splits(no_overlap)
     return {
         "test": classifier_metrics(test["label"], resume_lookup_probs(train, test)),
         "shuffled_jobs": classifier_metrics(
             test["label"], resume_lookup_probs(train, shuffled_jobs(test))
+        ),
+        "shuffled_resumes": classifier_metrics(
+            test["label"], resume_lookup_probs(train, shuffled_resumes(test))
         ),
     }
 
@@ -262,7 +295,7 @@ def _stage_features(raws, pairs: pd.DataFrame, cfg) -> pd.DataFrame:
     return pd.DataFrame(rows).fillna(0)
 
 
-def run_stacked_scores(cache: Path = Path("results") / "cache") -> dict:
+def run_stacked_scores(cache: Path = Path("results") / "cache", no_overlap: bool = False) -> dict:
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
@@ -272,12 +305,18 @@ def run_stacked_scores(cache: Path = Path("results") / "cache") -> dict:
     from .match import model_tag
     from .report import Config
 
-    cache = cache / model_tag()
+    cache = cache / model_tag((MINILM_BI, MINILM_CROSS, MINILM_NLI))
     train = load_fit_pairs("train", sample=1000, seed=0)
     test = load_fit_pairs("test")
     cfg = Config.load()
-    x_train = _stage_features(compute_raws(train, cache / "train_1000_0.pkl"), train, cfg)
-    x_test = _stage_features(compute_raws(test, cache / f"test_{len(test)}_0.pkl"), test, cfg)
+    train_raws = compute_raws(train, cache / "train_1000_0.pkl")
+    test_raws = compute_raws(test, cache / f"test_{len(test)}_0.pkl")
+    if no_overlap:
+        keep_train, keep_test = no_overlap_resumes()
+        train_raws, train = _keep(train_raws, train, keep_train)
+        test_raws, test = _keep(test_raws, test, keep_test)
+    x_train = _stage_features(train_raws, train, cfg)
+    x_test = _stage_features(test_raws, test, cfg)
     model = make_pipeline(
         StandardScaler(), LogisticRegression(max_iter=2000, class_weight="balanced")
     )
@@ -285,9 +324,14 @@ def run_stacked_scores(cache: Path = Path("results") / "cache") -> dict:
     return {"test": classifier_metrics(test["label"], probs), "features": list(x_train.columns)}
 
 
-def run_finetune(settings: TrainSettings, model_dir: Path, skip_training: bool = False) -> dict:
-    train_all, test = _splits()
-    train, val = job_disjoint_split(train_all, settings.val_frac, settings.seed)
+def run_finetune(
+    settings: TrainSettings, model_dir: Path, skip_training: bool = False, no_overlap: bool = False
+) -> dict:
+    if no_overlap:
+        train, val, test = resume_disjoint_split(*_splits())
+    else:
+        train_all, test = _splits()
+        train, val = job_disjoint_split(train_all, settings.val_frac, settings.seed)
     if skip_training and (model_dir / "training.json").exists():
         training = json.loads((model_dir / "training.json").read_text(encoding="utf-8"))
     else:
@@ -301,9 +345,12 @@ def run_finetune(settings: TrainSettings, model_dir: Path, skip_training: bool =
     test_probs = predict(test["resume"], test["job"])
     swapped = shuffled_jobs(test)
     swapped_probs = predict(swapped["resume"], swapped["job"])
+    resume_swapped = shuffled_resumes(test)
+    resume_swapped_probs = predict(resume_swapped["resume"], resume_swapped["job"])
     return {
         "test": classifier_metrics(test["label"], test_probs),
         "shuffled_jobs": classifier_metrics(test["label"], swapped_probs),
+        "shuffled_resumes": classifier_metrics(test["label"], resume_swapped_probs),
         "training": training,
         "model_dir": str(model_dir),
     }
@@ -314,6 +361,7 @@ def run_pipeline(
     test_sample: int | None = None,
     train_sample: int = 1000,
     cache: Path = Path("results") / "cache",
+    no_overlap: bool = False,
 ) -> dict:
     from . import match
     from .data import load_fit_pairs
@@ -330,6 +378,10 @@ def run_pipeline(
         test = load_fit_pairs("test", sample=test_sample, seed=0)
         train_raws = compute_raws(train, folder / f"train_{len(train)}_0.pkl")
         test_raws = compute_raws(test, folder / f"test_{len(test)}_0.pkl")
+        if no_overlap:
+            keep_train, keep_test = no_overlap_resumes()
+            train_raws, train = _keep(train_raws, train, keep_train)
+            test_raws, test = _keep(test_raws, test, keep_test)
         cfg, _ = tune_config(train_raws, train["label"], Config.load())
         table, _ = primary_metrics(
             stage_scores(train_raws, cfg),
@@ -434,6 +486,7 @@ def _pipelines() -> dict:
     from .match import BI_MODEL, CROSS_MODEL, NLI_MODEL
 
     return {
+        "pipeline_minilm": ((MINILM_BI, MINILM_CROSS, MINILM_NLI), None, 1000),
         "pipeline_large": ((BI_MODEL, CROSS_MODEL, NLI_MODEL), None, 1000),
         "screen_large": ((BI_MODEL, CROSS_MODEL, NLI_MODEL), SCREEN, SCREEN),
         "screen_bi_minilm": ((MINILM_BI, CROSS_MODEL, NLI_MODEL), SCREEN, SCREEN),
@@ -461,23 +514,37 @@ FINETUNES = {
     "finetune_bge_reranker": (TrainSettings(base="BAAI/bge-reranker-v2-m3"), "fit-bge-reranker"),
 }
 
+SECOND_ROUND = ({*FINETUNES, *PIPELINES} - {"pipeline_minilm"}) | {"skill_extractors"}
 
-def run(name: str, out_dir: Path = EXPERIMENTS_DIR, skip_training: bool = False) -> dict:
+
+def run(
+    name: str,
+    out_dir: Path = EXPERIMENTS_DIR,
+    skip_training: bool = False,
+    no_overlap: bool = False,
+) -> dict:
     model_root = default_model_dir()
+    suffix = "-no-overlap" if no_overlap else ""
     runners = {
-        "resume_lookup": run_resume_lookup,
-        "tfidf_resume": lambda: _tfidf(["resume"]),
-        "tfidf_both": lambda: _tfidf(["resume", "job"]),
-        "stacked_scores": run_stacked_scores,
+        "resume_lookup": lambda: run_resume_lookup(no_overlap),
+        "tfidf_resume": lambda: _tfidf(["resume"], no_overlap),
+        "tfidf_both": lambda: _tfidf(["resume", "job"], no_overlap),
+        "stacked_scores": lambda: run_stacked_scores(no_overlap=no_overlap),
         **{
             name: (
                 lambda settings=settings, folder=folder: run_finetune(
-                    settings, model_root.parent / folder if folder else model_root, skip_training
+                    settings,
+                    model_root.parent / f"{folder or model_root.name}{suffix}",
+                    skip_training,
+                    no_overlap,
                 )
             )
             for name, (settings, folder) in FINETUNES.items()
         },
-        **{name: (lambda args=args: run_pipeline(*args)) for name, args in PIPELINES.items()},
+        **{
+            name: (lambda args=args: run_pipeline(*args, no_overlap=no_overlap))
+            for name, args in PIPELINES.items()
+        },
         "skill_extractors": run_skill_extractors,
     }
     if name not in runners:

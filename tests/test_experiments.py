@@ -3,12 +3,14 @@ import json
 import numpy as np
 import pandas as pd
 
+from ats_analyzer import experiments
 from ats_analyzer.experiments import (
     EXPERIMENTS,
     load_experiments,
     resume_lookup_probs,
     save_experiment,
     shuffled_jobs,
+    shuffled_resumes,
 )
 
 
@@ -61,9 +63,6 @@ def test_load_experiments_from_missing_folder(tmp_path):
     assert load_experiments(tmp_path / "none").empty
 
 
-
-
-
 def test_shuffled_jobs_swaps_jobs_and_keeps_resumes_and_labels():
     test = pd.DataFrame(
         {"resume": list("abcdef"), "job": list("uvwxyz"), "label": [0, 1, 2, 0, 1, 2]}
@@ -73,6 +72,28 @@ def test_shuffled_jobs_swaps_jobs_and_keeps_resumes_and_labels():
     assert list(out["label"]) == list(test["label"])
     assert sorted(out["job"]) == sorted(test["job"])
     assert (out["job"].to_numpy() != test["job"].to_numpy()).all()
+
+
+def test_shuffled_resumes_swaps_resumes_and_keeps_jobs_and_labels():
+    test = pd.DataFrame(
+        {"resume": list("abcdef"), "job": list("uvwxyz"), "label": [0, 1, 2, 0, 1, 2]}
+    )
+    out = shuffled_resumes(test, seed=0)
+    assert list(out["job"]) == list(test["job"])
+    assert list(out["label"]) == list(test["label"])
+    assert sorted(out["resume"]) == sorted(test["resume"])
+    assert (out["resume"].to_numpy() != test["resume"].to_numpy()).all()
+
+
+def test_records_keep_the_resume_swap_score(tmp_path):
+    save_experiment(
+        tmp_path,
+        "tfidf_both",
+        {"test": {"macro_f1": 0.44}, "shuffled_resumes": {"macro_f1": 0.35, "roc_auc": 0.55}},
+    )
+    table = load_experiments(tmp_path).set_index("name")
+    assert table.loc["tfidf_both", "resume_swap_macro_f1"] == 0.35
+    assert table.loc["tfidf_both", "resume_swap_roc_auc"] == 0.55
 
 
 def test_records_flag_job_blind_and_job_swap_scores(tmp_path):
@@ -164,3 +185,35 @@ def test_a_saved_attempt_keeps_its_own_title_and_round(tmp_path):
     )
     row = load_experiments(tmp_path).iloc[0]
     assert (row["title"], row["round"]) == ("Large model, first try", 2)
+
+
+def fake_fit_pairs(monkeypatch):
+    def load(split, sample=None, seed=0):
+        n = 200 if split == "train" else 80
+        df = pd.DataFrame(
+            {
+                "resume": [f"r{i % 20}" for i in range(n)],
+                "job": [f"{split} job {i % 7}" for i in range(n)],
+                "label": [i % 3 for i in range(n)],
+            }
+        )
+        return df.sample(n=sample, random_state=seed) if sample else df
+
+    monkeypatch.setattr("ats_analyzer.data.load_fit_pairs", load)
+
+
+def test_no_overlap_splits_share_no_resume(monkeypatch):
+    fake_fit_pairs(monkeypatch)
+    train, test = experiments._splits(no_overlap=True)
+    assert not set(train["resume"]) & set(test["resume"])
+    assert len(test) > 0 and len(train) > 0
+    full_train, full_test = experiments._splits()
+    assert (len(full_train), len(full_test)) == (200, 80)
+
+
+def test_no_overlap_resumes_split_any_sample(monkeypatch):
+    fake_fit_pairs(monkeypatch)
+    keep_train, keep_test = experiments.no_overlap_resumes()
+    assert not keep_train & keep_test
+    train, test = experiments._splits(no_overlap=True)
+    assert set(train["resume"]) <= keep_train and set(test["resume"]) <= keep_test

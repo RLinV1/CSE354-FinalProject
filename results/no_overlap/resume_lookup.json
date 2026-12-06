@@ -1,0 +1,25 @@
+{
+  "name": "resume_lookup",
+  "title": "Shortcut: guess from the resume alone",
+  "why": "Never reads the job. If a resume was mostly labeled Good Fit in training, it says Good Fit again. Shows how much the labels depend on the resume alone.",
+  "date": "2026-12-05",
+  "job_blind": true,
+  "test": {
+    "accuracy": 0.4648,
+    "macro_f1": 0.2115,
+    "roc_auc": 0.5,
+    "spearman": NaN
+  },
+  "shuffled_jobs": {
+    "accuracy": 0.4648,
+    "macro_f1": 0.2115,
+    "roc_auc": 0.5,
+    "spearman": NaN
+  },
+  "shuffled_resumes": {
+    "accuracy": 0.4648,
+    "macro_f1": 0.2115,
+    "roc_auc": 0.5,
+    "spearman": NaN
+  }
+}

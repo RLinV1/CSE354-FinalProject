@@ -12,6 +12,7 @@ from ats_analyzer.train import (
     job_disjoint_split,
     load_classifier,
     predict_probs,
+    resume_disjoint_split,
     train_classifier,
 )
 
@@ -32,6 +33,39 @@ def test_split_keeps_jobs_apart():
     assert not set(train["job"]) & set(val["job"])
     assert len(train) + len(val) == 40
     assert 8 <= len(val) <= 16
+
+
+def overlapping_splits() -> tuple[pd.DataFrame, pd.DataFrame]:
+    def frame(n: int, job: str) -> pd.DataFrame:
+        return pd.DataFrame(
+            {
+                "resume": [f"r{i % 20}" for i in range(n)],
+                "job": [f"{job}{i % 7}" for i in range(n)],
+                "label": [i % 3 for i in range(n)],
+            }
+        )
+
+    return frame(200, "train job "), frame(80, "test job ")
+
+
+def test_resume_disjoint_split_shares_no_resume():
+    train, test = overlapping_splits()
+    training, practice, held = resume_disjoint_split(train, test, 0.25, 0.15, seed=0)
+    a, b, c = (set(d["resume"]) for d in (training, practice, held))
+    assert not a & b and not a & c and not b & c
+    assert (len(c), len(b), len(a)) == (5, 3, 12)
+    assert set(held["job"]) <= set(test["job"])
+    assert set(training["job"]) | set(practice["job"]) <= set(train["job"])
+    assert len(held) == test["resume"].isin(c).sum()
+    assert len(training) + len(practice) == train["resume"].isin(a | b).sum()
+
+
+def test_resume_disjoint_split_is_deterministic():
+    train, test = overlapping_splits()
+    first = resume_disjoint_split(train, test, 0.25, 0.15, seed=3)
+    second = resume_disjoint_split(train, test, 0.25, 0.15, seed=3)
+    for x, y in zip(first, second, strict=True):
+        pd.testing.assert_frame_equal(x, y)
 
 
 def test_split_is_deterministic():

@@ -1,0 +1,28 @@
+{
+  "name": "tfidf_resume",
+  "title": "Word-count model, resume only",
+  "why": "Learns which resume words go with each answer. Never sees the job. It counts words such as Python or nurse and learns from the training pairs which words come with each label. It still scores well because the same resumes appear in training and testing, so it partly memorises them.",
+  "date": "2026-12-05",
+  "job_blind": true,
+  "test": {
+    "accuracy": 0.4765,
+    "macro_f1": 0.3933,
+    "roc_auc": 0.5962,
+    "spearman": 0.1783
+  },
+  "shuffled_jobs": {
+    "accuracy": 0.4765,
+    "macro_f1": 0.3933,
+    "roc_auc": 0.5962,
+    "spearman": 0.1783
+  },
+  "shuffled_resumes": {
+    "accuracy": 0.3826,
+    "macro_f1": 0.283,
+    "roc_auc": 0.4829,
+    "spearman": 0.0098
+  },
+  "columns": [
+    "resume"
+  ]
+}

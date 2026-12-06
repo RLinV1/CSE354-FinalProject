@@ -45,6 +45,26 @@ def job_disjoint_split(
     return df.iloc[train_idx], df.iloc[val_idx]
 
 
+def resume_disjoint_split(
+    train: pd.DataFrame,
+    test: pd.DataFrame,
+    test_frac: float = 0.25,
+    practice_frac: float = 0.15,
+    seed: int = 0,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    resumes = np.array(sorted(set(train["resume"]) | set(test["resume"])), dtype=object)
+    np.random.default_rng(seed).shuffle(resumes)
+    n_test, n_practice = int(test_frac * len(resumes)), int(practice_frac * len(resumes))
+    held = set(resumes[:n_test])
+    practice = set(resumes[n_test : n_test + n_practice])
+    rest = train[~train["resume"].isin(held)]
+    return (
+        rest[~rest["resume"].isin(practice)],
+        rest[rest["resume"].isin(practice)],
+        test[test["resume"].isin(held)],
+    )
+
+
 def classifier_metrics(labels, probs) -> dict[str, float]:
     labels = np.asarray(labels)
     probs = np.asarray(probs, dtype=float)
