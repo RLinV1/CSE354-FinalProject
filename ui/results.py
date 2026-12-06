@@ -11,7 +11,7 @@ NAMES = {
     "sbert_document": "SBERT, whole document",
     "sbert_requirements": "SBERT, per requirement",
     "cross_requirements": "Cross-encoder",
-    "nli_coverage": "NLI evidence",
+    "strong_matches": "Strong matches (re-ranker)",
     "combined": "Combined (final model)",
     "random_baseline": "Baseline: random guess",
     "majority_class": "Baseline: always most common label",
@@ -212,12 +212,6 @@ if confusion is not None:
 
 st.subheader("Other checks")
 for name, title, note in (
-    ("hypothesis_forms.csv", "NLI hypothesis wording", "Raw requirement text vs. a template."),
-    (
-        "secondary.csv",
-        "Ranking candidates per job (NDCG@10)",
-        "Partly circular: this dataset's scores were built from embeddings and skill overlap.",
-    ),
     (
         "extraction.csv",
         "Skill extraction vs. job.csv skills",

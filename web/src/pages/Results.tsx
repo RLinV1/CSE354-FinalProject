@@ -24,8 +24,6 @@ const GUIDE: Row[] = [
 const CHANCE: Record<MetricKey, number | null> = { accuracy: null, macro_f1: 1 / 3, roc_auc: 0.5 }
 
 const OTHER: [keyof ResultsData, string, string | null][] = [
-  ['hypothesis_forms', 'How the requirement is worded for the checker', 'The requirement as written vs. turned into a full sentence.'],
-  ['secondary', 'Ranking resumes for each job', "Take with a grain of salt: the dataset's own ranking was made with similar tools."],
   ['extraction', "Finding skills vs the dataset's skill list", 'The reference skills were found by a program, not by people.'],
   ['gold', 'Hand-labeled requirement pairs', null],
 ]
@@ -52,7 +50,7 @@ function Headline({ primary, meta }: { primary: PrimaryRow[]; meta: Record<strin
         <Metric label="Good beats bad" value={num(final.roc_auc)} delta={delta(final.roc_auc, 0.5, (d) => `${signed(d)} vs coin flip`)} />
       </div>
       <p className="muted">
-        Our step-by-step checker as downloaded (never trained on our labels), tested on {String(n)} pairs it never saw.
+        Our pipeline as the app runs it (downloaded models, learned step-5 weights), tested on {String(n)} pairs it never saw.
         The trained models are on the Experiments page.
         {below && ' Always saying No Fit gets more right answers because No Fit is the most common label, so Score is the fairer number.'}
       </p>
@@ -70,7 +68,7 @@ function Comparison({ primary }: { primary: PrimaryRow[] }) {
   const chance = CHANCE[metric]
   return (
     <Section title="Which step helps the most?">
-      <p className="muted">Each step of our checker scored on its own, on the same test pairs. Grey bars are guessing; the dashed line is what guessing gets.</p>
+      <p className="muted">Each step of our pipeline scored on its own, on the same test pairs. Grey bars are guessing; the dashed line is what guessing gets.</p>
       <fieldset className="segmented">
         <legend>Number</legend>
         {(Object.keys(METRICS) as MetricKey[]).map((m) => (
@@ -120,12 +118,12 @@ function Confusion({ confusion }: { confusion: Row[] }) {
     .filter(Boolean)
   return (
     <Section title="Where does it go wrong?">
-      <p className="muted">Rows are the real labels, columns are what our checker said. The diagonal is where it was right.</p>
+      <p className="muted">Rows are the real labels, columns are what our pipeline said. The diagonal is where it was right.</p>
       <div className="table-wrap">
         <table className="heatmap" aria-label="Confusion matrix">
           <thead>
             <tr>
-              <th scope="col">Real label \ Checker said</th>
+              <th scope="col">Real label \ Pipeline said</th>
               {labels.map((l) => (
                 <th key={l} scope="col">
                   {l}

@@ -5,6 +5,8 @@ import SampleLibrary from './SampleLibrary'
 
 const STATUSES = ['covered', 'partial', 'missing'] as const
 
+const STATUS_NAMES: Record<string, string> = { covered: 'strong match', partial: 'partial', missing: 'missing' }
+
 const INPUTS = [
   ['resume', 'Resume'],
   ['job', 'Job description'],
@@ -98,9 +100,9 @@ function TrainedFit({ fit }: { fit: NonNullable<Report['trained_fit']> }) {
         ))}
       </ul>
       <p className="muted">
-        An AI model trained on thousands of labeled resume and job pairs. It reads both texts in full and shows how sure it
-        is of each answer. It is right a bit under half the time on test pairs (random guessing: a third), so treat it as a
-        rough signal. Base model: {fit.model}.
+        An AI model trained on 2,574 labeled resume and job pairs. It reads about the first 400 words of both texts
+        together and shows how sure it is of each answer. On resumes it never saw it does about as well as the
+        requirement-based score, so treat it as a second opinion. Base model: {fit.model}.
       </p>
     </Section>
   )
@@ -126,7 +128,7 @@ function ReportView({ report }: { report: Report }) {
           <div className="metrics">
             <Metric label="Score" value={isNum(report.overall_score) ? report.overall_score.toFixed(1) : '-'} note="out of 100" />
             <Metric label="Fit" value={report.label} />
-            <Metric label="Requirements covered" value={`${counts.covered} of ${total}`} />
+            <Metric label="Strong matches" value={`${counts.covered} of ${total}`} />
           </div>
           {total > 0 && (
             <>
@@ -138,7 +140,7 @@ function ReportView({ report }: { report: Report }) {
               <ul className="legend">
                 {STATUSES.map((s) => (
                   <li key={s} className={s}>
-                    {counts[s]} {s}
+                    {counts[s]} {STATUS_NAMES[s]}
                   </li>
                 ))}
               </ul>
@@ -159,17 +161,17 @@ function ReportView({ report }: { report: Report }) {
                   <article className={`index-card ${r.status}`}>
                     <span className={`card-tab ${r.status}`}>
                       <StatusMark status={r.status} />
-                      {r.status}
+                      {STATUS_NAMES[r.status]}
                     </span>
                     <h3 className="card-req" title={r.text}>
                       {r.text}
                     </h3>
                     <span className="card-call">R-{String(i + 1).padStart(2, '0')}</span>
                     <p className="card-ev">
-                      <span className="card-k">{r.status === 'covered' ? 'proved by: ' : 'closest line: '}</span>
+                      <span className="card-k">{r.status === 'covered' ? 'matched line: ' : 'closest line: '}</span>
                       {r.evidence ?? 'no matching line'}
                     </p>
-                    <p className="card-nums">backs it up {num(r.scores.entailment)}</p>
+                    <p className="card-nums">relevance {num(r.scores.cross_prob)}</p>
                   </article>
                 </li>
               ))}
@@ -180,24 +182,19 @@ function ReportView({ report }: { report: Report }) {
                 <table aria-label="Requirement scores">
                   <thead>
                     <tr>
-                      {['Requirement', 'Checker verdict', 'Similarity', 'Relevance', 'Backs it up', 'Contradicts'].map(
-                        (h) => (
-                          <th key={h} scope="col">
-                            {h}
-                          </th>
-                        ),
-                      )}
+                      {['Requirement', 'Similarity', 'Relevance'].map((h) => (
+                        <th key={h} scope="col">
+                          {h}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
                     {report.requirements.map((r, i) => (
                       <tr key={i}>
                         <td>{r.text}</td>
-                        <td>{r.nli}</td>
                         <td className="num">{num(r.scores.bi)}</td>
                         <td className="num">{num(r.scores.cross_prob)}</td>
-                        <td className="num">{num(r.scores.entailment)}</td>
-                        <td className="num">{num(r.scores.contradiction)}</td>
                       </tr>
                     ))}
                   </tbody>

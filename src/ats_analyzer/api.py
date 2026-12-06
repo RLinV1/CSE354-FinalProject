@@ -21,8 +21,6 @@ SYNTHETIC = ROOT / "samples" / "synthetic"
 TABLES = (
     "primary",
     "confusion",
-    "hypothesis_forms",
-    "secondary",
     "extraction",
     "gold",
 )
@@ -129,8 +127,9 @@ def experiments() -> dict:
         table = pd.read_csv(primary)
         reference = table[table["scorer"].isin(REFERENCE)].to_dict("records")
     return {
-        "experiments": load_experiments(folder / "experiments").to_dict("records"),
-        "histories": load_histories(folder / "experiments").to_dict("records"),
+        "experiments": load_experiments(folder / "no_overlap").to_dict("records"),
+        "old_split": load_experiments(folder / "experiments").to_dict("records"),
+        "histories": load_histories(folder / "no_overlap").to_dict("records"),
         "reference": reference,
         "skills": load_skill_comparison(folder / "experiments"),
     }

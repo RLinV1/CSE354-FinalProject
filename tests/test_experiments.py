@@ -2,6 +2,7 @@ import json
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from ats_analyzer import experiments
 from ats_analyzer.experiments import (
@@ -197,7 +198,7 @@ def fake_fit_pairs(monkeypatch):
                 "label": [i % 3 for i in range(n)],
             }
         )
-        return df.sample(n=sample, random_state=seed) if sample else df
+        return df.sample(n=min(sample, len(df)), random_state=seed) if sample else df
 
     monkeypatch.setattr("ats_analyzer.data.load_fit_pairs", load)
 
@@ -217,3 +218,57 @@ def test_no_overlap_resumes_split_any_sample(monkeypatch):
     assert not keep_train & keep_test
     train, test = experiments._splits(no_overlap=True)
     assert set(train["resume"]) <= keep_train and set(test["resume"]) <= keep_test
+
+
+class Scored(Exception):
+    pass
+
+
+def record_pairs(monkeypatch):
+    seen = []
+
+    def compute(pairs, cache, k=5):
+        seen.append(pairs)
+        if len(seen) == 2:
+            raise Scored
+        return []
+
+    monkeypatch.setattr("ats_analyzer.evaluate.compute_raws", compute)
+    return seen
+
+
+@pytest.mark.parametrize("name", ["pipeline", "stacked", "evaluate"])
+def test_fair_runs_only_send_fair_pairs_to_the_models(monkeypatch, tmp_path, name):
+    from ats_analyzer import evaluate
+
+    fake_fit_pairs(monkeypatch)
+    seen = record_pairs(monkeypatch)
+    keep_train, keep_test = experiments.no_overlap_resumes()
+    run = {
+        "pipeline": lambda: experiments.run_pipeline(cache=tmp_path, no_overlap=True),
+        "stacked": lambda: experiments.run_stacked_scores(cache=tmp_path, no_overlap=True),
+        "evaluate": lambda: evaluate.run(out_dir=tmp_path, no_overlap=True),
+    }[name]
+    with pytest.raises(Scored):
+        run()
+    train, test = seen
+    assert len(train) and len(test)
+    assert set(train["resume"]) <= keep_train
+    assert set(test["resume"]) <= keep_test
+
+
+@pytest.mark.parametrize(
+    ("no_overlap", "folder"),
+    [(False, "fit-classifier-large"), (True, "fit-classifier-large-no-overlap")],
+)
+def test_large_classifier_trains_into_its_split_folder(monkeypatch, tmp_path, no_overlap, folder):
+    monkeypatch.setenv("ATS_MODEL_DIR", str(tmp_path / "app-model"))
+    seen = []
+
+    def fake_finetune(settings, model_dir, skip_training, no_overlap):
+        seen.append(model_dir)
+        return {"test": {}}
+
+    monkeypatch.setattr(experiments, "run_finetune", fake_finetune)
+    experiments.run("finetune_deberta_large", out_dir=tmp_path, no_overlap=no_overlap)
+    assert seen == [tmp_path / folder]

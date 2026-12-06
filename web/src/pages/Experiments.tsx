@@ -21,9 +21,9 @@ type TableRow = Experiment & { short: string; kind: 'experiment' | 'zero-shot' |
 
 const REFERENCE: Record<string, [string, string, string]> = {
   combined: [
-    'Our pipeline, untrained (zero-shot)',
-    'Our pipeline, untrained',
-    'Our step-by-step checker as downloaded, never trained on our labels: it checks each job requirement against the resume and adds up the results.',
+    'Our pipeline in the app (MiniLM)',
+    'Our pipeline in the app',
+    'The pipeline the Analyze page runs: downloaded models check each job requirement against the resume, and step 5 weights learned from training pairs combine the results with resume and job length.',
   ],
   random_baseline: ['Baseline: random guessing', 'Random guessing', 'Picks a label at random. A model near this learned nothing.'],
   majority_class: [
@@ -254,7 +254,7 @@ function ThirdRound({ experiments }: { experiments: Experiment[] }) {
   return (
     <Section title="Experiment 3: models for an 8 GB GPU">
       <p className="muted">
-        Run on the <code>model-upgrade-8gb-v2</code> branch: the checker with Qwen3 models, and ModernBERT-large trained
+        Run on the <code>model-upgrade-8gb-v2</code> branch: the pipeline with Qwen3 models, and ModernBERT-large trained
         on our pairs, reading up to 2,048 tokens instead of 512. Rows marked "Pipeline sample" use 400 test pairs; the
         rest use all 1,759.
       </p>
@@ -267,6 +267,24 @@ function ThirdRound({ experiments }: { experiments: Experiment[] }) {
           num(e.roc_auc, 3),
           isNum(drop(e)) ? signed(drop(e)!) : '-',
         ])}
+      />
+    </Section>
+  )
+}
+
+function OldSplit({ experiments }: { experiments: Experiment[] }) {
+  if (!experiments.length) return null
+  const rows = [...experiments].sort((a, b) => (b.macro_f1 ?? -Infinity) - (a.macro_f1 ?? -Infinity))
+  return (
+    <Section title="Earlier results: old split">
+      <p className="muted">
+        Before we fixed the split, 99.9% of test resumes also appeared in training, so models could memorise them. Kept as
+        a record; compare models with the table above.
+      </p>
+      <Table
+        label="Old split results"
+        head={['Model', 'Experiment', 'Score', 'Good beats bad']}
+        rows={rows.map((e) => [e.title, `Experiment ${e.round ?? 1}`, num(e.macro_f1, 3), num(e.roc_auc, 3)])}
       />
     </Section>
   )
@@ -330,9 +348,9 @@ export default function Experiments() {
         <>
           <Section title="All experiments">
             <p className="muted">
-              Each model was given 1,759 test pairs (one resume plus one job) that it never saw while learning, and
-              picked a label for each: No Fit, Potential Fit or Good Fit. We compare its labels with the real ones.
-              Best first; a dash means that number was not measured.
+              Each model was given 426 test pairs (one resume plus one job) whose resumes and jobs it never saw while
+              learning, and picked a label for each: No Fit, Potential Fit or Good Fit. We compare its labels with the
+              real ones. With this few pairs, differences under about 0.05 are noise. Best first; a dash means not measured.
             </p>
             <div className="table-wrap">
               <table aria-label="Experiments" className="experiments">
@@ -371,10 +389,11 @@ export default function Experiments() {
               </table>
             </div>
           </Section>
+          <OldSplit experiments={data.old_split ?? []} />
           <Versus />
           <FirstRound experiments={data.experiments} />
           <SecondRound experiments={data.experiments} skills={data.skills} />
-          <ThirdRound experiments={data.experiments} />
+          <ThirdRound experiments={[...data.experiments, ...(data.old_split ?? [])]} />
           <Section title="Scores by experiment">
             <p className="muted">Grey bars are the guessing baselines. Higher is better.</p>
             <div className="chart">

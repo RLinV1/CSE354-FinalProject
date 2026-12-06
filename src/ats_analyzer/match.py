@@ -2,9 +2,8 @@ import hashlib
 from dataclasses import dataclass, replace
 from functools import lru_cache
 
-BI_MODEL = "BAAI/bge-large-en-v1.5"
-CROSS_MODEL = "BAAI/bge-reranker-v2-m3"
-NLI_MODEL = "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli"
+BI_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+CROSS_MODEL = "cross-encoder/ms-marco-MiniLM-L6-v2"
 BATCH = 64
 
 
@@ -19,11 +18,10 @@ class Candidate:
 class Models:
     bi: object
     cross: object
-    nli: object
 
 
-def model_tag(names: tuple[str, str, str] | None = None) -> str:
-    joined = "|".join(names or (BI_MODEL, CROSS_MODEL, NLI_MODEL))
+def model_tag(names: tuple[str, str] | None = None) -> str:
+    joined = "|".join(names or (BI_MODEL, CROSS_MODEL))
     return hashlib.sha1(joined.encode()).hexdigest()[:8]
 
 
@@ -33,11 +31,9 @@ def load_models(device: str | None = None) -> Models:
     from sentence_transformers import CrossEncoder, SentenceTransformer
 
     cross = CrossEncoder(CROSS_MODEL, device=device, activation_fn=torch.nn.Identity())
-    nli = CrossEncoder(NLI_MODEL, device=device)
-    for model in (cross, nli):
-        if model.model.device.type == "cuda":
-            model.model.half()
-    return Models(SentenceTransformer(BI_MODEL, device=device), cross, nli)
+    if cross.model.device.type == "cuda":
+        cross.model.half()
+    return Models(SentenceTransformer(BI_MODEL, device=device), cross)
 
 
 def retrieve(reqs: list[str], units: list[str], bi, k: int = 5) -> list[list[Candidate]]:

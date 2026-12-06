@@ -5,23 +5,18 @@
     "seed": 0,
     "sample_size": 1759,
     "train_sample_size": 1000,
-    "secondary_jobs": 50,
-    "secondary_candidates_per_job": 40,
     "datasets": {
       "cnamuangtoun/resume-job-description-fit": "08978e21714984bb417547d2c0f9b477f5298163",
       "nonameee12233/job-resume-matching": "6186dded39f983b96a1a2eb4d1ecf365a90a46f9"
     },
     "models": {
       "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
-      "cross_encoder": "cross-encoder/ms-marco-MiniLM-L6-v2",
-      "nli": "cross-encoder/nli-MiniLM2-L6-H768"
+      "cross_encoder": "cross-encoder/ms-marco-MiniLM-L6-v2"
     },
     "config": {
       "k": 5,
-      "hypothesis_form": "raw",
-      "support_threshold": 0.5,
-      "contradiction_threshold": 0.5,
-      "partial_threshold": 0.3,
+      "cover_threshold": 0.8,
+      "partial_threshold": 0.5,
       "coverage_weight": 0.7,
       "label_thresholds": [
         21.26,
@@ -50,7 +45,7 @@
         0.0033,
         0.0167
       ],
-      "nli_coverage": [
+      "strong_matches": [
         0.0883,
         0.169
       ],
@@ -104,7 +99,7 @@
       "macro_f1": 0.3551
     },
     {
-      "scorer": "nli_coverage",
+      "scorer": "strong_matches",
       "accuracy": 0.4053,
       "spearman": 0.04,
       "roc_auc": 0.5308,
@@ -150,72 +145,6 @@
       "No Fit": 190,
       "Potential Fit": 74,
       "Good Fit": 194
-    }
-  ],
-  "hypothesis_forms": [
-    {
-      "scorer": "nli_coverage",
-      "accuracy": 0.4053,
-      "spearman": 0.04,
-      "roc_auc": 0.5308,
-      "macro_f1": 0.3326,
-      "hypothesis_form": "raw"
-    },
-    {
-      "scorer": "combined",
-      "accuracy": 0.4269,
-      "spearman": 0.1415,
-      "roc_auc": 0.5919,
-      "macro_f1": 0.3869,
-      "hypothesis_form": "raw"
-    },
-    {
-      "scorer": "nli_coverage",
-      "accuracy": 0.3667,
-      "spearman": 0.0705,
-      "roc_auc": 0.5531,
-      "macro_f1": 0.3101,
-      "hypothesis_form": "template"
-    },
-    {
-      "scorer": "combined",
-      "accuracy": 0.3991,
-      "spearman": 0.1235,
-      "roc_auc": 0.5817,
-      "macro_f1": 0.3722,
-      "hypothesis_form": "template"
-    }
-  ],
-  "secondary": [
-    {
-      "scorer": "keyword_overlap",
-      "ndcg@10": 0.9636,
-      "jobs": 50
-    },
-    {
-      "scorer": "sbert_document",
-      "ndcg@10": 0.9639,
-      "jobs": 50
-    },
-    {
-      "scorer": "sbert_requirements",
-      "ndcg@10": 0.9659,
-      "jobs": 50
-    },
-    {
-      "scorer": "cross_requirements",
-      "ndcg@10": 0.9666,
-      "jobs": 50
-    },
-    {
-      "scorer": "nli_coverage",
-      "ndcg@10": 0.9621,
-      "jobs": 50
-    },
-    {
-      "scorer": "combined",
-      "ndcg@10": 0.964,
-      "jobs": 50
     }
   ],
   "extraction": [

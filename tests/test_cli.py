@@ -103,3 +103,10 @@ def test_serve_runs_uvicorn_on_localhost(monkeypatch):
         ("ats_analyzer.api:app", {"host": "127.0.0.1", "port": 8000}),
         ("ats_analyzer.api:app", {"host": "0.0.0.0", "port": 9000}),
     ]
+
+
+def test_evaluate_can_use_the_fair_split(monkeypatch):
+    calls = []
+    monkeypatch.setattr("ats_analyzer.evaluate.run", lambda **kw: calls.append(kw) or {})
+    assert main(["evaluate", "--tune", "--no-overlap"]) == 0
+    assert calls[0]["no_overlap"] is True and calls[0]["tune"] is True

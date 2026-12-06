@@ -10,7 +10,7 @@ describe('Experiments page', () => {
     render(<Experiments />)
     const table = await screen.findByRole('table', { name: 'Experiments' })
     for (const name of [
-      'Our pipeline, untrained (zero-shot)',
+      'Our pipeline in the app (MiniLM)',
       'Baseline: random guessing',
       'Baseline: always guess the most common answer',
       'Word-count model, resume only',
@@ -20,6 +20,22 @@ describe('Experiments page', () => {
     const best = within(table).getByText('Best').closest('tr')!
     expect(best).toHaveTextContent('Large AI model trained on our data')
     expect(best).toHaveTextContent('0.487')
+  })
+
+  it('shows the old split as a separate table of earlier results', async () => {
+    mockFetch({ '/api/experiments': { body: data } })
+    render(<Experiments />)
+    const main = await screen.findByRole('table', { name: 'Experiments' })
+    expect(within(main).queryByText('ModernBERT-large NLI trained on our data')).not.toBeInTheDocument()
+    expect(within(main).queryByRole('columnheader', { name: /new resumes/ })).not.toBeInTheDocument()
+    const section = screen.getByRole('region', { name: 'Earlier results: old split' })
+    expect(section).toHaveTextContent('also appeared in training')
+    const old = within(section).getByRole('table', { name: 'Old split results' })
+    const rows = within(old).getAllByRole('row').slice(1)
+    expect(rows[0]).toHaveTextContent('ModernBERT-large NLI trained on our data')
+    expect(rows[0]).toHaveTextContent('0.456')
+    expect(rows[0]).toHaveTextContent('0.664')
+    expect(rows[1]).toHaveTextContent('Pipeline, MiniLM, NLI decides')
   })
 
   it('has no lessons or score guide sections', async () => {

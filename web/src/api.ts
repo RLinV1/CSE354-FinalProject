@@ -11,11 +11,10 @@ export type Status = 'covered' | 'partial' | 'missing'
 export type Requirement = {
   text: string
   status: Status
-  nli: string
   evidence: string | null
   evidence_section: string | null
   skills: string[]
-  scores: Partial<Record<'bi' | 'cross' | 'cross_prob' | 'entailment' | 'neutral' | 'contradiction', number | null>>
+  scores: Partial<Record<'bi' | 'cross' | 'cross_prob', number | null>>
 }
 
 export type Report = {
@@ -43,8 +42,6 @@ export type ResultsData = {
   metadata: Record<string, unknown> | null
   primary: PrimaryRow[] | null
   confusion?: Row[] | null
-  hypothesis_forms?: Row[] | null
-  secondary?: Row[] | null
   extraction?: Row[] | null
   gold?: Row[] | null
 }
@@ -78,6 +75,7 @@ export type HistoryRow = {
 
 export type ExperimentsData = {
   experiments: Experiment[]
+  old_split?: Experiment[]
   histories: HistoryRow[]
   reference: PrimaryRow[]
   skills?: Row[]
@@ -97,8 +95,8 @@ export const SCORER_NAMES: Record<string, string> = {
   sbert_document: 'Whole resume vs whole job (meaning)',
   sbert_requirements: 'Each requirement vs its closest line',
   cross_requirements: 'Re-ranking the closest lines',
-  nli_coverage: 'Checking a line proves the requirement',
-  combined: 'All steps combined (our checker)',
+  strong_matches: 'Share of requirements with a strong match',
+  combined: 'All steps combined (our pipeline)',
   random_baseline: 'Baseline: random guessing',
   majority_class: 'Baseline: always guess the most common answer',
 }

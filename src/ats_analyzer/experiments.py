@@ -11,6 +11,7 @@ from .train import (
     TrainSettings,
     classifier_metrics,
     default_model_dir,
+    held_out_resumes,
     job_disjoint_split,
     load_classifier,
     predict_probs,
@@ -29,22 +30,22 @@ EXPERIMENTS = {
         "Word-count model, resume only",
         "Learns which resume words go with each answer. Never sees the job. It counts words"
         " such as Python or nurse and learns from the training pairs which words come with"
-        " each label. It still scores well because the same resumes appear in training and"
-        " testing, so it partly memorises them.",
+        " each label. On the old split it scored well because the same resumes appeared in"
+        " training and testing, so it partly memorised them.",
     ),
     "tfidf_both": (
         "Word-count model, resume and job",
         "The same word-count model, but it also reads the job description.",
     ),
     "stacked_scores": (
-        "Our pipeline with learned weights",
-        "Uses our step-by-step checker's results, but learns from the training pairs how"
-        " much each check should count instead of using weights we picked.",
+        "Pipeline, MiniLM, learned weights plus length",
+        "The MiniLM pipeline's step scores plus resume and job length, weighted by a model"
+        " learned from the training pairs.",
     ),
     "finetune_deberta": (
-        "Earlier: AI model trained on our data (DeBERTa-v3-base, 184M parameters)",
-        "A language model that already reads English well, trained further on our 5,022"
-        " labeled pairs so it learns to pick the label itself.",
+        "AI model trained on our data (DeBERTa-v3-base, 184M parameters)",
+        "A language model that already reads English well, trained further on our labeled"
+        " pairs so it learns to pick the label itself.",
     ),
     "finetune_deberta_large": (
         "Largest AI model trained on our data (DeBERTa-v3-large, 435M parameters)",
@@ -53,13 +54,21 @@ EXPERIMENTS = {
         " fixed.",
     ),
     "pipeline_minilm": (
-        "Earlier: our pipeline with small models (MiniLM)",
-        "Our step-by-step checker with small, fast models: split the job into requirements,"
-        " find the resume line for each one, and check whether it proves it.",
+        "Pipeline, MiniLM, re-ranker decides",
+        "Pipeline with small models. A requirement is met when the re-ranker"
+        " rates its best resume line above a cut-off.",
+    ),
+    "pipeline_minilm_nli": (
+        "Pipeline, MiniLM, NLI decides",
+        "Earlier version: an NLI model decided whether a resume line proves the requirement.",
     ),
     "pipeline_large": (
-        "Our pipeline with large models (BGE + DeBERTa-v3-large)",
-        "The same step-by-step checker with the biggest models that fit a 6 GB GPU.",
+        "Pipeline, BGE-large, re-ranker decides",
+        "The same pipeline with BGE-large and BGE-reranker-v2-m3.",
+    ),
+    "pipeline_large_nli": (
+        "Pipeline, BGE-large, NLI decides",
+        "Earlier version: DeBERTa-v3-large NLI decided whether a line proves the requirement.",
     ),
     "finetune_minilm": (
         "Small AI model trained on our data (MiniLM re-ranker, 22M parameters)",
@@ -72,7 +81,7 @@ EXPERIMENTS = {
     ),
     "finetune_bge_reranker": (
         "Large search re-ranker trained on our data (BGE-reranker-v2-m3, 568M parameters)",
-        "The checker's step-3 model (it ranks resume lines by relevance) trained on our"
+        "The pipeline's step-3 model (it ranks resume lines by relevance) trained on our"
         " labeled pairs, to compare it with a similar-size model from step 4.",
     ),
     "screen_large": (
@@ -99,21 +108,13 @@ EXPERIMENTS = {
         "Pipeline sample: step 3 with the MiniLM re-ranker instead of BGE",
         "Changes only the model that re-ranks candidate lines.",
     ),
-    "screen_nli_minilm": (
-        "Pipeline sample: step 4 with MiniLM NLI instead of DeBERTa-v3-large",
-        "Changes only the evidence checker, to the smallest one.",
-    ),
-    "screen_nli_deberta_base": (
-        "Pipeline sample: step 4 with DeBERTa-v3-base NLI instead of large",
-        "Changes only the evidence checker, to the mid-size one.",
-    ),
     "skill_extractors": (
         "Skill finding: our skill list vs two job-ad skill models",
         "Compares step 1's skill list with JobBERT and ESCOXLM-R skill extractors on job.csv.",
     ),
     "nli_deberta": (
-        "Earlier: our pipeline with a bigger evidence checker (DeBERTa-v3-base)",
-        "Our step-by-step checker with a bigger model for the last step, which decides"
+        "Earlier: our pipeline with a bigger evidence model (DeBERTa-v3-base)",
+        "Our pipeline with a bigger model for the last step, which decides"
         " whether a resume line proves a requirement.",
     ),
 }
@@ -218,22 +219,21 @@ def _splits(no_overlap: bool = False) -> tuple[pd.DataFrame, pd.DataFrame]:
     train, test = load_fit_pairs("train"), load_fit_pairs("test")
     if not no_overlap:
         return train, test
-    training, practice, held = resume_disjoint_split(train, test)
-    return pd.concat([training, practice]), held
+    held = held_out_resumes(train, test)
+    return train[~train["resume"].isin(held)], test[test["resume"].isin(held)]
 
 
 def no_overlap_resumes() -> tuple[set[str], set[str]]:
     from .data import load_fit_pairs
 
-    training, practice, test = resume_disjoint_split(
-        load_fit_pairs("train"), load_fit_pairs("test")
-    )
-    return set(training["resume"]) | set(practice["resume"]), set(test["resume"])
+    train, test = load_fit_pairs("train"), load_fit_pairs("test")
+    held = held_out_resumes(train, test)
+    return set(train["resume"]) - held, set(test["resume"]) & held
 
 
-def _keep(raws: list, pairs: pd.DataFrame, resumes: set[str]) -> tuple[list, pd.DataFrame]:
-    mask = pairs["resume"].isin(resumes).to_numpy()
-    return [r for r, m in zip(raws, mask, strict=True) if m], pairs[mask]
+def fair_pairs(train: pd.DataFrame, test: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    keep_train, keep_test = no_overlap_resumes()
+    return train[train["resume"].isin(keep_train)], test[test["resume"].isin(keep_test)]
 
 
 def _tfidf(columns: list[str], no_overlap: bool = False) -> dict:
@@ -305,16 +305,14 @@ def run_stacked_scores(cache: Path = Path("results") / "cache", no_overlap: bool
     from .match import model_tag
     from .report import Config
 
-    cache = cache / model_tag((MINILM_BI, MINILM_CROSS, MINILM_NLI))
+    cache = cache / model_tag((MINILM_BI, MINILM_CROSS))
     train = load_fit_pairs("train", sample=1000, seed=0)
     test = load_fit_pairs("test")
-    cfg = Config.load()
-    train_raws = compute_raws(train, cache / "train_1000_0.pkl")
-    test_raws = compute_raws(test, cache / f"test_{len(test)}_0.pkl")
     if no_overlap:
-        keep_train, keep_test = no_overlap_resumes()
-        train_raws, train = _keep(train_raws, train, keep_train)
-        test_raws, test = _keep(test_raws, test, keep_test)
+        train, test = fair_pairs(train, test)
+    cfg = Config.load()
+    train_raws = compute_raws(train, cache / f"train_{len(train)}_0.pkl")
+    test_raws = compute_raws(test, cache / f"test_{len(test)}_0.pkl")
     x_train = _stage_features(train_raws, train, cfg)
     x_test = _stage_features(test_raws, test, cfg)
     model = make_pipeline(
@@ -357,7 +355,7 @@ def run_finetune(
 
 
 def run_pipeline(
-    names: tuple[str, str, str] | None = None,
+    names: tuple[str, str] | None = None,
     test_sample: int | None = None,
     train_sample: int = 1000,
     cache: Path = Path("results") / "cache",
@@ -368,20 +366,18 @@ def run_pipeline(
     from .evaluate import compute_raws, primary_metrics, stage_scores, tune_config
     from .report import Config
 
-    original = (match.BI_MODEL, match.CROSS_MODEL, match.NLI_MODEL)
+    original = (match.BI_MODEL, match.CROSS_MODEL)
     names = names or original
     try:
-        match.BI_MODEL, match.CROSS_MODEL, match.NLI_MODEL = names
+        match.BI_MODEL, match.CROSS_MODEL = names
         match.load_models.cache_clear()
         folder = cache / match.model_tag()
         train = load_fit_pairs("train", sample=train_sample, seed=0)
         test = load_fit_pairs("test", sample=test_sample, seed=0)
+        if no_overlap:
+            train, test = fair_pairs(train, test)
         train_raws = compute_raws(train, folder / f"train_{len(train)}_0.pkl")
         test_raws = compute_raws(test, folder / f"test_{len(test)}_0.pkl")
-        if no_overlap:
-            keep_train, keep_test = no_overlap_resumes()
-            train_raws, train = _keep(train_raws, train, keep_train)
-            test_raws, test = _keep(test_raws, test, keep_test)
         cfg, _ = tune_config(train_raws, train["label"], Config.load())
         table, _ = primary_metrics(
             stage_scores(train_raws, cfg),
@@ -390,13 +386,13 @@ def run_pipeline(
             test["label"],
         )
     finally:
-        match.BI_MODEL, match.CROSS_MODEL, match.NLI_MODEL = original
+        match.BI_MODEL, match.CROSS_MODEL = original
         match.load_models.cache_clear()
     rows = table.set_index("scorer").round(4)
     return {
         "test": rows.loc["combined"].to_dict(),
         "stages": rows.reset_index().to_dict("records"),
-        "models": dict(zip(("bi_encoder", "cross_encoder", "nli"), names, strict=True)),
+        "models": dict(zip(("bi_encoder", "cross_encoder"), names, strict=True)),
         "config": asdict(cfg),
         "test_pairs": len(test),
         "train_pairs": len(train),
@@ -472,36 +468,38 @@ def _cuda() -> bool:
     return torch.cuda.is_available()
 
 
+LARGE_BI = "BAAI/bge-large-en-v1.5"
+LARGE_CROSS = "BAAI/bge-reranker-v2-m3"
 MINILM_BI = "sentence-transformers/all-MiniLM-L6-v2"
 MPNET_BI = "sentence-transformers/all-mpnet-base-v2"
 MXBAI_BI = "mixedbread-ai/mxbai-embed-large-v1"
 MINILM_CROSS = "cross-encoder/ms-marco-MiniLM-L6-v2"
 MXBAI_CROSS = "mixedbread-ai/mxbai-rerank-large-v1"
-MINILM_NLI = "cross-encoder/nli-MiniLM2-L6-H768"
-BASE_NLI = "cross-encoder/nli-deberta-v3-base"
 SCREEN = 400
 
 
 def _pipelines() -> dict:
-    from .match import BI_MODEL, CROSS_MODEL, NLI_MODEL
-
     return {
-        "pipeline_minilm": ((MINILM_BI, MINILM_CROSS, MINILM_NLI), None, 1000),
-        "pipeline_large": ((BI_MODEL, CROSS_MODEL, NLI_MODEL), None, 1000),
-        "screen_large": ((BI_MODEL, CROSS_MODEL, NLI_MODEL), SCREEN, SCREEN),
-        "screen_bi_minilm": ((MINILM_BI, CROSS_MODEL, NLI_MODEL), SCREEN, SCREEN),
-        "screen_bi_mpnet": ((MPNET_BI, CROSS_MODEL, NLI_MODEL), SCREEN, SCREEN),
-        "screen_bi_mxbai": ((MXBAI_BI, CROSS_MODEL, NLI_MODEL), SCREEN, SCREEN),
-        "screen_cross_minilm": ((BI_MODEL, MINILM_CROSS, NLI_MODEL), SCREEN, SCREEN),
-        "screen_cross_mxbai": ((BI_MODEL, MXBAI_CROSS, NLI_MODEL), SCREEN, SCREEN),
-        "screen_nli_minilm": ((BI_MODEL, CROSS_MODEL, MINILM_NLI), SCREEN, SCREEN),
-        "screen_nli_deberta_base": ((BI_MODEL, CROSS_MODEL, BASE_NLI), SCREEN, SCREEN),
+        "pipeline_minilm": ((MINILM_BI, MINILM_CROSS), None, 1000),
+        "pipeline_large": ((LARGE_BI, LARGE_CROSS), None, 1000),
+        "screen_large": ((LARGE_BI, LARGE_CROSS), SCREEN, SCREEN),
+        "screen_bi_minilm": ((MINILM_BI, LARGE_CROSS), SCREEN, SCREEN),
+        "screen_bi_mpnet": ((MPNET_BI, LARGE_CROSS), SCREEN, SCREEN),
+        "screen_bi_mxbai": ((MXBAI_BI, LARGE_CROSS), SCREEN, SCREEN),
+        "screen_cross_minilm": ((LARGE_BI, MINILM_CROSS), SCREEN, SCREEN),
+        "screen_cross_mxbai": ((LARGE_BI, MXBAI_CROSS), SCREEN, SCREEN),
     }
 
 
 PIPELINES = _pipelines()
 
 FINETUNES = {
+    "finetune_deberta": (
+        TrainSettings(
+            base="cross-encoder/nli-deberta-v3-base", lr=2e-5, val_frac=0.15, lora_rank=0
+        ),
+        "fit-classifier",
+    ),
     "finetune_minilm": (
         TrainSettings(base=MINILM_CROSS, lr=3e-5, batch=16, accum=1, lora_rank=0),
         "fit-minilm",
@@ -510,11 +508,14 @@ FINETUNES = {
         TrainSettings(base="jjzha/jobbert-base-cased", lr=2e-5, lora_rank=0),
         "fit-jobbert",
     ),
-    "finetune_deberta_large": (TrainSettings(), None),
+    "finetune_deberta_large": (TrainSettings(), "fit-classifier-large"),
     "finetune_bge_reranker": (TrainSettings(base="BAAI/bge-reranker-v2-m3"), "fit-bge-reranker"),
 }
 
-SECOND_ROUND = ({*FINETUNES, *PIPELINES} - {"pipeline_minilm"}) | {"skill_extractors"}
+SECOND_ROUND = ({*FINETUNES, *PIPELINES} - {"pipeline_minilm", "finetune_deberta"}) | {
+    "skill_extractors",
+    "pipeline_large_nli",
+}
 
 
 def run(
@@ -523,7 +524,7 @@ def run(
     skip_training: bool = False,
     no_overlap: bool = False,
 ) -> dict:
-    model_root = default_model_dir()
+    model_root = default_model_dir().parent
     suffix = "-no-overlap" if no_overlap else ""
     runners = {
         "resume_lookup": lambda: run_resume_lookup(no_overlap),
@@ -534,7 +535,7 @@ def run(
             name: (
                 lambda settings=settings, folder=folder: run_finetune(
                     settings,
-                    model_root.parent / f"{folder or model_root.name}{suffix}",
+                    model_root / f"{folder}{suffix}",
                     skip_training,
                     no_overlap,
                 )

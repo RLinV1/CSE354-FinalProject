@@ -9,6 +9,7 @@ from ats_analyzer.train import (
     TrainSettings,
     classifier_metrics,
     default_model_dir,
+    held_out_resumes,
     job_disjoint_split,
     load_classifier,
     predict_probs,
@@ -48,22 +49,29 @@ def overlapping_splits() -> tuple[pd.DataFrame, pd.DataFrame]:
     return frame(200, "train job "), frame(80, "test job ")
 
 
-def test_resume_disjoint_split_shares_no_resume():
+def test_resume_disjoint_split_shares_no_resume_and_no_practice_job():
     train, test = overlapping_splits()
-    training, practice, held = resume_disjoint_split(train, test, 0.25, 0.15, seed=0)
+    training, practice, held = resume_disjoint_split(train, test, 0.25, 0.15, 0.3, seed=0)
     a, b, c = (set(d["resume"]) for d in (training, practice, held))
     assert not a & b and not a & c and not b & c
-    assert (len(c), len(b), len(a)) == (5, 3, 12)
+    assert len(practice) > 0 and len(training) > len(practice)
+    assert not set(training["job"]) & set(practice["job"])
     assert set(held["job"]) <= set(test["job"])
-    assert set(training["job"]) | set(practice["job"]) <= set(train["job"])
     assert len(held) == test["resume"].isin(c).sum()
-    assert len(training) + len(practice) == train["resume"].isin(a | b).sum()
+    assert len(training) + len(practice) < (~train["resume"].isin(c)).sum()
+
+
+def test_held_out_resumes_match_the_test_part():
+    train, test = overlapping_splits()
+    held = held_out_resumes(train, test, 0.25, seed=0)
+    _, _, test_part = resume_disjoint_split(train, test, 0.25, 0.15, 0.3, seed=0)
+    pd.testing.assert_frame_equal(test_part, test[test["resume"].isin(held)])
 
 
 def test_resume_disjoint_split_is_deterministic():
     train, test = overlapping_splits()
-    first = resume_disjoint_split(train, test, 0.25, 0.15, seed=3)
-    second = resume_disjoint_split(train, test, 0.25, 0.15, seed=3)
+    first = resume_disjoint_split(train, test, 0.25, 0.15, 0.3, seed=3)
+    second = resume_disjoint_split(train, test, 0.25, 0.15, 0.3, seed=3)
     for x, y in zip(first, second, strict=True):
         pd.testing.assert_frame_equal(x, y)
 
@@ -126,7 +134,7 @@ def test_defaults_are_the_large_lora_recipe(monkeypatch):
         3,
         0.2,
     )
-    assert default_model_dir().name == "fit-classifier-large"
+    assert default_model_dir().name == "fit-classifier-large-no-overlap"
 
 
 def test_missing_classifier_loads_as_none(tmp_path):
@@ -225,3 +233,10 @@ def test_an_nli_head_starts_with_good_fit_as_entailment(tmp_path):
     model, _ = _load_base(str(tmp_path), "cpu")
     torch.testing.assert_close(model.classifier.weight, source.classifier.weight[[2, 1, 0]])
     torch.testing.assert_close(model.classifier.bias, source.classifier.bias[[2, 1, 0]])
+
+
+def test_app_pipeline_runs_the_experiment_1_models():
+    from ats_analyzer import match
+    from ats_analyzer.experiments import MINILM_BI, MINILM_CROSS
+
+    assert (match.BI_MODEL, match.CROSS_MODEL) == (MINILM_BI, MINILM_CROSS)

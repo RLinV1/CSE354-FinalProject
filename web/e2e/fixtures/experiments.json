@@ -183,5 +183,27 @@
       "f1": 0.5181,
       "phrases_per_job": 14.2
     }
+  ],
+  "old_split": [
+    {
+      "name": "finetune_modernbert_nli",
+      "title": "ModernBERT-large NLI trained on our data",
+      "why": "",
+      "job_blind": false,
+      "macro_f1": 0.4561,
+      "roc_auc": 0.6641,
+      "round": 3,
+      "date": null
+    },
+    {
+      "name": "pipeline_minilm_nli",
+      "title": "Pipeline, MiniLM, NLI decides",
+      "why": "",
+      "job_blind": false,
+      "macro_f1": 0.3871,
+      "roc_auc": 0.5921,
+      "round": 1,
+      "date": null
+    }
   ]
 }

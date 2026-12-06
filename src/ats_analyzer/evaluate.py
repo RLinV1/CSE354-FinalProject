@@ -8,18 +8,26 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
-from sklearn.metrics import confusion_matrix, f1_score, ndcg_score, roc_auc_score
+from sklearn.metrics import confusion_matrix, f1_score, roc_auc_score
 
 from . import data
-from .report import FIT_LABELS, Config, build_report, run_models, sigmoid
-from .verify import FORMS, hypothesis, nli_probs
+from .report import (
+    FINAL_FEATURES,
+    FIT_LABELS,
+    Config,
+    build_report,
+    final_probabilities,
+    pipeline_features,
+    run_models,
+    sigmoid,
+)
 
 SCORERS = (
     "keyword_overlap",
     "sbert_document",
     "sbert_requirements",
     "cross_requirements",
-    "nli_coverage",
+    "strong_matches",
     "combined",
 )
 BASELINES = ("random_baseline", "majority_class")
@@ -56,7 +64,11 @@ def select_cuts(scores, labels) -> tuple[float, float]:
 
 
 def primary_metrics(
-    train: pd.DataFrame, train_labels, test: pd.DataFrame, test_labels
+    train: pd.DataFrame,
+    train_labels,
+    test: pd.DataFrame,
+    test_labels,
+    labels: dict[str, np.ndarray] | None = None,
 ) -> tuple[pd.DataFrame, dict[str, tuple[float, float]]]:
     train_labels = np.asarray(train_labels)
     test_labels = np.asarray(test_labels)
@@ -66,7 +78,7 @@ def primary_metrics(
         tr = train[scorer].astype(float).fillna(0).to_numpy()
         te = test[scorer].astype(float).fillna(0).to_numpy()
         cuts[scorer] = select_cuts(tr, train_labels)
-        predicted = apply_cuts(te, cuts[scorer])
+        predicted = (labels or {}).get(scorer, apply_cuts(te, cuts[scorer]))
         rows.append(
             {
                 "scorer": scorer,
@@ -89,26 +101,6 @@ def confusion_table(actual, predicted) -> pd.DataFrame:
 def with_baselines(scores: pd.DataFrame, seed: int) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     return scores.assign(random_baseline=rng.random(len(scores)), majority_class=0.0)
-
-
-def ndcg_by_job(df: pd.DataFrame, scorers, k: int = 10, min_candidates: int = 10) -> pd.DataFrame:
-    groups = [g for _, g in df.groupby("job_id") if len(g) >= min_candidates]
-    rows = []
-    for scorer in scorers:
-        values = [
-            ndcg_score(
-                [g["final_score"].to_numpy()], [g[scorer].astype(float).fillna(0).to_numpy()], k=k
-            )
-            for g in groups
-        ]
-        rows.append(
-            {
-                "scorer": scorer,
-                f"ndcg@{k}": float(np.mean(values)) if values else None,
-                "jobs": len(values),
-            }
-        )
-    return pd.DataFrame(rows)
 
 
 def extraction_prf(predicted: list[set[str]], gold: list[set[str]]) -> tuple[float, float, float]:
@@ -146,19 +138,20 @@ def _resources():
     return load_models(), load_nlp(), data.load_skill_dictionary()
 
 
-def compute_raws(pairs: pd.DataFrame, cache: Path, forms=FORMS, k: int = 5) -> list:
+def compute_raws(pairs: pd.DataFrame, cache: Path, k: int = 5) -> list:
     if cache.exists():
-        return pickle.loads(cache.read_bytes())
-    models, nlp, skills = _resources()
-    raws = []
-    for i, (resume, job) in enumerate(zip(pairs["resume"], pairs["job"], strict=True), 1):
-        raws.append(
-            run_models(resume, job, models=models, nlp=nlp, skills=skills, k=k, forms=forms)
-        )
-        if i % 100 == 0 or i == len(pairs):
-            print(f"  {cache.stem}: {i}/{len(pairs)} pairs", flush=True)
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_bytes(pickle.dumps(raws))
+        raws = pickle.loads(cache.read_bytes())
+    else:
+        models, nlp, skills = _resources()
+        raws = []
+        for i, (resume, job) in enumerate(zip(pairs["resume"], pairs["job"], strict=True), 1):
+            raws.append(run_models(resume, job, models=models, nlp=nlp, skills=skills, k=k))
+            if i % 100 == 0 or i == len(pairs):
+                print(f"  {cache.stem}: {i}/{len(pairs)} pairs", flush=True)
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_bytes(pickle.dumps(raws))
+    for raw, resume, job in zip(raws, pairs["resume"], pairs["job"], strict=True):
+        raw.resume_words, raw.job_words = len(resume.split()), len(job.split())
     return raws
 
 
@@ -166,40 +159,46 @@ def stage_scores(raws: list, cfg: Config) -> pd.DataFrame:
     return pd.DataFrame([build_report(raw, cfg)["stage_scores"] for raw in raws])[list(SCORERS)]
 
 
+def final_feature_rows(raws: list, cfg: Config) -> list[dict[str, float]]:
+    plain = replace(cfg, final_weights=None)
+    reports = [build_report(raw, plain) for raw in raws]
+    return [
+        pipeline_features(r["stage_scores"], r["counts"], raw)
+        for raw, r in zip(raws, reports, strict=True)
+    ]
+
+
+def fit_final_step(rows: list[dict[str, float]], labels) -> dict:
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.preprocessing import StandardScaler
+
+    x = np.array([[row[f] for f in FINAL_FEATURES] for row in rows])
+    scaler = StandardScaler().fit(x)
+    model = LogisticRegression(max_iter=2000, class_weight="balanced")
+    model.fit(scaler.transform(x), np.asarray(labels))
+    return {
+        "features": list(FINAL_FEATURES),
+        "mean": np.round(scaler.mean_, 6).tolist(),
+        "scale": np.round(scaler.scale_, 6).tolist(),
+        "coef": np.round(model.coef_, 6).tolist(),
+        "intercept": np.round(model.intercept_, 6).tolist(),
+    }
+
+
 def tune_config(raws: list, labels, base: Config) -> tuple[Config, float]:
     labels = np.asarray(labels)
     best, best_cfg = -1.0, base
-    for form, support, partial in product(FORMS, (0.3, 0.4, 0.5, 0.6, 0.7), (0.1, 0.2, 0.3, 0.5)):
-        cfg = replace(
-            base, hypothesis_form=form, support_threshold=support, partial_threshold=partial
-        )
-        combined = stage_scores(raws, cfg)["combined"].to_numpy() * 100
-        cuts = select_cuts(combined, labels)
-        f1 = f1_score(labels, apply_cuts(combined, cuts), average="macro", zero_division=0)
+    for cover, partial in product((0.5, 0.6, 0.7, 0.8, 0.9), (0.05, 0.1, 0.2, 0.3, 0.5)):
+        if partial >= cover:
+            continue
+        cfg = replace(base, cover_threshold=cover, partial_threshold=partial)
+        rows = final_feature_rows(raws, cfg)
+        weights = fit_final_step(rows, labels)
+        predicted = [int(np.argmax(final_probabilities(row, weights))) for row in rows]
+        f1 = f1_score(labels, predicted, average="macro", zero_division=0)
         if f1 > best:
-            lo = max(0.0, min(100.0, cuts[0]))
-            hi = max(lo, min(100.0, cuts[1]))
-            best, best_cfg = f1, replace(cfg, label_thresholds=(round(lo, 2), round(hi, 2)))
+            best, best_cfg = f1, replace(cfg, final_weights=weights)
     return best_cfg, best
-
-
-def secondary_pairs(jobs: int, per_job: int, seed: int) -> pd.DataFrame:
-    cv, job, matches = data.load_matching()
-    rng = np.random.default_rng(seed)
-    counts = matches.groupby("job_id").size()
-    eligible = np.sort(counts[counts >= 10].index.to_numpy())
-    chosen = rng.choice(eligible, size=min(jobs, len(eligible)), replace=False)
-    picked = (
-        matches[matches["job_id"].isin(chosen)]
-        .sample(frac=1, random_state=seed)
-        .groupby("job_id")
-        .head(per_job)
-    )
-    return (
-        picked.merge(cv[["candidate_id", "resume_text"]], on="candidate_id")
-        .merge(job[["job_id", "job_description"]], on="job_id")
-        .rename(columns={"resume_text": "resume", "job_description": "job"})
-    )
 
 
 def extraction_check() -> tuple[float, float, float, int]:
@@ -243,11 +242,7 @@ def gold_check(cfg: Config, path: Path = GOLD_PATH) -> pd.DataFrame | None:
     models, _, _ = _resources()
     pairs = list(zip(gold["requirement"], gold["evidence"], strict=True))
     cross = [sigmoid(x) for x in models.cross.predict(pairs, show_progress_bar=False).tolist()]
-    predictions = {"cross_encoder": [c >= cfg.partial_threshold for c in cross]}
-    for form in FORMS:
-        probs = nli_probs([(e, hypothesis(r, form)) for r, e in pairs], models.nli)
-        predictions[f"nli_{form}"] = [p["entailment"] >= cfg.support_threshold for p in probs]
-    return gold_metrics(gold, predictions)
+    return gold_metrics(gold, {"cross_encoder": [c >= cfg.cover_threshold for c in cross]})
 
 
 def _markdown(df: pd.DataFrame) -> str:
@@ -263,16 +258,19 @@ def run(
     out_dir: Path = Path("results"),
     tune: bool = False,
     train_sample: int = 1000,
-    jobs: int = 50,
-    per_job: int = 40,
     gold_pairs: int = 30,
+    no_overlap: bool = False,
 ) -> dict:
-    from .match import BI_MODEL, CROSS_MODEL, NLI_MODEL, model_tag
+    from .match import BI_MODEL, CROSS_MODEL, model_tag
 
     out_dir = Path(out_dir)
     cache = out_dir / "cache" / model_tag()
     test = data.load_fit_pairs("test", sample=sample, seed=seed)
     train = data.load_fit_pairs("train", sample=train_sample, seed=seed)
+    if no_overlap:
+        from .experiments import fair_pairs
+
+        train, test = fair_pairs(train, test)
     print(f"Primary benchmark: {len(test)} test pairs, {len(train)} train pairs")
     train_raws = compute_raws(train, cache / f"train_{len(train)}_{seed}.pkl")
     test_raws = compute_raws(test, cache / f"test_{len(test)}_{seed}.pkl")
@@ -284,40 +282,25 @@ def run(
         print(f"Tuned config saved (train macro-F1 {train_f1:.3f}): {asdict(cfg)}")
 
     test_scores = stage_scores(test_raws, cfg)
+    app = {}
+    if cfg.final_weights:
+        app["combined"] = np.array(
+            [FIT_LABELS.index(build_report(raw, cfg)["label"]) for raw in test_raws]
+        )
     primary, cuts = primary_metrics(
         with_baselines(stage_scores(train_raws, cfg), seed),
         train["label"],
         with_baselines(test_scores, seed + 1),
         test["label"],
+        app,
     )
     primary = primary.round(DECIMALS)
     primary.to_csv(out_dir / "primary.csv", index=False)
     confusion = confusion_table(
-        test["label"], apply_cuts(test_scores["combined"].fillna(0), cuts["combined"])
+        test["label"],
+        app.get("combined", apply_cuts(test_scores["combined"].fillna(0), cuts["combined"])),
     )
     confusion.to_csv(out_dir / "confusion.csv", index=False)
-
-    form_rows = []
-    for form in FORMS:
-        f_cfg = replace(cfg, hypothesis_form=form)
-        table, _ = primary_metrics(
-            stage_scores(train_raws, f_cfg)[["nli_coverage", "combined"]],
-            train["label"],
-            stage_scores(test_raws, f_cfg)[["nli_coverage", "combined"]],
-            test["label"],
-        )
-        form_rows.append(table.assign(hypothesis_form=form))
-    forms = pd.concat(form_rows).round(DECIMALS)
-    forms.to_csv(out_dir / "hypothesis_forms.csv", index=False)
-
-    print(f"Secondary benchmark: {jobs} jobs, up to {per_job} candidates each")
-    sec = secondary_pairs(jobs, per_job, seed)
-    sec_raws = compute_raws(
-        sec, cache / f"secondary_{jobs}_{per_job}_{seed}.pkl", forms=(cfg.hypothesis_form,)
-    )
-    sec_scores = pd.concat([sec.reset_index(drop=True), stage_scores(sec_raws, cfg)], axis=1)
-    secondary = ndcg_by_job(sec_scores, SCORERS).round(DECIMALS)
-    secondary.to_csv(out_dir / "secondary.csv", index=False)
 
     precision, recall, f1, n_jobs = extraction_check()
     extraction = pd.DataFrame(
@@ -336,13 +319,11 @@ def run(
         "seed": seed,
         "sample_size": len(test),
         "train_sample_size": len(train),
-        "secondary_jobs": jobs,
-        "secondary_candidates_per_job": per_job,
         "datasets": {
             data.FIT_DATASET: data.FIT_REVISION,
             data.MATCH_DATASET: data.MATCH_REVISION,
         },
-        "models": {"bi_encoder": BI_MODEL, "cross_encoder": CROSS_MODEL, "nli": NLI_MODEL},
+        "models": {"bi_encoder": BI_MODEL, "cross_encoder": CROSS_MODEL},
         "config": asdict(cfg),
         "label_order": list(FIT_LABELS),
         "train_cuts": {
@@ -362,10 +343,6 @@ def run(
         _markdown(primary),
         "## Confusion matrix (combined scorer, test split)",
         _markdown(confusion),
-        "## NLI hypothesis forms",
-        _markdown(forms),
-        "## Secondary benchmark (NDCG@10, partly circular)",
-        _markdown(secondary),
         "## Skill extraction vs job.csv clean_skills (silver)",
         _markdown(extraction),
     ]

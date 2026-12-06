@@ -7,27 +7,25 @@ from ats_analyzer.report import (
     overall_score,
     requirement_status,
 )
-from ats_analyzer.verify import Verdict
 
-CFG = Config()
-
-
-def test_supported_is_covered():
-    assert requirement_status(Verdict("supported", 1, 0.9, 0.0), 0.2, False, CFG) == "covered"
+CFG = Config(cover_threshold=0.8, partial_threshold=0.5)
 
 
-def test_similar_but_unproven_is_partial():
-    assert requirement_status(Verdict("unsupported", 1, 0.2, 0.1), 0.95, False, CFG) == "partial"
+def test_strong_relevance_is_covered():
+    assert requirement_status(0.95, False, CFG) == "covered"
+
+
+def test_middling_relevance_is_partial():
+    assert requirement_status(0.6, False, CFG) == "partial"
 
 
 def test_keyword_hit_is_partial():
-    assert requirement_status(Verdict("unsupported", 1, 0.2, 0.1), 0.01, True, CFG) == "partial"
+    assert requirement_status(0.01, True, CFG) == "partial"
 
 
 def test_nothing_is_missing():
-    assert (
-        requirement_status(Verdict("unsupported", None, None, None), None, False, CFG) == "missing"
-    )
+    assert requirement_status(None, False, CFG) == "missing"
+    assert requirement_status(0.2, False, CFG) == "missing"
 
 
 def test_strong_resume_scores_100():
@@ -69,9 +67,20 @@ def test_missing_qualifications_no_duplicates():
 
 def test_config_round_trips(tmp_path):
     path = tmp_path / "config.json"
-    cfg = Config(support_threshold=0.6, label_thresholds=(35.0, 65.0))
+    cfg = Config(cover_threshold=0.7, label_thresholds=(35.0, 65.0))
     cfg.save(path)
     assert Config.load(path) == cfg
+
+
+def test_config_ignores_old_evidence_checker_settings(tmp_path):
+    import json
+
+    path = tmp_path / "config.json"
+    path.write_text(
+        json.dumps({"hypothesis_form": "raw", "support_threshold": 0.5, "partial_threshold": 0.3}),
+        encoding="utf-8",
+    )
+    assert Config.load(path) == Config(partial_threshold=0.3)
 
 
 def make_raw():
@@ -93,10 +102,7 @@ def make_raw():
         [Candidate(0, 0.7, 4.0), Candidate(1, 0.1, -9.0)],
         [Candidate(1, 0.05, -10.0), Candidate(0, 0.02, -11.0)],
     ]
-    p = {"entailment": 0.9, "neutral": 0.05, "contradiction": 0.05}
-    q = {"entailment": 0.02, "neutral": 0.9, "contradiction": 0.08}
-    probs = {"template": [[p, q], [q, q]]}
-    return Raw(reqs, units, job_ents, res_ents, cands, probs, 0.42)
+    return Raw(reqs, units, job_ents, res_ents, cands, 0.42)
 
 
 def test_build_report_statuses_and_evidence():
@@ -106,7 +112,8 @@ def test_build_report_statuses_and_evidence():
     first, second = report["requirements"]
     assert first["status"] == "covered"
     assert first["evidence"] == "Wrote Python services for five years"
-    assert set(first["scores"]) >= {"bi", "cross", "cross_prob", "entailment", "contradiction"}
+    assert set(first["scores"]) == {"bi", "cross", "cross_prob"}
+    assert "nli" not in first
     assert second["status"] == "missing"
     assert report["missing_qualifications"] == ["Terraform"]
     assert report["keyword_overlap"]["missing"] == ["terraform"]
@@ -122,7 +129,8 @@ def test_build_report_score_and_stage_scores():
     assert stages["keyword_overlap"] == 0.5
     assert stages["sbert_document"] == 0.42
     assert stages["sbert_requirements"] == pytest.approx((0.7 + 0.05) / 2)
-    assert stages["nli_coverage"] == 0.5
+    assert stages["strong_matches"] == 0.5
+    assert "nli_coverage" not in stages
     assert 0 < stages["cross_requirements"] < 1
 
 
@@ -134,13 +142,41 @@ def test_build_report_is_json_serializable():
     json.dumps(build_report(make_raw(), CFG))
 
 
-def test_build_report_with_unknown_form_fails():
+WEIGHTS = {
+    "features": ["strong_matches"],
+    "mean": [0.0],
+    "scale": [1.0],
+    "coef": [[-5.0], [0.0], [5.0]],
+    "intercept": [0.0, 0.0, 0.0],
+}
+
+
+def test_learned_final_step_picks_label_and_score():
     from dataclasses import replace
 
     from ats_analyzer.report import build_report
 
-    with pytest.raises(KeyError):
-        build_report(make_raw(), replace(CFG, hypothesis_form="raw"))
+    report = build_report(make_raw(), replace(CFG, final_weights=WEIGHTS))
+    probs = report["final_probabilities"]
+    assert sum(probs.values()) == pytest.approx(1)
+    assert max(probs, key=probs.get) == report["label"] == "Good Fit"
+    expected = 100 * (probs["Good Fit"] + 0.5 * probs["Potential Fit"])
+    assert report["overall_score"] == pytest.approx(expected, abs=0.01)
+    assert report["stage_scores"]["combined"] == pytest.approx(report["overall_score"] / 100)
+
+
+def test_fixed_formula_without_learned_weights():
+    from ats_analyzer.report import build_report
+
+    report = build_report(make_raw(), CFG)
+    assert report["final_probabilities"] is None
+
+
+def test_config_with_learned_weights_round_trips(tmp_path):
+    path = tmp_path / "config.json"
+    cfg = Config(final_weights=WEIGHTS)
+    cfg.save(path)
+    assert Config.load(path) == cfg
 
 
 def fake_classifier(monkeypatch, probs):
@@ -223,3 +259,17 @@ def test_analyze_default_classifier_missing_gives_null(monkeypatch):
         report.analyze("r", "j", models=None, nlp=None, skills={}, cfg=CFG)["trained_fit"] is None
     )
     assert seen == [None]
+
+
+def test_final_step_sees_resume_and_job_length():
+    import math
+
+    from ats_analyzer.report import build_report, pipeline_features
+
+    raw = make_raw()
+    raw.resume_words, raw.job_words = 99, 9
+    report = build_report(raw, CFG)
+    features = pipeline_features(report["stage_scores"], report["counts"], raw)
+    assert features["requirements"] == 2
+    assert features["resume_words"] == pytest.approx(math.log1p(99))
+    assert features["job_words"] == pytest.approx(math.log1p(9))

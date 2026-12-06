@@ -148,7 +148,7 @@ test('shows every results section', async ({ page }) => {
 test('shows the experiments table, and charts', async ({ page }) => {
   await page.goto('/experiments')
   const table = page.getByRole('table', { name: 'Experiments' })
-  await expect(table).toContainText('Our pipeline, untrained (zero-shot)')
+  await expect(table).toContainText('Our pipeline in the app (MiniLM)')
   await expect(table.locator('tr.best')).toContainText('Large AI model trained on our data')
   await expect(table.getByText('ignores job')).toHaveCount(2)
   const swap = page.getByRole('region', { name: 'Wrong-job test' })

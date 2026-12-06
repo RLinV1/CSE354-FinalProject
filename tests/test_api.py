@@ -125,7 +125,7 @@ def test_results_returns_tables_as_rows(client, monkeypatch, tmp_path):
     }
     assert "synthetic_pairs" not in body
     assert "synthetic_requirements" not in body
-    for name in ("hypothesis_forms", "secondary", "extraction", "gold"):
+    for name in ("extraction", "gold"):
         assert body[name] is None
 
 
@@ -137,8 +137,6 @@ def test_results_unavailable_without_primary(client, monkeypatch, tmp_path):
         "metadata": None,
         "primary": None,
         "confusion": None,
-        "hypothesis_forms": None,
-        "secondary": None,
         "extraction": None,
         "gold": None,
     }
@@ -148,10 +146,13 @@ def test_experiments_lists_records_histories_and_reference(client, monkeypatch, 
     from ats_analyzer.experiments import save_experiment
 
     write_results(tmp_path)
-    folder = tmp_path / "experiments"
-    save_experiment(folder, "tfidf_both", {"test": {"macro_f1": 0.4, "roc_auc": math.nan}})
+    old = tmp_path / "experiments"
+    fair = tmp_path / "no_overlap"
+    save_experiment(old, "tfidf_both", {"test": {"macro_f1": 0.44}})
+    save_experiment(old, "finetune_modernbert_nli", {"test": {"macro_f1": 0.456}})
+    save_experiment(fair, "tfidf_both", {"test": {"macro_f1": 0.4, "roc_auc": math.nan}})
     save_experiment(
-        folder,
+        fair,
         "finetune_deberta",
         {
             "test": {"macro_f1": 0.6},
@@ -167,6 +168,10 @@ def test_experiments_lists_records_histories_and_reference(client, monkeypatch, 
     assert rows["tfidf_both"]["macro_f1"] == 0.4
     assert rows["tfidf_both"]["roc_auc"] is None
     assert rows["finetune_deberta"]["roc_auc"] is None
+    assert {r["name"]: r["macro_f1"] for r in body["old_split"]} == {
+        "tfidf_both": 0.44,
+        "finetune_modernbert_nli": 0.456,
+    }
     assert body["histories"] == [
         {"name": "finetune_deberta", "epoch": 1, "macro_f1": 0.5},
         {"name": "finetune_deberta", "epoch": 2, "macro_f1": 0.6},
@@ -183,6 +188,7 @@ def test_experiments_empty_without_results(client, monkeypatch, tmp_path):
     monkeypatch.setenv("ATS_RESULTS_DIR", str(tmp_path / "missing"))
     assert client.get("/api/experiments").json() == {
         "experiments": [],
+        "old_split": [],
         "histories": [],
         "reference": [],
         "skills": [],

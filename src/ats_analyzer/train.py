@@ -34,7 +34,7 @@ def default_model_dir() -> Path:
     if "ATS_MODEL_DIR" in os.environ:
         return Path(os.environ["ATS_MODEL_DIR"])
     root = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".cache"))
-    return root / "cse354" / "fit-classifier-large"
+    return root / "cse354" / "fit-classifier-large-no-overlap"
 
 
 def job_disjoint_split(
@@ -45,24 +45,37 @@ def job_disjoint_split(
     return df.iloc[train_idx], df.iloc[val_idx]
 
 
+def _shuffled(values, rng) -> np.ndarray:
+    values = np.array(sorted(set(values)), dtype=object)
+    rng.shuffle(values)
+    return values
+
+
+def held_out_resumes(
+    train: pd.DataFrame, test: pd.DataFrame, test_frac: float = 0.25, seed: int = 0
+) -> set[str]:
+    resumes = _shuffled([*train["resume"], *test["resume"]], np.random.default_rng(seed))
+    return set(resumes[: int(test_frac * len(resumes))])
+
+
 def resume_disjoint_split(
     train: pd.DataFrame,
     test: pd.DataFrame,
     test_frac: float = 0.25,
-    practice_frac: float = 0.15,
+    practice_frac: float = 0.2,
+    practice_job_frac: float = 0.25,
     seed: int = 0,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    resumes = np.array(sorted(set(train["resume"]) | set(test["resume"])), dtype=object)
-    np.random.default_rng(seed).shuffle(resumes)
+    rng = np.random.default_rng(seed)
+    resumes = _shuffled([*train["resume"], *test["resume"]], rng)
+    jobs = _shuffled(train["job"], rng)
     n_test, n_practice = int(test_frac * len(resumes)), int(practice_frac * len(resumes))
     held = set(resumes[:n_test])
     practice = set(resumes[n_test : n_test + n_practice])
+    practice_jobs = set(jobs[: int(practice_job_frac * len(jobs))])
     rest = train[~train["resume"].isin(held)]
-    return (
-        rest[~rest["resume"].isin(practice)],
-        rest[rest["resume"].isin(practice)],
-        test[test["resume"].isin(held)],
-    )
+    by_resume, by_job = rest["resume"].isin(practice), rest["job"].isin(practice_jobs)
+    return rest[~by_resume & ~by_job], rest[by_resume & by_job], test[test["resume"].isin(held)]
 
 
 def classifier_metrics(labels, probs) -> dict[str, float]:

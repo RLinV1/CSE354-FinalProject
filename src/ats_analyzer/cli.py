@@ -53,7 +53,13 @@ def run_analyze(args) -> int:
 def run_evaluate(args) -> int:
     from .evaluate import run
 
-    run(sample=args.sample, seed=args.seed, out_dir=Path(args.out_dir), tune=args.tune)
+    run(
+        sample=args.sample,
+        seed=args.seed,
+        out_dir=Path(args.out_dir),
+        tune=args.tune,
+        no_overlap=args.no_overlap,
+    )
     return 0
 
 
@@ -94,6 +100,9 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--seed", type=int, default=0)
     e.add_argument("--out-dir", default="results")
     e.add_argument("--tune", action="store_true", help="re-select thresholds on the train split")
+    e.add_argument(
+        "--no-overlap", action="store_true", help="test on resumes never seen in training"
+    )
     e.set_defaults(func=run_evaluate)
 
     x = sub.add_parser("experiment", help="run one named experiment and save its record")

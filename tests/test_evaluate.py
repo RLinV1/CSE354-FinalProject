@@ -6,7 +6,6 @@ from ats_analyzer.evaluate import (
     apply_cuts,
     extraction_prf,
     gold_metrics,
-    ndcg_by_job,
     primary_metrics,
     select_cuts,
 )
@@ -42,20 +41,11 @@ def test_primary_metrics_perfect_scorer():
     assert row["macro_f1"] == pytest.approx(1.0)
 
 
-def test_ndcg_by_job_known_values():
-    df = pd.DataFrame(
-        {
-            "job_id": [1] * 3 + [2] * 3 + [3] * 2,
-            "final_score": [3, 2, 1, 3, 2, 1, 1, 0],
-            "s": [0.9, 0.5, 0.1, 0.1, 0.5, 0.9, 0.2, 0.1],
-        }
-    )
-    result = ndcg_by_job(df, ["s"], k=10, min_candidates=3)
-    reversed_job = (1 / np.log2(2) + 2 / np.log2(3) + 3 / np.log2(4)) / (
-        3 / np.log2(2) + 2 / np.log2(3) + 1 / np.log2(4)
-    )
-    assert result.loc[0, "jobs"] == 2
-    assert result.loc[0, "ndcg@10"] == pytest.approx((1.0 + reversed_job) / 2)
+def test_primary_metrics_use_given_labels_instead_of_cuts():
+    labels = np.array([0, 1, 2] * 10)
+    scores = pd.DataFrame({"combined": np.zeros(30)})
+    table, _ = primary_metrics(scores, labels, scores, labels, labels={"combined": labels})
+    assert table.iloc[0]["macro_f1"] == pytest.approx(1.0)
 
 
 def test_extraction_prf_micro_counts():
@@ -90,17 +80,18 @@ def test_tiny_run_is_reproducible(tmp_path, monkeypatch):
     from ats_analyzer.evaluate import BASELINES, SCORERS, run
 
     monkeypatch.chdir(tmp_path)
-    kwargs = dict(sample=20, seed=3, train_sample=20, jobs=2, per_job=10, gold_pairs=2)
+    kwargs = dict(sample=20, seed=3, train_sample=20, gold_pairs=2)
     run(out_dir=tmp_path / "a", **kwargs)
     run(out_dir=tmp_path / "b", **kwargs)
     primary = pd.read_csv(tmp_path / "a" / "primary.csv")
     assert list(primary["scorer"]) == [*SCORERS, *BASELINES]
-    assert primary[["spearman", "roc_auc", "macro_f1"]].notna().all().all()
+    metrics = primary.set_index("scorer")[["spearman", "roc_auc", "macro_f1"]]
+    assert pd.isna(metrics.loc["majority_class", "spearman"])
+    assert metrics.drop(index="majority_class").notna().all().all()
+    assert metrics.loc["majority_class", ["roc_auc", "macro_f1"]].notna().all()
     for name in (
         "primary.csv",
         "confusion.csv",
-        "hypothesis_forms.csv",
-        "secondary.csv",
         "extraction.csv",
     ):
         assert (tmp_path / "a" / name).read_text() == (tmp_path / "b" / name).read_text()
@@ -110,6 +101,8 @@ def test_tiny_run_is_reproducible(tmp_path, monkeypatch):
     assert meta_a == meta_b
     assert meta_a["sample_size"] == 20
     assert "synthetic" not in meta_a
+    assert "secondary_jobs" not in meta_a
+    assert not (tmp_path / "a" / "secondary.csv").exists()
     assert not list((tmp_path / "a").glob("synthetic*"))
     template = pd.read_csv(tmp_path / "data" / "gold_requirements_to_label.csv")
     assert {"requirement", "evidence", "label", "vocab_only"} <= set(template.columns)
@@ -139,3 +132,37 @@ def test_confusion_table_uses_label_names():
     assert list(table["actual"]) == ["No Fit", "Potential Fit", "Good Fit"]
     good = table.set_index("actual").loc["Good Fit"]
     assert good["Good Fit"] == 1 and good["Potential Fit"] == 1
+
+
+def test_tune_config_picks_reranker_cutoffs():
+    from ats_analyzer.evaluate import tune_config
+    from ats_analyzer.extract import Unit
+    from ats_analyzer.match import Candidate
+    from ats_analyzer.report import FINAL_FEATURES, Config, Raw
+
+    def raw(cross):
+        req = [Unit("Python", 0, "requirement")]
+        line = [Unit("Python developer", 0, "experience")]
+        return Raw(req, line, [], [], [[Candidate(0, 0.5, cross)]], 0.3)
+
+    raws = [raw(-3.0), raw(0.2), raw(3.0)] * 4
+    cfg, f1 = tune_config(raws, [0, 1, 2] * 4, Config())
+    assert f1 == 1.0
+    assert 0.05 <= cfg.partial_threshold < cfg.cover_threshold <= 0.9
+    assert cfg.final_weights["features"] == list(FINAL_FEATURES)
+    assert {"requirements", "resume_words", "job_words"} <= set(FINAL_FEATURES)
+
+
+def test_compute_raws_sets_lengths_even_on_old_caches(tmp_path):
+    import pickle
+
+    from ats_analyzer.evaluate import compute_raws
+    from ats_analyzer.report import Raw
+
+    old = Raw([], [], [], [], [], None)
+    del old.resume_words, old.job_words
+    cache = tmp_path / "old.pkl"
+    cache.write_bytes(pickle.dumps([old]))
+    pairs = pd.DataFrame({"resume": ["one two three"], "job": ["a b"]})
+    [raw] = compute_raws(pairs, cache)
+    assert (raw.resume_words, raw.job_words) == (3, 2)

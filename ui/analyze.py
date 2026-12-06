@@ -33,11 +33,8 @@ def requirement_table(report: dict) -> pd.DataFrame:
                 "Status": r["status"],
                 "Requirement": r["text"],
                 "Evidence": r["evidence"],
-                "NLI": r["nli"],
                 "SBERT": s.get("bi"),
                 "Cross-encoder": s.get("cross_prob"),
-                "Entailment": s.get("entailment"),
-                "Contradiction": s.get("contradiction"),
             }
         )
     return pd.DataFrame(rows)
@@ -49,19 +46,19 @@ def show_report(report: dict) -> None:
     score_col, label_col, covered_col = st.columns([1, 1.6, 1])
     score_col.metric("Score out of 100", f"{report['overall_score']:.1f}")
     label_col.metric("Fit", report["label"])
-    covered_col.metric("Requirements covered", f"{counts['covered']} of {total}")
+    covered_col.metric("Strong matches", f"{counts['covered']} of {total}")
 
     st.subheader("Requirements")
     st.caption(
-        "Covered: NLI found supporting evidence. Partial: similar wording or a matching "
-        "skill, but no proof. Missing: nothing relevant found."
+        "Covered: a strong match, a resume line the re-ranker rates highly. Partial: a weaker "
+        "match or a matching skill. Missing: nothing relevant found."
     )
     table = requirement_table(report)
     if table.empty:
         st.info("No requirements were found in the job description.")
     else:
         styled = table.style.map(lambda v: STATUS_COLORS.get(v, ""), subset=["Status"]).format(
-            {c: "{:.2f}" for c in ("SBERT", "Cross-encoder", "Entailment", "Contradiction")},
+            {c: "{:.2f}" for c in ("SBERT", "Cross-encoder")},
             na_rep="-",
         )
         st.dataframe(styled, hide_index=True, width="stretch")
