@@ -82,40 +82,23 @@ Differences under about 0.03 are noise.
 
 ### Results
 
-All on the 1,759 test pairs.
+All on the 1,759 test pairs. Experiment 3 comes from the `model-upgrade-8gb-v2` branch; its model weights are not in the repository.
 
-**Step-by-step checker (pipeline)**
-
-| Experiment | Models (steps 2, 3, 4) | Score | Good beats bad |
+| Type | Model | Score | Good beats bad |
 |---|---|---|---|
-| 1 | MiniLM, MiniLM, MiniLM | 0.387 | 0.592 |
-| 1, learned step weights | MiniLM, MiniLM, MiniLM | **0.400** | **0.608** |
-| 2 | BGE-large, BGE-reranker, DeBERTa-v3-large | 0.355 | 0.556 |
-| 3 | BGE-large, Qwen3 re-ranker, DeBERTa-v3-large | 0.361 | 0.539 |
+| Pipeline | Exp 1: MiniLM, MiniLM, MiniLM | 0.387 | 0.592 |
+| Pipeline | Exp 1: MiniLM, MiniLM, MiniLM, learned step weights | **0.400** | **0.608** |
+| Pipeline | Exp 2: BGE-large, BGE-reranker, DeBERTa-v3-large | 0.355 | 0.556 |
+| Pipeline | Exp 3: BGE-large, Qwen3 re-ranker, DeBERTa-v3-large | 0.361 | 0.539 |
+| Trained classifier | Exp 1: DeBERTa-v3-base | 0.430 | 0.665 |
+| Trained classifier | Exp 2: DeBERTa-v3-large (LoRA) | 0.439 | **0.702** |
+| Trained classifier | Exp 3: ModernBERT-large NLI (LoRA) | **0.456** | 0.664 |
+| Keyword match | Share of the job's skills found in the resume | 0.361 | 0.579 |
+| Comparison | Word-count model, resume only | 0.441 | 0.670 |
+| Comparison | Word-count model, resume and job | 0.436 | 0.647 |
+| Comparison | Random guessing | 0.301 | 0.485 |
 
-**Trained classifier**
-
-| Experiment | Model | Score | Good beats bad |
-|---|---|---|---|
-| 1 | DeBERTa-v3-base | 0.430 | 0.665 |
-| 2 | DeBERTa-v3-large (LoRA) | 0.439 | **0.702** |
-| 3 | ModernBERT-large NLI (LoRA) | **0.456** | 0.664 |
-
-**Keyword match only (no model)**
-
-| Method | Score | Good beats bad |
-|---|---|---|
-| Share of the job's skills found in the resume | 0.361 | 0.579 |
-
-**Simple comparisons**
-
-| Method | Score | Good beats bad |
-|---|---|---|
-| Word-count model, resume only | 0.441 | 0.670 |
-| Word-count model, resume and job | 0.436 | 0.647 |
-| Random guessing | 0.301 | 0.485 |
-
-A word-count model learns which words (like "Python" or "nurse") go with each label. Not run yet: the skill-finding models and the MiniLM, JobBERT and BGE-reranker classifiers.
+Pipeline models are listed for steps 2, 3 and 4. A word-count model learns which words (like "Python" or "nurse") go with each label. Not run yet: the skill-finding models and the MiniLM, JobBERT and BGE-reranker classifiers.
 
 ### What we learned
 
@@ -124,34 +107,6 @@ A word-count model learns which words (like "Python" or "nurse") go with each la
 - **Bigger checker models made the checker worse.** Experiments 2 and 3 score below the small MiniLM checker and below keyword matching alone. Evidence checking (DeBERTa-v3-large) is worse than a coin flip (0.480).
 - **Bigger trained models rank better, not label better.** DeBERTa-v3-large ranks best (0.702), but every classifier's Score is within noise of the resume-only word-count model.
 - **Training the large model took three fixes:** load it in full precision (half precision turned weights into "not a number"), skip updates that would break the weights, and put its labels in our order (raised the first-pass practice Score from 0.242 to 0.370).
-
-### Experiment 3: models for an 8 GB GPU
-
-From the `model-upgrade-8gb-v2` branch. It tried Qwen3 models (0.6B) in the checker, a zero-shot DeBERTa-v3-large evidence checker, and ModernBERT-large NLI (395M) as the trained model, reading up to 2,048 tokens instead of 512. Model weights are not in the repository.
-
-Model swaps (400 test pairs):
-
-| Checker models | Score | Good beats bad |
-|---|---|---|
-| BGE-large, BGE-reranker, DeBERTa-v3-large (baseline) | 0.333 | 0.506 |
-| Step 2: Qwen3-Embedding | 0.324 | 0.515 |
-| Step 3: Qwen3 re-ranker | 0.366 | 0.503 |
-| Step 4: zero-shot DeBERTa-v3-large | 0.339 | 0.527 |
-
-Each step on all test pairs, Experiment 1 → 8 GB set:
-
-| Step | Score | Good beats bad |
-|---|---|---|
-| Whole resume vs whole job (MiniLM → BGE-large) | 0.341 → 0.361 | 0.555 → 0.608 |
-| Re-ranking (MiniLM → Qwen3) | 0.355 → 0.378 | 0.541 → 0.581 |
-| Each requirement vs its closest line | 0.344 → 0.341 | 0.535 → 0.541 |
-| Checking the evidence (MiniLM → DeBERTa-v3-large) | 0.333 → 0.328 | 0.531 → 0.493 |
-| Matching skill words | 0.361 → 0.370 | 0.579 → 0.571 |
-| All steps combined | 0.387 → 0.361 | 0.592 → 0.539 |
-
-- Bigger models help single steps, but the combined checker got worse; evidence checking falls below a coin flip.
-- ModernBERT has the best Score (0.456), within noise of the resume-only word-count model, and ranks worse than DeBERTa-v3-large. With the wrong job it drops to 0.352.
-- The blend ranks best (0.767), partly from the word-count model memorising resumes.
 
 ### How the trained model is trained
 
