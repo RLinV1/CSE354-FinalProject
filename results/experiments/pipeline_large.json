@@ -1,0 +1,76 @@
+{
+  "name": "pipeline_large",
+  "title": "Our pipeline with large models (BGE + DeBERTa-v3-large)",
+  "why": "The same step-by-step checker with the biggest models that fit a 6 GB GPU.",
+  "date": "2026-12-05",
+  "job_blind": false,
+  "test": {
+    "accuracy": 0.3712,
+    "spearman": 0.0953,
+    "roc_auc": 0.5558,
+    "macro_f1": 0.3549
+  },
+  "stages": [
+    {
+      "scorer": "keyword_overlap",
+      "accuracy": 0.4088,
+      "spearman": 0.1312,
+      "roc_auc": 0.5789,
+      "macro_f1": 0.3613
+    },
+    {
+      "scorer": "sbert_document",
+      "accuracy": 0.3934,
+      "spearman": 0.1874,
+      "roc_auc": 0.6073,
+      "macro_f1": 0.3624
+    },
+    {
+      "scorer": "sbert_requirements",
+      "accuracy": 0.4173,
+      "spearman": 0.0478,
+      "roc_auc": 0.5215,
+      "macro_f1": 0.3348
+    },
+    {
+      "scorer": "cross_requirements",
+      "accuracy": 0.4122,
+      "spearman": 0.0958,
+      "roc_auc": 0.5632,
+      "macro_f1": 0.3357
+    },
+    {
+      "scorer": "nli_coverage",
+      "accuracy": 0.3678,
+      "spearman": -0.023,
+      "roc_auc": 0.4799,
+      "macro_f1": 0.326
+    },
+    {
+      "scorer": "combined",
+      "accuracy": 0.3712,
+      "spearman": 0.0953,
+      "roc_auc": 0.5558,
+      "macro_f1": 0.3549
+    }
+  ],
+  "models": {
+    "bi_encoder": "BAAI/bge-large-en-v1.5",
+    "cross_encoder": "BAAI/bge-reranker-v2-m3",
+    "nli": "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli"
+  },
+  "config": {
+    "k": 5,
+    "hypothesis_form": "raw",
+    "support_threshold": 0.3,
+    "contradiction_threshold": 0.5,
+    "partial_threshold": 0.1,
+    "coverage_weight": 0.7,
+    "label_thresholds": [
+      22.47,
+      36.29
+    ]
+  },
+  "test_pairs": 1759,
+  "train_pairs": 1000
+}

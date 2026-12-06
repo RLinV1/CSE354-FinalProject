@@ -81,34 +81,49 @@ Differences under about 0.03 are noise.
 | Training / practice split | 85 / 15 | 80 / 20 by job | 80 / 20 by job |
 | Comparing models | each on all test pairs | each on all test pairs | one model swapped at a time, 400 test pairs |
 
-### Results so far
+### Results
 
-| Model | Score | Good beats bad |
+All on the 1,759 test pairs.
+
+**Step-by-step checker (pipeline)**
+
+| Experiment | Models (steps 2, 3, 4) | Score | Good beats bad |
+|---|---|---|---|
+| 1 | MiniLM, MiniLM, MiniLM | 0.387 | 0.592 |
+| 1, learned step weights | MiniLM, MiniLM, MiniLM | **0.400** | **0.608** |
+| 2 | BGE-large, BGE-reranker, DeBERTa-v3-large | 0.355 | 0.556 |
+| 3 | BGE-large, Qwen3 re-ranker, DeBERTa-v3-large | 0.361 | 0.539 |
+
+**Trained classifier**
+
+| Experiment | Model | Score | Good beats bad |
+|---|---|---|---|
+| 1 | DeBERTa-v3-base | 0.430 | 0.665 |
+| 2 | DeBERTa-v3-large (LoRA) | 0.439 | **0.702** |
+| 3 | ModernBERT-large NLI (LoRA) | **0.456** | 0.664 |
+
+**Keyword match only (no model)**
+
+| Method | Score | Good beats bad |
 |---|---|---|
-| **Experiment 1** | | |
-| Checker with small models (MiniLM) | 0.387 | 0.592 |
-| Checker that learned how much each step counts | 0.400 | 0.608 |
-| Trained model: DeBERTa-v3-base | 0.430 | 0.665 |
-| **Experiment 2** | | |
-| Checker with large models | *queued* | *queued* |
-| Trained model: DeBERTa-v3-large | 0.439 | 0.702 |
-| Skill finding, other trained models | *queued* | |
-| **Experiment 3** (branch `model-upgrade-8gb-v2`) | | |
-| Checker with the 8 GB model set | 0.361 | 0.539 |
-| Trained model: ModernBERT-large NLI | **0.456** | 0.664 |
-| ModernBERT plus simpler models, blended | 0.452 | **0.767** |
-| **Simple comparisons** | | |
+| Share of the job's skills found in the resume | 0.361 | 0.579 |
+
+**Simple comparisons**
+
+| Method | Score | Good beats bad |
+|---|---|---|
 | Word-count model, resume only | 0.441 | 0.670 |
 | Word-count model, resume and job | 0.436 | 0.647 |
 | Random guessing | 0.301 | 0.485 |
 
-A word-count model learns which words (like "Python" or "nurse") go with each label.
+A word-count model learns which words (like "Python" or "nurse") go with each label. Not run yet: the skill-finding models and the MiniLM, JobBERT and BGE-reranker classifiers.
 
 ### What we learned
 
-- **Labels follow the resume more than the job.** 99.9% of test resumes also appear in training, so the resume-only word-count model (0.441) beats most real models. With the wrong job, DeBERTa-v3-large falls from 0.439 to 0.328, so it does read the job.
-- **Bigger trained models rank better, not label better.** DeBERTa-v3-large ranks well (0.702) but its Score is within noise of the base model's.
-- **Labels are noisy.** A resume gets its usual label only 57% of the time across jobs, which caps every model.
+- **Resumes repeat between training and test.** 99.9% of test resumes are also in training, so the resume-only word-count model (0.441) beats most real models by memorising them. Test jobs never appear in training.
+- **The resume alone predicts the label 57% of the time;** the job decides the rest. With the wrong job, DeBERTa-v3-large falls from 0.439 to 0.328, so it does read the job.
+- **Bigger checker models made the checker worse.** Experiments 2 and 3 score below the small MiniLM checker and below keyword matching alone. Evidence checking (DeBERTa-v3-large) is worse than a coin flip (0.480).
+- **Bigger trained models rank better, not label better.** DeBERTa-v3-large ranks best (0.702), but every classifier's Score is within noise of the resume-only word-count model.
 - **Training the large model took three fixes:** load it in full precision (half precision turned weights into "not a number"), skip updates that would break the weights, and put its labels in our order (raised the first-pass practice Score from 0.242 to 0.370).
 
 ### Experiment 3: models for an 8 GB GPU
