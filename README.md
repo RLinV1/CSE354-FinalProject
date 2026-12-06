@@ -62,7 +62,6 @@ Pairs (one resume, one job, one label) come from `cnamuangtoun/resume-job-descri
 |---|---|---|---|
 | **Score** (macro-F1) | Share of right labels, each label counted equally. The main number. | ~0.33 | 1.0 |
 | **Good beats bad** (ROC-AUC) | How often a Good Fit pair scores above a No Fit pair | 0.5 | 1.0 |
-| **Drop with wrong job** | Score lost when each resume gets a random other job; near 0 means the model ignores the job | - | - |
 
 Differences under about 0.03 are noise.
 
