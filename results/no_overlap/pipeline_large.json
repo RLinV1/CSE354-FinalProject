@@ -1,14 +1,16 @@
 {
   "name": "pipeline_large",
   "title": "Pipeline, BGE-large, re-ranker decides",
-  "why": "The same checker with BGE-large and BGE-reranker-v2-m3.",
+  "why": "The same pipeline with BGE-large and BGE-reranker-v2-m3.",
   "date": "2026-12-06",
   "job_blind": false,
   "test": {
-    "accuracy": 0.3803,
-    "spearman": 0.2308,
-    "roc_auc": 0.642,
-    "macro_f1": 0.3448
+    "accuracy": 0.4272,
+    "spearman": 0.2368,
+    "roc_auc": 0.6505,
+    "macro_f1": 0.4054,
+    "precision": 0.4048,
+    "recall": 0.4065
   },
   "stages": [
     {
@@ -16,42 +18,54 @@
       "accuracy": 0.4343,
       "spearman": 0.1629,
       "roc_auc": 0.6049,
-      "macro_f1": 0.3859
+      "macro_f1": 0.3859,
+      "precision": 0.3949,
+      "recall": 0.3954
     },
     {
       "scorer": "sbert_document",
       "accuracy": 0.4085,
       "spearman": 0.2571,
       "roc_auc": 0.6574,
-      "macro_f1": 0.3704
+      "macro_f1": 0.3704,
+      "precision": 0.3744,
+      "recall": 0.3769
     },
     {
       "scorer": "sbert_requirements",
       "accuracy": 0.3967,
       "spearman": 0.099,
       "roc_auc": 0.5653,
-      "macro_f1": 0.35
+      "macro_f1": 0.35,
+      "precision": 0.3515,
+      "recall": 0.3534
     },
     {
       "scorer": "cross_requirements",
       "accuracy": 0.4178,
       "spearman": 0.1282,
       "roc_auc": 0.5855,
-      "macro_f1": 0.3555
+      "macro_f1": 0.3555,
+      "precision": 0.3634,
+      "recall": 0.362
     },
     {
       "scorer": "strong_matches",
-      "accuracy": 0.4789,
-      "spearman": 0.1253,
-      "roc_auc": 0.5656,
-      "macro_f1": 0.3682
+      "accuracy": 0.4695,
+      "spearman": 0.1388,
+      "roc_auc": 0.5661,
+      "macro_f1": 0.3407,
+      "precision": 0.4011,
+      "recall": 0.3749
     },
     {
       "scorer": "combined",
-      "accuracy": 0.3803,
-      "spearman": 0.2308,
-      "roc_auc": 0.642,
-      "macro_f1": 0.3448
+      "accuracy": 0.4272,
+      "spearman": 0.2368,
+      "roc_auc": 0.6505,
+      "macro_f1": 0.4054,
+      "precision": 0.4048,
+      "recall": 0.4065
     }
   ],
   "models": {
@@ -60,8 +74,8 @@
   },
   "config": {
     "k": 5,
-    "cover_threshold": 0.7,
-    "partial_threshold": 0.1,
+    "cover_threshold": 0.8,
+    "partial_threshold": 0.5,
     "coverage_weight": 0.7,
     "label_thresholds": [
       21.26,
@@ -75,59 +89,77 @@
         "cross_requirements",
         "strong_matches",
         "share_partial",
-        "share_missing"
+        "share_missing",
+        "requirements",
+        "resume_words",
+        "job_words"
       ],
       "mean": [
         0.170832,
         0.651672,
         0.616591,
         0.117388,
-        0.045031,
-        0.373487,
-        0.578833
+        0.034676,
+        0.283793,
+        0.678882,
+        11.675497,
+        6.468839,
+        5.65337
       ],
       "scale": [
         0.138511,
         0.056106,
         0.049037,
         0.140469,
-        0.122989,
-        0.247476,
-        0.265742
+        0.115948,
+        0.243639,
+        0.261377,
+        8.152316,
+        0.472365,
+        0.809227
       ],
       "coef": [
         [
-          -0.175749,
-          -0.338968,
-          -0.067205,
-          -0.018873,
-          0.234264,
-          0.411694,
-          0.398606
+          -0.224242,
+          -0.353229,
+          -0.086164,
+          -0.024738,
+          0.271691,
+          0.470972,
+          0.400913,
+          0.151562,
+          0.049347,
+          -0.030345
         ],
         [
-          0.079704,
-          0.082831,
-          -0.00203,
-          -0.186296,
-          -0.017352,
-          -0.496608,
-          -0.569091
+          0.082671,
+          0.179118,
+          0.01491,
+          -0.176496,
+          -0.03481,
+          -0.561454,
+          -0.554689,
+          -0.373885,
+          0.041568,
+          0.049448
         ],
         [
-          0.096045,
-          0.256138,
-          0.069235,
-          0.205169,
-          -0.216912,
-          0.084914,
-          0.170485
+          0.141571,
+          0.174111,
+          0.071253,
+          0.201234,
+          -0.236881,
+          0.090481,
+          0.153776,
+          0.222323,
+          -0.090915,
+          -0.019103
         ]
       ],
       "intercept": [
-        0.008042,
-        0.025452,
-        -0.033494
+        0.031276,
+        -0.003042,
+        -0.028234
       ]
     }
   },

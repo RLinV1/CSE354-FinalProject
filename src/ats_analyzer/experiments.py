@@ -65,7 +65,7 @@ EXPERIMENTS = {
     ),
     "pipeline_large": (
         "Pipeline, BGE-large, re-ranker decides",
-        "The same pipeline with BGE-large and BGE-reranker-v2-m3.",
+        "The app's pipeline with BGE-large and BGE-reranker-v2-m3 for steps 2 and 3.",
     ),
     "pipeline_large_nli": (
         "Pipeline, BGE-large, NLI decides",

@@ -50,7 +50,7 @@ Install first (see [Install](#1-install)). Each command uses the fair split (tra
 |---|---|---|
 | `uv run ats evaluate --tune --no-overlap` | Pipeline (the app): learns the step-4 cut-offs and step-5 weights from training pairs, then tests. Writes `results/primary.csv` (test), `results/primary_train.csv` (training pairs) and `results/tuning_grid.csv` (every cut-off pair tried) | about 2 min once cached |
 | `uv run ats experiment pipeline_minilm --no-overlap` | Pipeline (the app), saved as an experiment record | a few min |
-| `uv run ats experiment pipeline_large --no-overlap` | Experiment 2's pipeline (BGE-large, BGE-reranker) | about 50 min on GPU |
+| `uv run ats experiment pipeline_large --no-overlap` | Experiment 2's pipeline (BGE-large, BGE-reranker) | about 50 min on GPU the first time, about 1 min once its model outputs are cached |
 | `uv run ats train --no-overlap` | Trains the app's classifier (DeBERTa-v3-large, LoRA) | about 46 min on an RTX 3060 laptop |
 | `uv run ats experiment finetune_deberta_large --no-overlap --skip-training` | Tests the saved app classifier | minutes |
 | `uv run ats experiment finetune_deberta --no-overlap` | Trains and tests Experiment 1's classifier (DeBERTa-v3-base) | about 20 min on GPU |
@@ -173,9 +173,9 @@ Experiments 1 and 2 on both splits. Pipeline models are listed for steps 2 and 3
 | Type | Model | Score | Good beats bad | Precision | Recall |
 |---|---|---|---|---|---|
 | Pipeline | Exp 1: MiniLM, MiniLM, with resume and job length in step 5 (the app) | **0.405** | 0.676 | 0.406 | 0.404 |
+| Pipeline | Exp 2: BGE-large, BGE-reranker, with resume and job length in step 5 | **0.405** | 0.651 | 0.405 | 0.407 |
 | Pipeline | Same, plus extra step counts (separate run) | 0.398 | **0.702** | 0.400 | 0.397 |
 | Pipeline | Exp 1 without length in step 5 (earlier run) | 0.366 | 0.628 | - | - |
-| Pipeline | Exp 2: BGE-large, BGE-reranker, without length (earlier run) | 0.345 | 0.642 | - | - |
 | Pipeline | Exp 1, NLI decides, fixed 70/30 (earlier version) | 0.358 | 0.594 | - | - |
 | Pipeline | Exp 2, NLI decides, fixed 70/30 (earlier version) | 0.364 | 0.600 | - | - |
 | Trained classifier | Exp 1: DeBERTa-v3-base | 0.351 | 0.497 | 0.369 | 0.365 |
@@ -246,7 +246,7 @@ Every setting lands between 0.39 and 0.41 on test pairs, so the cut-offs matter 
 - **The pipeline barely moved (0.35–0.41 on both splits),** since its models are not trained on our pairs.
 - **Nothing clearly wins on the fair split.** The word-count model reading both texts scores best (0.431) and the pipeline with length ranks best (0.702), but most rows are within noise of each other.
 - **Our skill list beats both skill-finding models.** On 300 job ads from [nonameee12233/job-resume-matching](https://huggingface.co/datasets/nonameee12233/job-resume-matching), it scores 0.209 F1 against JobBERT 0.142 and ESCOXLM-R 0.123. Those job ads are all in capitals, which JobBERT cannot read, so the models get lowercased text. The list wins because it was collected from the same dataset's resumes, so it names skills the way the answers do, while the models tag phrases like "building data pipelines". Its limit: it only finds skills it already knows, and about half the listed skills are not in it. Skipping 47 words that are never a skill alone raised our list from 0.179; on 300 other ads, where the words were not picked, it went from 0.166 to 0.193.
-- **Bigger models did not help the pipeline.** Experiment 2 scores below Experiment 1. Replacing the NLI step with a re-ranker cut-off scored the same and needs one model fewer.
+- **Bigger models did not help the pipeline.** With the same steps 4 and 5, Experiment 2 (BGE-large, 335M and 568M) ties Experiment 1 (MiniLM, 22M) at 0.405 and ranks slightly worse (0.651 vs 0.676), so the app keeps the small models. Replacing the NLI step with a re-ranker cut-off scored the same and needs one model fewer.
 - **Training the large model took three fixes:** load it in full precision (half precision turned weights into "not a number"), skip updates that would break the weights, and put its labels in our order (raised the first-pass practice Score from 0.242 to 0.370).
 
 ### How the trained model is trained
