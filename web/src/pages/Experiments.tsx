@@ -69,7 +69,11 @@ function tableRows(data: ExperimentsData): TableRow[] {
 const drop = (e: Experiment) =>
   isNum(e.macro_f1) && isNum(e.shuffled_macro_f1) ? e.macro_f1 - e.shuffled_macro_f1 : null
 
-const SKILL_METHODS: Record<string, string> = { skill_list: 'Our skill list (spaCy)' }
+const SKILL_METHODS: Record<string, string> = {
+  skill_list: 'Our skill list (spaCy)',
+  'jjzha/jobbert_skill_extraction': 'JobBERT skill model',
+  'jjzha/escoxlmr_skill_extraction': 'ESCOXLM-R skill model',
+}
 
 const VERSUS: [string, string, string, string][] = [
   [
@@ -97,22 +101,22 @@ const VERSUS: [string, string, string, string][] = [
     'Qwen3 re-ranker (0.6B), which beat BGE-reranker-v2-m3',
   ],
   [
-    'Step 4: check the evidence',
-    'MiniLM NLI, then DeBERTa-v3-base NLI (184M)',
-    'DeBERTa-v3-large NLI (435M)',
+    'Step 4: decide strong, partial or missing',
+    'Re-ranker score and two cut-offs (was MiniLM NLI, then DeBERTa-v3-base NLI, 184M)',
+    'Re-ranker score and two cut-offs (was DeBERTa-v3-large NLI, 435M)',
     'DeBERTa-v3-large NLI (435M); also tried a zero-shot DeBERTa-v3-large',
   ],
   [
     'Trained classifier',
-    'DeBERTa-v3-base, every weight trained, 85/15 train/practice split',
-    'DeBERTa-v3-large trained with LoRA, 80/20 split; also MiniLM, JobBERT and BGE-reranker',
+    'DeBERTa-v3-base, every weight trained; retrained on the fair split',
+    'DeBERTa-v3-large trained with LoRA; retrained on the fair split (the app uses this one)',
     'ModernBERT-large NLI (395M) trained with LoRA, reading 2,048 tokens instead of 512; also blended with the simpler models',
   ],
   [
     'How it was tested',
-    'Each model run once on all test pairs.',
-    'Each model run once on all test pairs.',
-    'One model swapped at a time on the same 400 test pairs.',
+    'Fair split: 426 test pairs with resumes and jobs never seen in training. The app runs this pipeline.',
+    'Fair split: 426 test pairs with resumes and jobs never seen in training.',
+    'Old split only: one model swapped at a time on the same 400 test pairs.',
   ],
 ]
 
@@ -171,6 +175,11 @@ function Versus() {
           </tbody>
         </table>
       </div>
+      <p className="muted">
+        Step 4 used to run an NLI model that read each requirement with its best resume line and decided whether the line
+        proves it. On the fair split it scored the same as a cut-off on the re-ranker's score (0.358 vs 0.366 for
+        Experiment 1), so we dropped it and use one model fewer.
+      </p>
     </Section>
   )
 }
@@ -230,6 +239,12 @@ function SecondRound({ experiments, skills }: { experiments: Experiment[]; skill
             Skills found in job ads compared with each ad's listed skills. Precision: share of found phrases that are real
             skills. Recall: share of listed skills found.
           </p>
+          <p className="muted">
+            Our skill list beats both skill-finding models. It was collected from the same dataset's resumes, so it names
+            skills the way the answers do, while the models tag phrases such as "building data pipelines". The job ads are
+            all in capitals, which the models were not trained on, so they read lowercased text. The list only finds skills
+            it already knows: about half the listed skills are not in it, so recall stays low.
+          </p>
           <Table
             label="Skill finding"
             head={['Method', 'Precision', 'Recall', 'F1', 'Phrases per job']}
@@ -256,7 +271,7 @@ function ThirdRound({ experiments }: { experiments: Experiment[] }) {
       <p className="muted">
         Run on the <code>model-upgrade-8gb-v2</code> branch: the pipeline with Qwen3 models, and ModernBERT-large trained
         on our pairs, reading up to 2,048 tokens instead of 512. Rows marked "Pipeline sample" use 400 test pairs; the
-        rest use all 1,759.
+        rest use all 1,759 pairs of the old split.
       </p>
       <Table
         label="Experiment 3 results"
@@ -350,7 +365,7 @@ export default function Experiments() {
             <p className="muted">
               Each model was given 426 test pairs (one resume plus one job) whose resumes and jobs it never saw while
               learning, and picked a label for each: No Fit, Potential Fit or Good Fit. We compare its labels with the
-              real ones. With this few pairs, differences under about 0.05 are noise. Best first; a dash means not measured.
+              real ones. With this few pairs, differences under about 0.05 are noise. Best first; a dash means not measured. Rows marked In the app are what the Analyze page runs.
             </p>
             <div className="table-wrap">
               <table aria-label="Experiments" className="experiments">
@@ -373,6 +388,9 @@ export default function Experiments() {
                           {r.title}
                           {r.name === bestName && <span className="badge covered">Best</span>}
                           {r.job_blind && <span className="badge partial">ignores job</span>}
+                          {(r.kind === 'zero-shot' || data.in_app?.includes(r.name)) && (
+                            <span className="badge covered">In the app</span>
+                          )}
                           {r.kind !== 'experiment' && <span className="badge ref">reference</span>}
                           {r.kind === 'experiment' && (
                             <span className="badge ref">Experiment {r.round ?? 1}</span>

@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 from .documents import DocumentError, read_document
-from .experiments import load_experiments, load_histories, load_skill_comparison
+from .experiments import FINETUNES, load_experiments, load_histories, load_skill_comparison
 from .report import analyze
 
 ROOT = Path(__file__).parents[2]
@@ -126,13 +126,22 @@ def experiments() -> dict:
     if primary.exists():
         table = pd.read_csv(primary)
         reference = table[table["scorer"].isin(REFERENCE)].to_dict("records")
+    found = load_experiments(folder / "no_overlap").to_dict("records")
     return {
-        "experiments": load_experiments(folder / "no_overlap").to_dict("records"),
+        "experiments": found,
         "old_split": load_experiments(folder / "experiments").to_dict("records"),
         "histories": load_histories(folder / "no_overlap").to_dict("records"),
         "reference": reference,
         "skills": load_skill_comparison(folder / "experiments"),
+        "in_app": classifier_in_app() if found else [],
     }
+
+
+def classifier_in_app() -> list[str]:
+    from .train import default_model_dir
+
+    folder = default_model_dir().name.removesuffix("-no-overlap")
+    return [name for name, (_, saved) in FINETUNES.items() if saved == folder]
 
 
 def preset(path: Path) -> dict:

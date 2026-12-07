@@ -79,6 +79,7 @@ export type ExperimentsData = {
   histories: HistoryRow[]
   reference: PrimaryRow[]
   skills?: Row[]
+  in_app?: string[]
 }
 
 export async function request<T>(url: string, init?: RequestInit): Promise<T> {

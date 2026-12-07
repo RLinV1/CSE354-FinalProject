@@ -207,13 +207,20 @@ def test_experiments_lists_records_histories_and_reference(client, monkeypatch, 
 
 def test_experiments_empty_without_results(client, monkeypatch, tmp_path):
     monkeypatch.setenv("ATS_RESULTS_DIR", str(tmp_path / "missing"))
+    monkeypatch.setenv("ATS_MODEL_DIR", str(tmp_path / "no-model"))
     assert client.get("/api/experiments").json() == {
         "experiments": [],
         "old_split": [],
         "histories": [],
         "reference": [],
         "skills": [],
+        "in_app": [],
     }
+
+
+def test_experiments_name_the_classifier_the_app_runs(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("ATS_MODEL_DIR", str(tmp_path / "fit-classifier-large-no-overlap"))
+    assert client.get("/api/experiments").json()["in_app"] == ["finetune_deberta_large"]
 
 
 def test_presets_serve_the_synthetic_pairs(client):

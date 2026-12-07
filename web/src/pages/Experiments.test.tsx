@@ -69,6 +69,16 @@ describe('Experiments page', () => {
     expect(swap).toHaveTextContent('give each resume a different, random job description')
   })
 
+  it('marks the classifier and pipeline the Analyze page runs', async () => {
+    mockFetch({ '/api/experiments': { body: { ...data, in_app: ['finetune_minilm'] } } })
+    render(<Experiments />)
+    const table = await screen.findByRole('table', { name: 'Experiments' })
+    const row = (title: string) => within(table).getByText(title).closest('tr')!
+    expect(within(row('Small AI model trained on our data (MiniLM, 22M parameters)')).getByText('In the app')).toBeInTheDocument()
+    expect(within(row('Our pipeline in the app (MiniLM)')).getByText('In the app')).toBeInTheDocument()
+    expect(within(table).getAllByText('In the app')).toHaveLength(2)
+  })
+
   it('shows a training curve per fine-tuned experiment', async () => {
     mockFetch({ '/api/experiments': { body: data } })
     render(<Experiments />)
@@ -103,9 +113,11 @@ describe('Experiments page', () => {
     expect(row('Step 2: find candidate lines')).not.toHaveTextContent('MPNet')
     expect(row('Step 3: re-rank the lines')).toHaveTextContent('Qwen3 re-ranker')
     expect(row('Step 3: re-rank the lines')).not.toHaveTextContent('mxbai')
-    expect(row('How it was tested')).toHaveTextContent('Each model run once on all test pairs.Each model run once on all test pairs.One model swapped at a time')
-    expect(row('Step 4: check the evidence')).toHaveTextContent('DeBERTa-v3-large NLI')
-    expect(row('Trained classifier')).toHaveTextContent('LoRA')
+    expect(row('How it was tested')).toHaveTextContent('The app runs this pipeline.')
+    expect(row('How it was tested')).toHaveTextContent('Old split only: one model swapped at a time')
+    expect(row('Step 4: decide strong, partial or missing')).toHaveTextContent('Re-ranker score and two cut-offs')
+    expect(row('Trained classifier')).toHaveTextContent('retrained on the fair split (the app uses this one)')
+    expect(screen.getByText(/Step 4 used to run an NLI model/)).toBeInTheDocument()
     expect(row('Trained classifier')).toHaveTextContent('ModernBERT-large NLI')
     const first = screen.getByRole('region', { name: 'Experiment 1: small starting models' })
     const firstTable = within(first).getByRole('table', { name: 'Experiment 1 results' })
@@ -130,7 +142,10 @@ describe('Experiments page', () => {
     expect(within(tuned).queryByText('cross-encoder/nli-deberta-v3-base')).not.toBeInTheDocument()
     const skills = within(section).getByRole('table', { name: 'Skill finding' })
     expect(within(skills).getByText('Our skill list (spaCy)').closest('tr')).toHaveTextContent('0.561')
-    expect(within(skills).getByText('jjzha/jobbert_skill_extraction')).toBeInTheDocument()
+    expect(within(skills).getByText('JobBERT skill model')).toBeInTheDocument()
+    expect(section).toHaveTextContent('Our skill list beats both skill-finding models')
+    expect(section).toHaveTextContent('all in capitals')
+    expect(section).toHaveTextContent('only finds skills it already knows')
     const main = screen.getByRole('table', { name: 'Experiments' })
     expect(within(main).queryByText(/Pipeline sample/)).not.toBeInTheDocument()
   })
