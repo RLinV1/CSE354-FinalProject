@@ -48,7 +48,6 @@ def test_rerank_keeps_both_scores_and_orders_by_cross(models):
     assert [c.cross for c in ranked] == sorted([c.cross for c in ranked], reverse=True)
 
 
-@pytest.mark.xfail(strict=True, reason="BGE-reranker puts the enthusiast line above the proof")
 def test_rerank_puts_proof_above_enthusiasm(models):
     req = ["Experience writing Python unit tests"]
     units = [
