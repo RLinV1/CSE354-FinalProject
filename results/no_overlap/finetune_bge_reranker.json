@@ -1,0 +1,84 @@
+{
+  "name": "finetune_bge_reranker",
+  "title": "Large search re-ranker trained on our data (BGE-reranker-v2-m3, 568M parameters)",
+  "why": "The pipeline's step-3 model (it ranks resume lines by relevance), trained on our labeled pairs to read job and resume together and pick a label. The app uses it.",
+  "date": "2026-12-07",
+  "job_blind": false,
+  "test": {
+    "accuracy": 0.4577,
+    "macro_f1": 0.4452,
+    "precision": 0.5147,
+    "recall": 0.4667,
+    "roc_auc": 0.6385,
+    "spearman": 0.2771
+  },
+  "shuffled_jobs": {
+    "accuracy": 0.3427,
+    "macro_f1": 0.2926,
+    "precision": 0.304,
+    "recall": 0.3127,
+    "roc_auc": 0.516,
+    "spearman": 0.0125
+  },
+  "shuffled_resumes": {
+    "accuracy": 0.4014,
+    "macro_f1": 0.3665,
+    "precision": 0.3825,
+    "recall": 0.3766,
+    "roc_auc": 0.5552,
+    "spearman": 0.0692
+  },
+  "training": {
+    "settings": {
+      "base": "BAAI/bge-reranker-v2-m3",
+      "epochs": 3,
+      "lr": 0.0001,
+      "batch": 4,
+      "accum": 4,
+      "max_length": 512,
+      "seed": 0,
+      "val_frac": 0.2,
+      "save_every": 40,
+      "lora_rank": 16
+    },
+    "train_pairs": 2574,
+    "val_pairs": 319,
+    "trainable_parameters": 8130563,
+    "total_parameters": 575888390,
+    "history": [
+      {
+        "epoch": 1,
+        "seconds": 510,
+        "accuracy": 0.373,
+        "macro_f1": 0.345,
+        "precision": 0.4138,
+        "recall": 0.3761,
+        "roc_auc": 0.5888,
+        "spearman": 0.1783
+      },
+      {
+        "epoch": 2,
+        "seconds": 1100,
+        "accuracy": 0.4013,
+        "macro_f1": 0.4001,
+        "precision": 0.4584,
+        "recall": 0.421,
+        "roc_auc": 0.6007,
+        "spearman": 0.2299
+      },
+      {
+        "epoch": 3,
+        "seconds": 1685,
+        "accuracy": 0.4013,
+        "macro_f1": 0.389,
+        "precision": 0.4179,
+        "recall": 0.3984,
+        "roc_auc": 0.5766,
+        "spearman": 0.1772
+      }
+    ],
+    "best_epoch": 2,
+    "skipped_steps": 0
+  },
+  "model_dir": "C:\\Users\\rlin7\\AppData\\Local\\cse354\\fit-bge-reranker-no-overlap"
+}

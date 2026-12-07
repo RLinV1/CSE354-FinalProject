@@ -51,8 +51,11 @@ Install first (see [Install](#1-install)). Each command uses the fair split (tra
 | `uv run ats evaluate --tune --no-overlap` | Pipeline (the app): learns the step-4 cut-offs and step-5 weights from training pairs, then tests. Writes `results/primary.csv` (test), `results/primary_train.csv` (training pairs) and `results/tuning_grid.csv` (every cut-off pair tried) | about 2 min once cached |
 | `uv run ats experiment pipeline_minilm --no-overlap` | Pipeline (the app), saved as an experiment record | a few min |
 | `uv run ats experiment pipeline_large --no-overlap` | Experiment 2's pipeline (BGE-large, BGE-reranker) | about 50 min on GPU the first time, about 1 min once its model outputs are cached |
-| `uv run ats train --no-overlap` | Trains the app's classifier (DeBERTa-v3-large, LoRA) | about 46 min on an RTX 3060 laptop |
-| `uv run ats experiment finetune_deberta_large --no-overlap --skip-training` | Tests the saved app classifier | minutes |
+| `uv run ats train --no-overlap` | Trains the app's classifier (BGE-reranker-v2-m3, LoRA) | about 28 min on an RTX 3060 laptop |
+| `uv run ats experiment finetune_bge_reranker --no-overlap --skip-training` | Tests the saved app classifier | minutes |
+| `uv run ats experiment finetune_deberta_large --no-overlap` | Trains and tests Experiment 2's DeBERTa-v3-large classifier (LoRA) | about 46 min on GPU |
+| `uv run ats experiment finetune_jobbert --no-overlap` | Trains and tests the JobBERT classifier | about 12 min on GPU |
+| `uv run ats experiment finetune_minilm --no-overlap` | Trains and tests the MiniLM classifier | about 2 min on GPU |
 | `uv run ats experiment finetune_deberta --no-overlap` | Trains and tests Experiment 1's classifier (DeBERTa-v3-base) | about 20 min on GPU |
 | `uv run ats experiment skill_extractors` | Step 1 skill finding: tests our skill list against the JobBERT and ESCOXLM-R skill models on 300 job ads. Saves `results/experiments/skill_extractors.json` | a few min on GPU |
 | `uv run ats errors --no-overlap` | Error analysis of the app pipeline: `results/errors.csv` (one row per test pair) and `results/error_groups.csv` (error rate by label, length and overlap). Full record with example pairs and edit tests: [docs/ERROR_ANALYSIS.md](docs/ERROR_ANALYSIS.md) | under 1 min once cached |
@@ -61,12 +64,15 @@ Install first (see [Install](#1-install)). Each command uses the fair split (tra
 
 | Model | Base model | Trained on | Size |
 |---|---|---|---|
-| DeBERTa-v3-large, LoRA (the app's classifier) | [MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli](https://huggingface.co/MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli) | 2,574 fair-split training pairs from [cnamuangtoun/resume-job-description-fit](https://huggingface.co/datasets/cnamuangtoun/resume-job-description-fit) | 1.7 GB |
+| BGE-reranker-v2-m3, LoRA (the app's classifier) | [BAAI/bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) | 2,574 fair-split training pairs from [cnamuangtoun/resume-job-description-fit](https://huggingface.co/datasets/cnamuangtoun/resume-job-description-fit) | 2.2 GB |
+| DeBERTa-v3-large, LoRA (Experiment 2) | [MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli](https://huggingface.co/MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli) | the same pairs | 1.7 GB |
+| JobBERT (Experiment 2) | [jjzha/jobbert-base-cased](https://huggingface.co/jjzha/jobbert-base-cased) | the same pairs | 414 MB |
+| MiniLM re-ranker (Experiment 2) | [cross-encoder/ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) | the same pairs | 88 MB |
 | DeBERTa-v3-base (Experiment 1) | [cross-encoder/nli-deberta-v3-base](https://huggingface.co/cross-encoder/nli-deberta-v3-base) | the same pairs | 712 MB |
 
 The trained weights are too large for the repository. `uv run ats train --no-overlap` rebuilds the app's classifier from its base model.
 
-Layers: MiniLM 6, DeBERTa-v3-base 12, DeBERTa-v3-large and BGE-large 24. All models are pretrained transformers; none is trained from scratch.
+Layers: MiniLM 6, DeBERTa-v3-base and JobBERT 12, DeBERTa-v3-large, BGE-large and BGE-reranker-v2-m3 24. All models are pretrained transformers; none is trained from scratch.
 
 ### 5. Prompts
 
@@ -128,9 +134,9 @@ Size is the number of parameters (M = million).
 | 2. Find candidate lines | Finds resume lines close in meaning to each requirement | MiniLM (22M) | BGE-large (335M), Qwen3-Embedding (0.6B) |
 | 3. Re-rank | Puts the most relevant line first | MiniLM (22M) | BGE-reranker-v2-m3 (568M), Qwen3 re-ranker (0.6B) |
 | 4. Decide | Strong match, partial or missing, from the re-ranker's score and two cut-offs | no extra model | NLI models: MiniLM (82M), DeBERTa-v3-base (184M), DeBERTa-v3-large (435M) |
-| Trained model | Reads job and resume together and picks a label | DeBERTa-v3-large, trained on the fair split (435M) | MiniLM (22M), JobBERT (110M), BGE-reranker (568M) |
+| Trained model | Reads job and resume together and picks a label | BGE-reranker-v2-m3 with LoRA, trained on the fair split (568M) | DeBERTa-v3-large (435M), DeBERTa-v3-base (184M), JobBERT (110M), MiniLM (22M) |
 
-Full IDs: `sentence-transformers/all-MiniLM-L6-v2`, `cross-encoder/ms-marco-MiniLM-L6-v2`, `BAAI/bge-large-en-v1.5`, `BAAI/bge-reranker-v2-m3`, `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` (trained model), `jjzha/jobbert_skill_extraction`, `jjzha/escoxlmr_skill_extraction`.
+Full IDs: `sentence-transformers/all-MiniLM-L6-v2`, `cross-encoder/ms-marco-MiniLM-L6-v2`, `BAAI/bge-large-en-v1.5`, `BAAI/bge-reranker-v2-m3` (also the trained model), `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli`, `jjzha/jobbert-base-cased`, `jjzha/jobbert_skill_extraction`, `jjzha/escoxlmr_skill_extraction`.
 
 A model replaces the current one only if its Score is more than 0.03 higher. Choices use training and practice pairs; test pairs only report final numbers.
 
@@ -148,6 +154,7 @@ Pairs (one resume, one job, one label) come from [cnamuangtoun/resume-job-descri
 |---|---|---|---|
 | **Score** (macro-F1) | Share of right labels, each label counted equally. The main number. | ~0.33 | 1.0 |
 | **Good beats bad** (ROC-AUC) | How often a Good Fit pair scores above a No Fit pair | 0.5 | 1.0 |
+| **Drop with wrong job** | Score with the right job ad minus Score with a random wrong job ad (each resume keeps its real label). Big = the model uses the job ad; near 0 = it ignores the job ad | - | large |
 
 With 426 test pairs, differences under about 0.05 are noise.
 
@@ -161,7 +168,7 @@ With 426 test pairs, differences under about 0.05 are noise.
 | 2. Find candidate lines | MiniLM (22M) | BGE-large (335M) | BGE-large (335M), with its query prefix |
 | 3. Re-rank | MiniLM (22M) | BGE-reranker-v2-m3 (568M) | Qwen3 re-ranker (0.6B) |
 | 4. Decide | re-ranker cut-off (was MiniLM NLI, 82M) | re-ranker cut-off (was DeBERTa-v3-large NLI, 435M) | DeBERTa-v3-large NLI (435M) |
-| Trained model | DeBERTa-v3-base, every weight (184M) | DeBERTa-v3-large, LoRA (435M) | ModernBERT-large NLI, LoRA (395M), 2,048 tokens |
+| Trained model | DeBERTa-v3-base, every weight (184M) | DeBERTa-v3-large, LoRA (435M); then MiniLM, JobBERT and BGE-reranker-v2-m3 (LoRA, 568M, the app) | ModernBERT-large NLI, LoRA (395M), 2,048 tokens |
 | Run on | fair split and old split | fair split and old split | old split only |
 
 ### Results: fair split vs old split
@@ -170,21 +177,26 @@ Experiments 1 and 2 on both splits. Pipeline models are listed for steps 2 and 3
 
 **Fair split** (426 test pairs, no resume in both training and test):
 
-| Type | Model | Score | Good beats bad | Precision | Recall |
-|---|---|---|---|---|---|
-| Pipeline | Exp 1: MiniLM, MiniLM, with resume and job length in step 5 (the app) | **0.405** | 0.676 | 0.406 | 0.404 |
-| Pipeline | Exp 2: BGE-large, BGE-reranker, with resume and job length in step 5 | **0.405** | 0.651 | 0.405 | 0.407 |
-| Pipeline | Same, plus extra step counts (separate run) | 0.398 | **0.702** | 0.400 | 0.397 |
-| Pipeline | Exp 1 without length in step 5 (earlier run) | 0.366 | 0.628 | - | - |
-| Pipeline | Exp 1, NLI decides, fixed 70/30 (earlier version) | 0.358 | 0.594 | - | - |
-| Pipeline | Exp 2, NLI decides, fixed 70/30 (earlier version) | 0.364 | 0.600 | - | - |
-| Trained classifier | Exp 1: DeBERTa-v3-base | 0.351 | 0.497 | 0.369 | 0.365 |
-| Trained classifier | Exp 2: DeBERTa-v3-large (LoRA) | 0.367 | 0.576 | 0.374 | 0.370 |
-| Keyword match | Share of the job's skills found in the resume | 0.376 | 0.627 | 0.385 | 0.390 |
-| Comparison | Word-count model, resume and job | **0.431** | 0.639 | **0.531** | **0.443** |
-| Comparison | Word-count model, resume only | 0.393 | 0.596 | 0.449 | 0.405 |
-| Comparison | Guess from the resume alone | 0.212 | 0.500 | 0.155 | 0.333 |
-| Comparison | Random guessing | 0.295 | 0.465 | 0.298 | 0.297 |
+| Type | Model | Score | Good beats bad | Precision | Recall | Drop with wrong job |
+|---|---|---|---|---|---|---|
+| Trained classifier | Exp 2: BGE-reranker-v2-m3 (LoRA) (the app) | **0.445** | 0.638 | 0.515 | **0.467** | **0.153** |
+| Pipeline | Exp 1: MiniLM, MiniLM, with resume and job length in step 5 (the app) | 0.405 | 0.676 | 0.406 | 0.404 | - |
+| Pipeline | Exp 2: BGE-large, BGE-reranker, with resume and job length in step 5 | 0.405 | 0.651 | 0.405 | 0.407 | - |
+| Pipeline | Same, plus extra step counts (separate run) | 0.398 | **0.702** | 0.400 | 0.397 | - |
+| Pipeline | Exp 1 without length in step 5 (earlier run) | 0.366 | 0.628 | - | - | - |
+| Pipeline | Exp 1, NLI decides, fixed 70/30 (earlier version) | 0.358 | 0.594 | - | - | - |
+| Pipeline | Exp 2, NLI decides, fixed 70/30 (earlier version) | 0.364 | 0.600 | - | - | - |
+| Trained classifier | Exp 2: JobBERT | 0.405 | 0.627 | 0.405 | 0.408 | 0.058 |
+| Trained classifier | Exp 2: DeBERTa-v3-large (LoRA) | 0.367 | 0.576 | 0.374 | 0.370 | 0.034 |
+| Trained classifier | Exp 2: MiniLM re-ranker | 0.352 | 0.476 | 0.352 | 0.353 | 0.066 |
+| Trained classifier | Exp 1: DeBERTa-v3-base | 0.351 | 0.497 | 0.369 | 0.365 | 0.038 |
+| Keyword match | Share of the job's skills found in the resume | 0.376 | 0.627 | 0.385 | 0.390 | - |
+| Comparison | Word-count model, resume and job | 0.431 | 0.639 | **0.531** | 0.443 | 0.098 |
+| Comparison | Word-count model, resume only | 0.393 | 0.596 | 0.449 | 0.405 | 0.000 |
+| Comparison | Guess from the resume alone | 0.212 | 0.500 | 0.155 | 0.333 | 0.000 |
+| Comparison | Random guessing | 0.295 | 0.465 | 0.298 | 0.297 | - |
+
+The pipeline rows have no wrong-job run.
 
 **Old split** (1,759 test pairs; 99.9% of test resumes were also in training, so models could memorise them). Kept as a record:
 
@@ -244,7 +256,7 @@ Every setting lands between 0.39 and 0.41 on test pairs, so the cut-offs matter 
 - **The old split let models memorise resumes.** On the fair split, guessing from the resume alone fell from 0.420 to 0.212, and the trained classifiers fell from 0.43–0.44 to 0.35–0.37. DeBERTa-v3-base now ranks no better than a coin flip (0.497).
 - **Practice pairs also leaked jobs.** Practice jobs were in training, so practice Scores looked fine while test Scores fell. Practice now uses unseen resumes and unseen jobs.
 - **The pipeline barely moved (0.35–0.41 on both splits),** since its models are not trained on our pairs.
-- **Nothing clearly wins on the fair split.** The word-count model reading both texts scores best (0.431) and the pipeline with length ranks best (0.702), but most rows are within noise of each other.
+- **The trained BGE-reranker classifier scores best on the fair split** (0.445, recall 0.467), so the app uses it. The same model used as step 3 of the pipeline gets 0.405, so the gain comes from training it on our pairs. Its Score falls the most with a wrong job ad (0.445 to 0.293, near guessing), so it reads the job. Its lead over the pipeline (0.04) is under the noise level, the pipeline still ranks Good above No Fit better (0.676 vs 0.638), and only the pipeline shows which requirements are missing, so the app shows both.
 - **Our skill list beats both skill-finding models.** On 300 job ads from [nonameee12233/job-resume-matching](https://huggingface.co/datasets/nonameee12233/job-resume-matching), it scores 0.209 F1 against JobBERT 0.142 and ESCOXLM-R 0.123. Those job ads are all in capitals, which JobBERT cannot read, so the models get lowercased text. The list wins because it was collected from the same dataset's resumes, so it names skills the way the answers do, while the models tag phrases like "building data pipelines". Its limit: it only finds skills it already knows, and about half the listed skills are not in it. Skipping 47 words that are never a skill alone raised our list from 0.179; on 300 other ads, where the words were not picked, it went from 0.166 to 0.193.
 - **Bigger models did not help the pipeline.** With the same steps 4 and 5, Experiment 2 (BGE-large, 335M and 568M) ties Experiment 1 (MiniLM, 22M) at 0.405 and ranks slightly worse (0.651 vs 0.676), so the app keeps the small models. Replacing the NLI step with a re-ranker cut-off scored the same and needs one model fewer.
 - **Training the large model took three fixes:** load it in full precision (half precision turned weights into "not a number"), skip updates that would break the weights, and put its labels in our order (raised the first-pass practice Score from 0.242 to 0.370).
@@ -253,22 +265,27 @@ Every setting lands between 0.39 and 0.41 on test pairs, so the cut-offs matter 
 
 Job and resume are joined and cut to 512 tokens (about 400 words). The model picks one of the 3 labels; rarer labels count more in the loss. The pass with the best practice Score is tested once on the test and wrong-job pairs.
 
-| Setting | DeBERTa-v3-large (the app) | DeBERTa-v3-base (Experiment 1) |
-|---|---|---|
-| Trained weights | LoRA add-on layers (rank 16, alpha 32, every linear layer); the rest stays fixed | every weight |
-| Optimizer | AdamW, weight decay 0.01 | same |
-| Learning rate | 1e-4, 10% warm-up then linear decay | 2e-5, same schedule |
-| Batch | 4 pairs, updates every 4 batches (16 pairs) | same |
-| Passes (epochs) | 3 | 3 |
-| Other | full precision, gradients clipped at 1.0 | same |
-| Training time (RTX 3060 laptop, 6 GB) | 46 min | 16 min |
+| Setting | BGE-reranker-v2-m3 (the app) | DeBERTa-v3-large (Exp 2) | JobBERT (Exp 2) | MiniLM (Exp 2) | DeBERTa-v3-base (Exp 1) |
+|---|---|---|---|---|---|
+| Trained weights | LoRA add-on layers (rank 16, alpha 32, every linear layer; 8.1M of 576M); the rest stays fixed | LoRA, same settings | every weight (108M) | every weight (23M) | every weight |
+| Optimizer | AdamW, weight decay 0.01 | same | same | same | same |
+| Learning rate | 1e-4, 10% warm-up then linear decay | 1e-4, same schedule | 2e-5, same schedule | 3e-5, same schedule | 2e-5, same schedule |
+| Batch | 4 pairs, updates every 4 batches (16 pairs) | same | same | 16 pairs, updates every batch | 4 pairs, updates every 4 batches |
+| Passes (epochs) | 3 | 3 | 3 | 3 | 3 |
+| Other | full precision, gradients clipped at 1.0 | same | same | same | same |
+| Training time (RTX 3060 laptop, 6 GB) | 28 min | 46 min | about 8 min | 78 s | 16 min |
 
 **Practice (validation) Score after each pass** (319 practice pairs, unseen resumes and jobs):
 
-| Model | Pass 1 | Pass 2 | Pass 3 (kept) | Test |
+| Model | Pass 1 | Pass 2 | Pass 3 | Test |
 |---|---|---|---|---|
-| DeBERTa-v3-large (the app) | 0.239 | 0.414 | **0.422** | 0.367 |
+| BGE-reranker-v2-m3 (the app) | 0.345 | **0.400** | 0.389 | 0.445 |
+| JobBERT | 0.316 | **0.402** | 0.390 | 0.405 |
+| DeBERTa-v3-large | 0.239 | 0.414 | **0.422** | 0.367 |
+| MiniLM | 0.403 | 0.421 | **0.422** | 0.352 |
 | DeBERTa-v3-base (Experiment 1) | 0.298 | 0.291 | **0.305** | 0.351 |
+
+Bold = the pass kept and tested.
 
 ## Run it
 
@@ -288,7 +305,7 @@ uv sync
 cd web; npm install; npm run build; cd ..
 ```
 
-The pipeline models (MiniLM) download from Hugging Face on first use. The trained classifier is loaded from `%LOCALAPPDATA%\cse354\fit-classifier-large-no-overlap` (set `ATS_MODEL_DIR` to use another folder); build it with `uv run ats train --no-overlap` (see [Trained models and data](#4-trained-models-and-data)). Without it, the app runs the pipeline only.
+The pipeline models (MiniLM) download from Hugging Face on first use. The trained classifier is loaded from `%LOCALAPPDATA%\cse354\fit-bge-reranker-no-overlap` (set `ATS_MODEL_DIR` to use another folder); build it with `uv run ats train --no-overlap` (see [Trained models and data](#4-trained-models-and-data)). Without it, the app runs the pipeline only.
 
 ### 2. Run a sample from the command line
 
@@ -296,14 +313,16 @@ The pipeline models (MiniLM) download from Hugging Face on first use. The traine
 uv run ats analyze samples/resume.txt samples/job.txt
 ```
 
-Takes about 40 seconds, most of it loading models. Both answers print:
+Takes about a minute, most of it loading models. Both answers print:
 
 ```
 Score: 80.6 / 100 (Good Fit)
 Requirements: 2 covered, 3 partial, 1 missing
-Trained classifier: Potential Fit (75%, MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli)
+Trained classifier: Potential Fit (59%, BAAI/bge-reranker-v2-m3)
 Missing qualifications:
   - Experience with AWS and Terraform
+  - aws
+  - terraform
 ```
 
 Any `.txt` or `.pdf` resume and job work. `samples/synthetic/` has 15 more resumes and 5 jobs; `samples/synthetic/labels.csv` gives the label each should get.

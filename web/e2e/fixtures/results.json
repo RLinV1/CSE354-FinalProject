@@ -62,7 +62,6 @@
         null
       ]
     },
-    "gold_labeled": false,
     "test_label_counts": {
       "No Fit": 857,
       "Potential Fit": 444,
@@ -154,6 +153,5 @@
       "f1": 0.1585,
       "jobs": 1167
     }
-  ],
-  "gold": null
+  ]
 }

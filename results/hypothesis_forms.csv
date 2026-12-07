@@ -1,5 +1,0 @@
-scorer,accuracy,spearman,roc_auc,macro_f1,hypothesis_form
-nli_coverage,0.4053,0.04,0.5308,0.3326,raw
-combined,0.4269,0.1415,0.5919,0.3869,raw
-nli_coverage,0.3667,0.0705,0.5531,0.3101,template
-combined,0.3991,0.1235,0.5817,0.3722,template

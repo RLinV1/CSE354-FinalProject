@@ -6,7 +6,7 @@ export type Presets = { jobs: Preset[]; resumes: ResumePreset[] }
 
 export type Row = Record<string, string | number | boolean | null>
 
-export type Status = 'covered' | 'partial' | 'missing'
+type Status = 'covered' | 'partial' | 'missing'
 
 export type Requirement = {
   text: string
@@ -43,7 +43,6 @@ export type ResultsData = {
   primary: PrimaryRow[] | null
   confusion?: Row[] | null
   extraction?: Row[] | null
-  gold?: Row[] | null
 }
 
 export type Experiment = {

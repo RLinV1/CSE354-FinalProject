@@ -46,7 +46,7 @@ test('navigates between all three pages', async ({ page }) => {
 test('analyzes a pasted resume and job', async ({ page }) => {
   await analyze(page)
   await expect(page.getByText('68.3')).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Trained DeBERTa classifier' })).toContainText('Potential Fit')
+  await expect(page.getByRole('region', { name: 'Trained classifier' })).toContainText('Potential Fit')
   const cards = page.getByRole('list', { name: 'Requirements' })
   await expect(cards.getByRole('listitem')).toHaveCount(6)
   await expect(cards).toContainText('Designed PostgreSQL schemas and tuned slow SQL queries')

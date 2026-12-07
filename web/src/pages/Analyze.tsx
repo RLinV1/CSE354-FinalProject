@@ -86,7 +86,7 @@ function InputPanel({
 
 function TrainedFit({ fit }: { fit: NonNullable<Report['trained_fit']> }) {
   return (
-    <Section title="Trained DeBERTa classifier" className="card">
+    <Section title="Trained classifier" className="card">
       <Metric label="Prediction" value={fit.label} />
       <ul className="probs">
         {Object.entries(fit.probabilities).map(([label, p]) => (
@@ -101,8 +101,8 @@ function TrainedFit({ fit }: { fit: NonNullable<Report['trained_fit']> }) {
       </ul>
       <p className="muted">
         An AI model trained on 2,574 labeled resume and job pairs. It reads about the first 400 words of both texts
-        together and shows how sure it is of each answer. On resumes it never saw it does about as well as the
-        requirement-based score, so treat it as a second opinion. Base model: {fit.model}.
+        together and shows how sure it is of each answer. On resumes it never saw it picks the right label a bit more
+        often than the requirement-based score, but it cannot say which requirements are missing. Base model: {fit.model}.
       </p>
     </Section>
   )

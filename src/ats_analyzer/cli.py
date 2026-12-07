@@ -122,13 +122,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     x.set_defaults(func=run_experiment)
 
-    t = sub.add_parser("train", help="fine-tune the DeBERTa fit classifier used by the app")
+    t = sub.add_parser("train", help="fine-tune the BGE-reranker fit classifier used by the app")
     t.add_argument("--out-dir", default=None)
     t.add_argument("--skip-training", action="store_true", help="evaluate the saved model only")
     t.add_argument(
         "--no-overlap", action="store_true", help="test on resumes never seen in training"
     )
-    t.set_defaults(func=run_experiment, name="finetune_deberta_large")
+    t.set_defaults(func=run_experiment, name="finetune_bge_reranker")
 
     r = sub.add_parser("errors", help="list the test pairs the pipeline gets wrong, by group")
     r.add_argument("--out-dir", default="results")

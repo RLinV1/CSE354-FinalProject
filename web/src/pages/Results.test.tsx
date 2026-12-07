@@ -1,31 +1,16 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import experiments from '../../e2e/fixtures/experiments.json'
 import results from '../../e2e/fixtures/results.json'
 import { mockFetch } from '../test/mockFetch'
 import Results from './Results'
 
 describe('Results page', () => {
 
-  it('lists every model we tried with its scores', async () => {
-    const third = { name: 'pipeline_8gb', title: 'Our pipeline with the 8 GB model set', why: '', job_blind: false, macro_f1: 0.3611, roc_auc: 0.5393, round: 3 }
-    mockFetch({ '/api/results': { body: results }, '/api/experiments': { body: { ...experiments, experiments: [...experiments.experiments, third] } } })
-    render(<Results />)
-    const all = await screen.findByRole('table', { name: 'All models we tried' })
-    const row = (title: RegExp) => within(all).getByText(title).closest('tr')!
-    expect(row(/Small AI model trained on our data/)).toHaveTextContent('Experiment 2')
-    expect(row(/Small AI model trained on our data/)).toHaveTextContent('0.452')
-    expect(row(/Word-count model, resume only/)).toHaveTextContent('Experiment 1')
-    expect(row(/8 GB model set/)).toHaveTextContent('Experiment 3')
-    expect(within(all).getByRole('columnheader', { name: 'Score' })).toBeInTheDocument()
-    expect(within(all).getByRole('columnheader', { name: 'Good beats bad' })).toBeInTheDocument()
-    expect(within(all).queryByRole('columnheader', { name: /Hand-written/ })).not.toBeInTheDocument()
-  })
   it('tells the user to run the evaluation when no results exist', async () => {
     mockFetch({ '/api/results': { body: Object.fromEntries(Object.keys(results).map((k) => [k, k === 'available' ? false : null])) } })
     render(<Results />)
-    expect(await screen.findByText(/uv run ats evaluate/)).toBeInTheDocument()
+    expect(await screen.findByText('uv run ats evaluate --no-overlap')).toBeInTheDocument()
   })
 
   it('shows headline metrics with deltas against the baselines', async () => {
@@ -71,7 +56,6 @@ describe('Results page', () => {
     expect(within(other).queryByText('How the requirement is worded for the pipeline')).not.toBeInTheDocument()
     expect(within(other).queryByText('Ranking resumes for each job')).not.toBeInTheDocument()
     expect(within(other).getByText("Finding skills vs the dataset's skill list")).toBeInTheDocument()
-    expect(within(other).queryByText('Hand-labeled requirement pairs')).not.toBeInTheDocument()
     expect(screen.getByText('Run details')).toBeInTheDocument()
   })
 })

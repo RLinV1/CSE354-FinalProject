@@ -61,7 +61,7 @@ def test_experiment_command_runs_named_experiment(monkeypatch, tmp_path):
     assert main(["experiment", "tfidf_both", "--no-overlap"]) == 0
     assert calls == [
         ("tfidf_both", tmp_path, False, False),
-        ("finetune_deberta_large", tmp_path, True, False),
+        ("finetune_bge_reranker", tmp_path, True, False),
         ("tfidf_both", Path("results/no_overlap"), False, True),
     ]
 

@@ -146,8 +146,7 @@ def test_results_returns_tables_as_rows(client, monkeypatch, tmp_path):
     }
     assert "synthetic_pairs" not in body
     assert "synthetic_requirements" not in body
-    for name in ("extraction", "gold"):
-        assert body[name] is None
+    assert body["extraction"] is None
 
 
 def test_results_unavailable_without_primary(client, monkeypatch, tmp_path):
@@ -159,7 +158,6 @@ def test_results_unavailable_without_primary(client, monkeypatch, tmp_path):
         "primary": None,
         "confusion": None,
         "extraction": None,
-        "gold": None,
     }
 
 
@@ -218,9 +216,9 @@ def test_experiments_empty_without_results(client, monkeypatch, tmp_path):
 
 
 def test_experiments_name_the_classifier_and_pipeline_the_app_runs(client, monkeypatch, tmp_path):
-    monkeypatch.setenv("ATS_MODEL_DIR", str(tmp_path / "fit-classifier-large-no-overlap"))
+    monkeypatch.setenv("ATS_MODEL_DIR", str(tmp_path / "fit-bge-reranker-no-overlap"))
     assert client.get("/api/experiments").json()["in_app"] == [
-        "finetune_deberta_large",
+        "finetune_bge_reranker",
         "pipeline_minilm",
     ]
 

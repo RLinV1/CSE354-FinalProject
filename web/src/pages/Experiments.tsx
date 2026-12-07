@@ -35,8 +35,8 @@ const COLUMNS: [string, string, string][] = [
   ['Recall', 'of the pairs with a label, how many it finds; averaged over the 3 labels', 'macro recall'],
   [
     'Drop with wrong job',
-    'score lost when each resume gets a random job; near 0 means it ignores the job',
-    'Score on the real pairs minus the score with each job swapped for a random other test job',
+    'Score with the right job ad minus Score with a random wrong job ad. Big = the model uses the job ad; near 0 = it ignores the job ad',
+    'We keep each resume and its real label but give it a random other job ad. A model that reads the job ad should then score much worse',
   ],
 ]
 
@@ -106,7 +106,7 @@ const VERSUS: [string, string, string, string][] = [
   [
     'Trained classifier',
     'DeBERTa-v3-base, every weight trained; retrained on the fair split',
-    'DeBERTa-v3-large trained with LoRA; retrained on the fair split (the app uses this one)',
+    'DeBERTa-v3-large with LoRA, then MiniLM, JobBERT and BGE-reranker-v2-m3 (568M) trained the same way on the fair split; BGE-reranker scored best, so the app uses it',
     'ModernBERT-large NLI (395M) trained with LoRA, reading 2,048 tokens instead of 512; also blended with the simpler models',
   ],
   [
@@ -440,8 +440,9 @@ export default function Experiments() {
           {swapped.length > 0 && (
             <Section title="Wrong-job test">
               <p className="muted">
-                We give each resume a different, random job description and keep the original answer. A model that reads the
-                job should fall toward guessing (dashed line).
+                Does the model actually read the job ad? We keep each resume and its real label, but swap in a random other job ad.
+                If the model uses the job ad, its Score falls toward guessing (dashed line). If its Score barely moves, it was
+                judging the resume alone.
               </p>
               <div className="chart">
                 <ResponsiveContainer width="100%" height={56 * swapped.length + 60}>

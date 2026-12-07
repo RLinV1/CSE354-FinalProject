@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { BASELINES, SCORER_NAMES, isNum, num, pct, request, signed, type Experiment, type ExperimentsData, type PrimaryRow, type ResultsData, type Row } from '../api'
+import { BASELINES, SCORER_NAMES, isNum, num, pct, request, signed, type PrimaryRow, type ResultsData, type Row } from '../api'
 import { axis, COLORS } from '../chart'
 import { DataTable, Loading, Metric, Section } from '../components'
 
@@ -25,7 +25,6 @@ const CHANCE: Record<MetricKey, number | null> = { accuracy: null, macro_f1: 1 /
 
 const OTHER: [keyof ResultsData, string, string | null][] = [
   ['extraction', "Finding skills vs the dataset's skill list", 'The reference skills were found by a program, not by people.'],
-  ['gold', 'Hand-labeled requirement pairs', null],
 ]
 
 const delta = (a: number | null, b: number | null | undefined, text: (d: number) => string) =>
@@ -153,49 +152,12 @@ function Confusion({ confusion }: { confusion: Row[] }) {
   )
 }
 
-function AllModels({ experiments }: { experiments: Experiment[] }) {
-  const sorted = [...experiments].sort(
-    (a, b) => (a.round ?? 1) - (b.round ?? 1) || (b.macro_f1 ?? -1) - (a.macro_f1 ?? -1),
-  )
-  return (
-    <Section title="All models we tried">
-      <div className="table-wrap">
-        <table aria-label="All models we tried">
-          <thead>
-            <tr>
-              {['Model', 'Round', 'Score', 'Good beats bad'].map(
-                (h) => (
-                  <th key={h} scope="col">
-                    {h}
-                  </th>
-                ),
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map((e) => (
-              <tr key={e.name}>
-                <td title={e.why}>{e.title}</td>
-                <td className="nowrap">Experiment {e.round ?? 1}</td>
-                <td className="num">{num(e.macro_f1, 3)}</td>
-                <td className="num">{num(e.roc_auc, 3)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Section>
-  )
-}
-
 export default function Results() {
-  const [models, setModels] = useState<Experiment[]>([])
   const [data, setData] = useState<ResultsData | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     request<ResultsData>('/api/results').then(setData, (e: Error) => setError(e.message))
-    request<ExperimentsData>('/api/experiments').then((d) => setModels(d.experiments), () => setModels([]))
   }, [])
 
   const meta = (data?.metadata ?? {}) as Record<string, unknown>
@@ -210,7 +172,7 @@ export default function Results() {
       {!data && !error && <Loading>Loading results...</Loading>}
       {data && (!data.available || !data.primary) && (
         <p className="info">
-          No evaluation results yet. Run <code>uv run ats evaluate</code> first, then reload this page.
+          No evaluation results yet. Run <code>uv run ats evaluate --no-overlap</code> first, then reload this page.
         </p>
       )}
       {data?.available && data.primary && (
@@ -220,7 +182,6 @@ export default function Results() {
             cnamuangtoun/resume-job-description-fit, seed {String(meta.seed ?? '?')}.
           </p>
           <Headline primary={data.primary} meta={meta} />
-          {models.length > 0 && <AllModels experiments={models} />}
           <Comparison primary={data.primary} />
           {data.confusion?.length ? <Confusion confusion={data.confusion} /> : null}
           <Section title="Other checks">

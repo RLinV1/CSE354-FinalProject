@@ -9,7 +9,6 @@ CSE354/
 ├── tests/              Python tests
 ├── results/            Recorded scores the app shows
 ├── samples/            Sample resumes and jobs
-├── data/               Requirement labelling sheet
 ├── docs/               This file and page screenshots
 ├── pyproject.toml      Python dependencies and the `ats` command
 └── uv.lock             Exact Python package versions
@@ -78,5 +77,4 @@ One test file per module, named `test_<module>.py`. Run the quick ones with `uv 
 |---|---|
 | `samples/resume.txt`, `samples/job.txt` | One example pair for the command line and the live browser tests |
 | `samples/synthetic/` | The sample library: 5 jobs, 15 resumes and `labels.csv` with the fit we expect for each. Only used as a picker, never to test models |
-| `data/gold_requirements_to_label.csv` | Requirement and evidence-line pairs to label by hand, for checking the re-ranker's cut-off |
 | `docs/workflow/` | Screenshots of the app's pages |

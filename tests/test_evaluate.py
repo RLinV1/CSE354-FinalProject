@@ -5,7 +5,6 @@ import pytest
 from ats_analyzer.evaluate import (
     apply_cuts,
     extraction_prf,
-    gold_metrics,
     primary_metrics,
     select_cuts,
 )
@@ -57,21 +56,6 @@ def test_extraction_prf_micro_counts():
     assert f == pytest.approx(2 * p * r / (p + r))
 
 
-def test_gold_metrics_reports_false_support_on_vocab_only():
-    gold = pd.DataFrame(
-        {
-            "label": ["supported", "not supported", "not supported", "supported"],
-            "vocab_only": [False, True, True, False],
-        }
-    )
-    preds = {"cross": [True, True, False, True], "nli": [True, False, False, False]}
-    table = gold_metrics(gold, preds).set_index("method")
-    assert table.loc["cross", "accuracy"] == pytest.approx(0.75)
-    assert table.loc["cross", "false_support_vocab_only"] == pytest.approx(0.5)
-    assert table.loc["nli", "false_support_vocab_only"] == pytest.approx(0.0)
-    assert table.loc["nli", "f1"] == pytest.approx(2 / 3)
-
-
 @pytest.mark.models
 @pytest.mark.data
 def test_tiny_run_is_reproducible(tmp_path, monkeypatch):
@@ -80,7 +64,7 @@ def test_tiny_run_is_reproducible(tmp_path, monkeypatch):
     from ats_analyzer.evaluate import BASELINES, SCORERS, run
 
     monkeypatch.chdir(tmp_path)
-    kwargs = dict(sample=20, seed=3, train_sample=20, gold_pairs=2)
+    kwargs = dict(sample=20, seed=3, train_sample=20)
     run(out_dir=tmp_path / "a", **kwargs)
     run(out_dir=tmp_path / "b", **kwargs)
     primary = pd.read_csv(tmp_path / "a" / "primary.csv")
@@ -111,8 +95,6 @@ def test_tiny_run_is_reproducible(tmp_path, monkeypatch):
     assert "secondary_jobs" not in meta_a
     assert not (tmp_path / "a" / "secondary.csv").exists()
     assert not list((tmp_path / "a").glob("synthetic*"))
-    template = pd.read_csv(tmp_path / "data" / "gold_requirements_to_label.csv")
-    assert {"requirement", "evidence", "label", "vocab_only"} <= set(template.columns)
 
 
 def test_primary_metrics_reports_accuracy():

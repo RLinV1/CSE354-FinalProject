@@ -21,7 +21,7 @@ test('analyzes the sample resume and job', async ({ page, request }) => {
   await page.getByRole('button', { name: 'Analyze' }).click()
   await expect(page.getByText('out of 100')).toBeVisible({ timeout: 280_000 })
   await expect(page.getByRole('list', { name: 'Requirements' })).toBeVisible()
-  await expect(page.getByText('Trained DeBERTa classifier')).toHaveCount(classifier ? 1 : 0)
+  await expect(page.getByText('Trained classifier')).toHaveCount(classifier ? 1 : 0)
 })
 
 test('extracts text from an uploaded file', async ({ page }) => {
@@ -33,7 +33,7 @@ test('extracts text from an uploaded file', async ({ page }) => {
 test('results and experiments pages load', async ({ page }) => {
   await page.goto('/results')
   await expect(
-    page.getByRole('region', { name: 'How good is the final model?' }).or(page.getByText('uv run ats evaluate')),
+    page.getByRole('region', { name: 'How good is the final model?' }).or(page.getByText('uv run ats evaluate --no-overlap')),
   ).toBeVisible()
   await page.goto('/experiments')
   await expect(page.getByRole('table', { name: 'Experiments' }).or(page.getByText('uv run ats experiment'))).toBeVisible()

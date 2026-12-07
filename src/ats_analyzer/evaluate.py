@@ -25,7 +25,6 @@ from .report import (
     final_probabilities,
     pipeline_features,
     run_models,
-    sigmoid,
 )
 
 SCORERS = (
@@ -37,8 +36,6 @@ SCORERS = (
     "combined",
 )
 BASELINES = ("random_baseline", "majority_class")
-GOLD_PATH = Path("data/gold_requirements.csv")
-GOLD_TEMPLATE_PATH = Path("data/gold_requirements_to_label.csv")
 MAX_CUT_CANDIDATES = 80
 DECIMALS = 4
 
@@ -121,24 +118,6 @@ def extraction_prf(predicted: list[set[str]], gold: list[set[str]]) -> tuple[flo
     recall = tp / n_gold if n_gold else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
     return precision, recall, f1
-
-
-def gold_metrics(gold: pd.DataFrame, predictions: dict[str, list[bool]]) -> pd.DataFrame:
-    truth = (gold["label"].str.strip().str.lower() == "supported").to_numpy()
-    vocab = gold["vocab_only"].astype(bool).to_numpy()
-    rows = []
-    for method, pred in predictions.items():
-        pred = np.asarray(pred, dtype=bool)
-        rows.append(
-            {
-                "method": method,
-                "accuracy": float((pred == truth).mean()),
-                "f1": f1_score(truth, pred, zero_division=0),
-                "false_support_vocab_only": float(pred[vocab].mean()) if vocab.any() else None,
-                "pairs": len(truth),
-            }
-        )
-    return pd.DataFrame(rows)
 
 
 def _resources():
@@ -256,37 +235,6 @@ def extraction_check() -> tuple[float, float, float, int]:
     return (*extraction_prf(predicted, gold), len(job))
 
 
-def write_gold_template(raws: list, path: Path = GOLD_TEMPLATE_PATH, per_pair: int = 5) -> int:
-    rows = []
-    for pair_id, raw in enumerate(raws):
-        for req, cands in list(zip(raw.reqs, raw.candidates, strict=True))[:per_pair]:
-            if cands:
-                rows.append(
-                    {
-                        "pair_id": pair_id,
-                        "requirement": req.text,
-                        "evidence": raw.units[cands[0].unit].text,
-                        "label": "",
-                        "vocab_only": "",
-                    }
-                )
-    path.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows).to_csv(path, index=False)
-    return len(rows)
-
-
-def gold_check(cfg: Config, path: Path = GOLD_PATH) -> pd.DataFrame | None:
-    if not path.exists():
-        return None
-    gold = pd.read_csv(path).dropna(subset=["label"])
-    if gold.empty:
-        return None
-    models, _, _ = _resources()
-    pairs = list(zip(gold["requirement"], gold["evidence"], strict=True))
-    cross = [sigmoid(x) for x in models.cross.predict(pairs, show_progress_bar=False).tolist()]
-    return gold_metrics(gold, {"cross_encoder": [c >= cfg.cover_threshold for c in cross]})
-
-
 def _markdown(df: pd.DataFrame) -> str:
     cols = list(df.columns)
     lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
@@ -300,7 +248,6 @@ def run(
     out_dir: Path = Path("results"),
     tune: bool = False,
     train_sample: int = 1000,
-    gold_pairs: int = 30,
     no_overlap: bool = False,
 ) -> dict:
     from .match import BI_MODEL, CROSS_MODEL, model_tag
@@ -353,12 +300,6 @@ def run(
     ).round(DECIMALS)
     extraction.to_csv(out_dir / "extraction.csv", index=False)
 
-    write_gold_template(test_raws[:gold_pairs])
-    gold = gold_check(cfg)
-    if gold is not None:
-        gold = gold.round(DECIMALS)
-        gold.to_csv(out_dir / "gold.csv", index=False)
-
     metadata = {
         "date": date.today().isoformat(),
         "seed": seed,
@@ -374,7 +315,6 @@ def run(
         "train_cuts": {
             k: [round(v, DECIMALS) if np.isfinite(v) else None for v in c] for k, c in cuts.items()
         },
-        "gold_labeled": gold is not None,
         "test_label_counts": {
             FIT_LABELS[k]: int(v) for k, v in test["label"].value_counts().sort_index().items()
         },
@@ -391,8 +331,6 @@ def run(
         "## Skill extraction vs job.csv clean_skills (silver)",
         _markdown(extraction),
     ]
-    if gold is not None:
-        sections += ["## Hand-labeled requirement pairs", _markdown(gold)]
     (out_dir / "results.md").write_text("\n\n".join(sections) + "\n", encoding="utf-8")
     print(_markdown(primary))
     return metadata

@@ -134,8 +134,6 @@ def test_every_model_candidate_is_a_named_experiment():
     for name in [*FINETUNES, *PIPELINES, "skill_extractors"]:
         assert name in EXPERIMENTS
     assert {"finetune_minilm", "finetune_jobbert", "finetune_bge_reranker"} <= set(FINETUNES)
-    screens = [v for k, v in PIPELINES.items() if k.startswith("screen_")]
-    assert len({s[1] for s in screens}) == 1
 
 
 def test_fine_tune_rows_name_their_base_model_and_method(tmp_path):
@@ -156,7 +154,7 @@ def test_rows_say_which_round_of_experiments_they_belong_to(tmp_path):
         "pipeline_minilm",
         "finetune_deberta",
         "tfidf_both",
-        "screen_bi_mpnet",
+        "pipeline_large",
         "finetune_minilm",
     ):
         save_experiment(tmp_path, name, {"test": {"macro_f1": 0.4}})
@@ -165,7 +163,7 @@ def test_rows_say_which_round_of_experiments_they_belong_to(tmp_path):
         "pipeline_minilm": 1,
         "finetune_deberta": 1,
         "tfidf_both": 1,
-        "screen_bi_mpnet": 2,
+        "pipeline_large": 2,
         "finetune_minilm": 2,
     }
 

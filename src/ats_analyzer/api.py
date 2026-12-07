@@ -28,7 +28,6 @@ TABLES = (
     "primary",
     "confusion",
     "extraction",
-    "gold",
 )
 REFERENCE = ("random_baseline", "majority_class")
 LOCK = threading.Lock()

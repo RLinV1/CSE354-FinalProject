@@ -1,0 +1,84 @@
+{
+  "name": "finetune_minilm",
+  "title": "Small AI model trained on our data (MiniLM re-ranker, 22M parameters)",
+  "why": "A small language model trained on our labeled pairs, to see how much model size matters.",
+  "date": "2026-12-06",
+  "job_blind": false,
+  "test": {
+    "accuracy": 0.392,
+    "macro_f1": 0.3519,
+    "precision": 0.3516,
+    "recall": 0.353,
+    "roc_auc": 0.476,
+    "spearman": 0.0533
+  },
+  "shuffled_jobs": {
+    "accuracy": 0.3169,
+    "macro_f1": 0.2864,
+    "precision": 0.2866,
+    "recall": 0.2868,
+    "roc_auc": 0.4932,
+    "spearman": -0.0258
+  },
+  "shuffled_resumes": {
+    "accuracy": 0.4038,
+    "macro_f1": 0.3632,
+    "precision": 0.3631,
+    "recall": 0.3642,
+    "roc_auc": 0.472,
+    "spearman": 0.0676
+  },
+  "training": {
+    "settings": {
+      "base": "cross-encoder/ms-marco-MiniLM-L6-v2",
+      "epochs": 3,
+      "lr": 3e-05,
+      "batch": 16,
+      "accum": 1,
+      "max_length": 512,
+      "seed": 0,
+      "val_frac": 0.2,
+      "save_every": 40,
+      "lora_rank": 0
+    },
+    "train_pairs": 2574,
+    "val_pairs": 319,
+    "trainable_parameters": 22714371,
+    "total_parameters": 22714371,
+    "history": [
+      {
+        "epoch": 1,
+        "seconds": 25,
+        "accuracy": 0.4075,
+        "macro_f1": 0.4033,
+        "precision": 0.4541,
+        "recall": 0.4357,
+        "roc_auc": 0.5501,
+        "spearman": 0.0414
+      },
+      {
+        "epoch": 2,
+        "seconds": 51,
+        "accuracy": 0.4389,
+        "macro_f1": 0.4213,
+        "precision": 0.4357,
+        "recall": 0.4305,
+        "roc_auc": 0.5966,
+        "spearman": 0.0999
+      },
+      {
+        "epoch": 3,
+        "seconds": 78,
+        "accuracy": 0.4577,
+        "macro_f1": 0.4218,
+        "precision": 0.4326,
+        "recall": 0.4205,
+        "roc_auc": 0.5921,
+        "spearman": 0.1078
+      }
+    ],
+    "best_epoch": 3,
+    "skipped_steps": 0
+  },
+  "model_dir": "C:\\Users\\rlin7\\AppData\\Local\\cse354\\fit-minilm-no-overlap"
+}

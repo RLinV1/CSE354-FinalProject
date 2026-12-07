@@ -71,7 +71,7 @@ describe('Analyze page', () => {
     expect(screen.getByText('out of 100')).toBeInTheDocument()
     expect(screen.getByText('Requirement-based score')).toBeInTheDocument()
     expect(screen.getByText('3 of 6')).toBeInTheDocument()
-    const trained = screen.getByRole('region', { name: 'Trained DeBERTa classifier' })
+    const trained = screen.getByRole('region', { name: 'Trained classifier' })
     expect(within(trained).getByRole('group', { name: 'Prediction' })).toHaveTextContent('Potential Fit')
     expect(within(trained).getByText('52%')).toBeInTheDocument()
     const cards = screen.getByRole('list', { name: 'Requirements' })
@@ -95,7 +95,7 @@ describe('Analyze page', () => {
     render(<Analyze />)
     await fillAndAnalyze('Python developer', 'Need Python')
     expect(await screen.findByText('68.3')).toBeInTheDocument()
-    expect(screen.queryByText('Trained DeBERTa classifier')).not.toBeInTheDocument()
+    expect(screen.queryByText('Trained classifier')).not.toBeInTheDocument()
   })
 
   it('shows the API error detail', async () => {

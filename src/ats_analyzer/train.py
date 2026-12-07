@@ -34,7 +34,7 @@ def default_model_dir() -> Path:
     if "ATS_MODEL_DIR" in os.environ:
         return Path(os.environ["ATS_MODEL_DIR"])
     root = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".cache"))
-    return root / "cse354" / "fit-classifier-large-no-overlap"
+    return root / "cse354" / "fit-bge-reranker-no-overlap"
 
 
 def job_disjoint_split(

@@ -82,41 +82,12 @@ EXPERIMENTS = {
     ),
     "finetune_bge_reranker": (
         "Large search re-ranker trained on our data (BGE-reranker-v2-m3, 568M parameters)",
-        "The pipeline's step-3 model (it ranks resume lines by relevance) trained on our"
-        " labeled pairs, to compare it with a similar-size model from step 4.",
-    ),
-    "screen_large": (
-        "Pipeline sample: current models (BGE-large, BGE-reranker, DeBERTa-v3-large)",
-        "The current pipeline on the same 400 test pairs as the model swaps below.",
-    ),
-    "screen_bi_minilm": (
-        "Pipeline sample: step 2 with MiniLM instead of BGE-large",
-        "Changes only the model that finds candidate lines.",
-    ),
-    "screen_bi_mpnet": (
-        "Pipeline sample: step 2 with MPNet instead of BGE-large",
-        "Changes only the model that finds candidate lines, to a mid-size SBERT model.",
-    ),
-    "screen_bi_mxbai": (
-        "Pipeline sample: step 2 with mxbai-embed-large instead of BGE-large",
-        "Changes only the model that finds candidate lines, to another large embedding model.",
-    ),
-    "screen_cross_mxbai": (
-        "Pipeline sample: step 3 with the mxbai re-ranker instead of BGE",
-        "Changes only the model that re-ranks candidate lines, to a DeBERTa-v3-large re-ranker.",
-    ),
-    "screen_cross_minilm": (
-        "Pipeline sample: step 3 with the MiniLM re-ranker instead of BGE",
-        "Changes only the model that re-ranks candidate lines.",
+        "The pipeline's step-3 model (it ranks resume lines by relevance), trained on our"
+        " labeled pairs to read job and resume together and pick a label. The app uses it.",
     ),
     "skill_extractors": (
         "Skill finding: our skill list vs two job-ad skill models",
         "Compares step 1's skill list with JobBERT and ESCOXLM-R skill extractors on job.csv.",
-    ),
-    "nli_deberta": (
-        "Earlier: our pipeline with a bigger evidence model (DeBERTa-v3-base)",
-        "Our pipeline with a bigger model for the last step, which decides"
-        " whether a resume line proves a requirement.",
     ),
 }
 JOB_BLIND = frozenset({"resume_lookup", "tfidf_resume"})
@@ -496,23 +467,13 @@ def _cuda() -> bool:
 LARGE_BI = "BAAI/bge-large-en-v1.5"
 LARGE_CROSS = "BAAI/bge-reranker-v2-m3"
 MINILM_BI = "sentence-transformers/all-MiniLM-L6-v2"
-MPNET_BI = "sentence-transformers/all-mpnet-base-v2"
-MXBAI_BI = "mixedbread-ai/mxbai-embed-large-v1"
 MINILM_CROSS = "cross-encoder/ms-marco-MiniLM-L6-v2"
-MXBAI_CROSS = "mixedbread-ai/mxbai-rerank-large-v1"
-SCREEN = 400
 
 
 def _pipelines() -> dict:
     return {
         "pipeline_minilm": ((MINILM_BI, MINILM_CROSS), None, 1000),
         "pipeline_large": ((LARGE_BI, LARGE_CROSS), None, 1000),
-        "screen_large": ((LARGE_BI, LARGE_CROSS), SCREEN, SCREEN),
-        "screen_bi_minilm": ((MINILM_BI, LARGE_CROSS), SCREEN, SCREEN),
-        "screen_bi_mpnet": ((MPNET_BI, LARGE_CROSS), SCREEN, SCREEN),
-        "screen_bi_mxbai": ((MXBAI_BI, LARGE_CROSS), SCREEN, SCREEN),
-        "screen_cross_minilm": ((LARGE_BI, MINILM_CROSS), SCREEN, SCREEN),
-        "screen_cross_mxbai": ((LARGE_BI, MXBAI_CROSS), SCREEN, SCREEN),
     }
 
 

@@ -67,7 +67,7 @@ describe('Experiments page', () => {
     expect(row('Small AI model trained on our data (MiniLM, 22M parameters)')).toHaveTextContent('+0.05')
     expect(row('Our pipeline with learned weights').lastElementChild).toHaveTextContent(/^-$/)
     const swap = screen.getByRole('region', { name: 'Wrong-job test' })
-    expect(swap).toHaveTextContent('give each resume a different, random job description')
+    expect(swap).toHaveTextContent('swap in a random other job ad')
   })
 
   it('marks the classifier and pipeline the Analyze page runs', async () => {
@@ -110,7 +110,7 @@ describe('Experiments page', () => {
     expect(within(table).getByRole('columnheader', { name: /Score.*guessing/ })).toBeInTheDocument()
     expect(within(table).getByRole('columnheader', { name: /Good beats bad.*coin flip/ })).toBeInTheDocument()
     expect(within(table).queryByRole('columnheader', { name: /Hand-written/ })).not.toBeInTheDocument()
-    expect(within(table).getByRole('columnheader', { name: /Drop with wrong job.*ignores the job/ })).toBeInTheDocument()
+    expect(within(table).getByRole('columnheader', { name: /Drop with wrong job.*random wrong job ad.*uses the job ad.*ignores the job ad/ })).toBeInTheDocument()
     expect(within(table).queryByRole('columnheader', { name: /Spearman|Accuracy|macro-F1|ROC-AUC/ })).not.toBeInTheDocument()
     const row = within(table).getByText('Word-count model, resume only').closest('tr')!
     expect(row).toHaveTextContent('Learns which resume words go with each answer. Never sees the job.')
@@ -130,7 +130,7 @@ describe('Experiments page', () => {
     expect(row('How it was tested')).toHaveTextContent('The app runs this pipeline.')
     expect(row('How it was tested')).toHaveTextContent('Old split only: one model swapped at a time')
     expect(row('Step 4: decide strong, partial or missing')).toHaveTextContent('Re-ranker score and two cut-offs')
-    expect(row('Trained classifier')).toHaveTextContent('retrained on the fair split (the app uses this one)')
+    expect(row('Trained classifier')).toHaveTextContent('BGE-reranker scored best, so the app uses it')
     expect(screen.getByText(/Step 4 used to run an NLI model/)).toBeInTheDocument()
     expect(row('Trained classifier')).toHaveTextContent('ModernBERT-large NLI')
     const first = screen.getByRole('region', { name: 'Experiment 1: small starting models' })
