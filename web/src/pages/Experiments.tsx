@@ -287,7 +287,7 @@ function ThirdRound({ experiments }: { experiments: Experiment[] }) {
 function OldSplit({ experiments }: { experiments: Experiment[] }) {
   if (!experiments.length) return null
   const rows = experiments
-    .filter((e) => (e.round ?? 1) < 3 && !isScreen(e))
+    .filter((e) => (e.round ?? 1) < 3 && !isScreen(e) && isNum(e.macro_f1))
     .sort((a, b) => (b.macro_f1 ?? -Infinity) - (a.macro_f1 ?? -Infinity))
   return (
     <Section title="Earlier results: old split">

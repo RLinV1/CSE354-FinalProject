@@ -23,7 +23,8 @@ describe('Experiments page', () => {
   })
 
   it('shows the old split as a separate table of earlier results', async () => {
-    mockFetch({ '/api/experiments': { body: data } })
+    const unscored = { name: 'skill_extractors', title: 'Skill finding', why: '', macro_f1: null, roc_auc: null, round: 2, date: null }
+    mockFetch({ '/api/experiments': { body: { ...data, old_split: [...data.old_split, unscored] } } })
     render(<Experiments />)
     const main = await screen.findByRole('table', { name: 'Experiments' })
     expect(within(main).queryByText('ModernBERT-large NLI trained on our data')).not.toBeInTheDocument()
@@ -32,6 +33,7 @@ describe('Experiments page', () => {
     expect(section).toHaveTextContent('also appeared in training')
     const old = within(section).getByRole('table', { name: 'Old split results' })
     expect(within(old).queryByText('ModernBERT-large NLI trained on our data')).not.toBeInTheDocument()
+    expect(within(old).queryByText('Skill finding')).not.toBeInTheDocument()
     const rows = within(old).getAllByRole('row').slice(1)
     expect(rows[0]).toHaveTextContent('Pipeline, MiniLM, NLI decides')
     expect(rows[0]).toHaveTextContent('Experiment 1')
