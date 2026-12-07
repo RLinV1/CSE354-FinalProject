@@ -5,13 +5,34 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from test_documents import make_pdf
-from test_ui import write_results
 
 from ats_analyzer import api
 
 SAMPLES = Path(__file__).parent.parent / "samples"
 EMPTY_RESUME = "Resume is empty. Paste text or upload a file."
 EMPTY_JOB = "Job description is empty. Paste text or upload a file."
+
+PRIMARY_CSV = """scorer,accuracy,spearman,roc_auc,macro_f1
+keyword_overlap,0.45,0.2,0.6,0.4
+combined,0.6,0.4,0.75,0.5
+random_baseline,0.34,0.01,0.5,0.33
+majority_class,0.5,,0.5,0.22
+"""
+
+
+def write_results(folder: Path, full: bool = True):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "primary.csv").write_text(PRIMARY_CSV, encoding="utf-8")
+    meta = {"sample_size": 200, "seed": 0, "date": "2026-12-01", "models": {}}
+    if full:
+        (folder / "confusion.csv").write_text(
+            "actual,No Fit,Potential Fit,Good Fit\n"
+            "No Fit,80,10,10\n"
+            "Potential Fit,20,20,10\n"
+            "Good Fit,10,10,30\n",
+            encoding="utf-8",
+        )
+    (folder / "metadata.json").write_text(json.dumps(meta), encoding="utf-8")
 
 
 @pytest.fixture

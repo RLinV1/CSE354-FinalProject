@@ -6,7 +6,6 @@ What each file in the repository does. Trained models and downloaded datasets ar
 CSE354/
 ├── src/ats_analyzer/   Python package: the pipeline, training, evaluation and the web API
 ├── web/                React web app (Analyze, Results, Experiments pages)
-├── ui/  app.py         Older Streamlit app
 ├── tests/              Python tests
 ├── results/            Recorded scores the app shows
 ├── samples/            Sample resumes and jobs
@@ -55,10 +54,6 @@ CSE354/
 | `index.html`, `public/favicon.svg` | Page shell and icon |
 | `package.json`, `package-lock.json` | Dependencies and the `lint`, `typecheck`, `test`, `e2e`, `build` scripts |
 | `vite.config.ts`, `tsconfig*.json`, `eslint.config.js`, `playwright.config.ts` | Build, type-check, lint and browser-test settings |
-
-## `ui/` and `app.py` (Streamlit app)
-
-The first version of the app, still runnable with `streamlit run app.py`. `app.py` sets up the pages, `ui/analyze.py` and `ui/results.py` are the two pages, and `ui/common.py` holds shared loading code. The React app replaces it.
 
 ## `tests/`
 
