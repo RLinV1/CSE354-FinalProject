@@ -19,7 +19,7 @@ CSE354/
 
 | File | What it does |
 |---|---|
-| `cli.py` | The `ats` command: `analyze`, `evaluate`, `train`, `experiment`, `serve` |
+| `cli.py` | The `ats` command: `analyze`, `evaluate`, `train`, `experiment`, `errors`, `serve` |
 | `api.py` | FastAPI server. Serves the web app and its data: `/api/analyze`, `/api/document`, `/api/results`, `/api/experiments`, `/api/presets`, `/api/health` |
 | `report.py` | Runs the whole pipeline on one pair: requirement status from the re-ranker's cut-offs, then step 5's learned weights (step scores plus resume and job length) give the score out of 100 and fit label. Also lists missing skills and asks the trained model for its label |
 | `extract.py` | Step 1. Splits the job into requirements and the resume into lines (spaCy), finds skills and degrees, and counts matching skill words |
@@ -27,6 +27,7 @@ CSE354/
 | `train.py` | Trains the classifier (fair split: unseen resumes in test, unseen resumes and jobs in practice; LoRA; checkpoints), scores it, and loads it for the app |
 | `evaluate.py` | Scores the pipeline and each step on the test pairs, tunes its cut-offs and step-5 weights, and writes the files in `results/` |
 | `experiments.py` | Every experiment (word-count models, model swaps, trained models, skill finding). Saves each to `results/no_overlap/` (fair split) or `results/experiments/` (old split) and reads them back for the app |
+| `errors.py` | Error analysis: the app pipeline's answer per test pair (`results/errors.csv`) and error rates by label, length, requirement count and keyword overlap (`results/error_groups.csv`) |
 | `data.py` | Loads both datasets and builds the skill list |
 | `documents.py` | Reads uploaded PDF and text files |
 | `config.json` | The pipeline's tuned settings: the re-ranker cut-offs and step 5's learned weights |

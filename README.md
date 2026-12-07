@@ -60,7 +60,7 @@ A model replaces the current one only if its Score is more than 0.03 higher. Cho
 | Practice | 319 | Picking the best training pass |
 | Test | 426 | Final scores only |
 
-Pairs (one resume, one job, one label) come from `cnamuangtoun/resume-job-description-fit`. A quarter of all resumes are set aside: test keeps only pairs with those resumes and training drops them, so **no resume is in both training and test**, and test jobs never appear in training. Practice uses another 20% of resumes and a quarter of the training jobs, so it is unseen too. `nonameee12233/job-resume-matching` supplies the skill list (3,664 skills from its resumes, minus 47 words that are never a skill alone, like "support" or "analyst").
+Pairs (one resume, one job, one label) come from [cnamuangtoun/resume-job-description-fit](https://huggingface.co/datasets/cnamuangtoun/resume-job-description-fit). A quarter of all resumes are set aside: test keeps only pairs with those resumes and training drops them, so **no resume is in both training and test**, and test jobs never appear in training. Practice uses another 20% of resumes and a quarter of the training jobs, so it is unseen too. [nonameee12233/job-resume-matching](https://huggingface.co/datasets/nonameee12233/job-resume-matching) supplies the skill list (3,664 skills from its resumes, minus 47 words that are never a skill alone, like "support" or "analyst").
 
 | Number | Meaning | Guessing | Perfect |
 |---|---|---|---|
@@ -82,45 +82,43 @@ With 426 test pairs, differences under about 0.05 are noise.
 | Trained model | DeBERTa-v3-base, every weight (184M) | DeBERTa-v3-large, LoRA (435M) | ModernBERT-large NLI, LoRA (395M), 2,048 tokens |
 | Run on | fair split and old split | fair split and old split | old split only |
 
-### Results (fair split)
+### Results: fair split vs old split
 
-All on the 426 test pairs. Pipeline models are listed for steps 2 and 3.
+Experiments 1 and 2 on both splits. Pipeline models are listed for steps 2 and 3. Precision and recall are averaged over the three labels; a dash means not measured.
 
-| Type | Model | Score | Good beats bad |
-|---|---|---|---|
-| Pipeline | Exp 1: MiniLM, MiniLM, with resume and job length in step 5 (the app) | **0.405** | 0.676 |
-| Pipeline | Same, plus extra step counts (separate run) | 0.398 | **0.702** |
-| Pipeline | Exp 1 without length in step 5 (earlier run) | 0.366 | 0.628 |
-| Pipeline | Exp 2: BGE-large, BGE-reranker, without length (earlier run) | 0.345 | 0.642 |
-| Pipeline | Exp 1, NLI decides, fixed 70/30 (earlier version) | 0.358 | 0.594 |
-| Pipeline | Exp 2, NLI decides, fixed 70/30 (earlier version) | 0.364 | 0.600 |
-| Trained classifier | Exp 1: DeBERTa-v3-base | 0.351 | 0.497 |
-| Trained classifier | Exp 2: DeBERTa-v3-large (LoRA) | 0.367 | 0.576 |
-| Keyword match | Share of the job's skills found in the resume | 0.376 | 0.627 |
-| Comparison | Word-count model, resume and job | **0.431** | 0.639 |
-| Comparison | Word-count model, resume only | 0.393 | 0.596 |
-| Comparison | Guess from the resume alone | 0.212 | 0.500 |
-| Comparison | Random guessing | 0.295 | 0.465 |
+**Fair split** (426 test pairs, no resume in both training and test):
 
-A word-count model learns which words (like "Python" or "nurse") go with each label.
+| Type | Model | Score | Good beats bad | Precision | Recall |
+|---|---|---|---|---|---|
+| Pipeline | Exp 1: MiniLM, MiniLM, with resume and job length in step 5 (the app) | **0.405** | 0.676 | 0.406 | 0.404 |
+| Pipeline | Same, plus extra step counts (separate run) | 0.398 | **0.702** | 0.400 | 0.397 |
+| Pipeline | Exp 1 without length in step 5 (earlier run) | 0.366 | 0.628 | - | - |
+| Pipeline | Exp 2: BGE-large, BGE-reranker, without length (earlier run) | 0.345 | 0.642 | - | - |
+| Pipeline | Exp 1, NLI decides, fixed 70/30 (earlier version) | 0.358 | 0.594 | - | - |
+| Pipeline | Exp 2, NLI decides, fixed 70/30 (earlier version) | 0.364 | 0.600 | - | - |
+| Trained classifier | Exp 1: DeBERTa-v3-base | 0.351 | 0.497 | 0.369 | 0.365 |
+| Trained classifier | Exp 2: DeBERTa-v3-large (LoRA) | 0.367 | 0.576 | - | - |
+| Keyword match | Share of the job's skills found in the resume | 0.376 | 0.627 | - | - |
+| Comparison | Word-count model, resume and job | **0.431** | 0.639 | **0.531** | **0.443** |
+| Comparison | Word-count model, resume only | 0.393 | 0.596 | 0.449 | 0.405 |
+| Comparison | Guess from the resume alone | 0.212 | 0.500 | 0.155 | 0.333 |
+| Comparison | Random guessing | 0.295 | 0.465 | - | - |
 
-### Earlier results (old split)
-
-Kept as a record. 1,759 test pairs, and 99.9% of test resumes were also in training. Pipeline models are listed for steps 2, 3 and 4. Experiment 3 comes from the `model-upgrade-8gb-v2` branch; its model weights are not in the repository.
+**Old split** (1,759 test pairs; 99.9% of test resumes were also in training, so models could memorise them). Kept as a record:
 
 | Type | Model | Score | Good beats bad |
 |---|---|---|---|
 | Pipeline | Exp 1: MiniLM, MiniLM, MiniLM NLI | 0.387 | 0.592 |
 | Pipeline | Exp 1, learned step weights | 0.400 | 0.608 |
 | Pipeline | Exp 2: BGE-large, BGE-reranker, DeBERTa-v3-large NLI | 0.355 | 0.556 |
-| Pipeline | Exp 3: BGE-large, Qwen3 re-ranker, DeBERTa-v3-large NLI | 0.361 | 0.539 |
 | Trained classifier | Exp 1: DeBERTa-v3-base | 0.430 | 0.665 |
 | Trained classifier | Exp 2: DeBERTa-v3-large (LoRA) | 0.438 | 0.702 |
-| Trained classifier | Exp 3: ModernBERT-large NLI (LoRA) | 0.456 | 0.664 |
 | Keyword match | Share of the job's skills found in the resume | 0.361 | 0.579 |
 | Comparison | Word-count model, resume only | 0.441 | 0.670 |
 | Comparison | Word-count model, resume and job | 0.436 | 0.647 |
 | Comparison | Random guessing | 0.301 | 0.485 |
+
+A word-count model learns which words (like "Python" or "nurse") go with each label. The Experiments tab of the app shows the same two tables.
 
 ### What we learned
 
@@ -128,7 +126,7 @@ Kept as a record. 1,759 test pairs, and 99.9% of test resumes were also in train
 - **Practice pairs also leaked jobs.** Practice jobs were in training, so practice Scores looked fine while test Scores fell. Practice now uses unseen resumes and unseen jobs.
 - **The pipeline barely moved (0.35–0.41 on both splits),** since its models are not trained on our pairs.
 - **Nothing clearly wins on the fair split.** The word-count model reading both texts scores best (0.431) and the pipeline with length ranks best (0.702), but most rows are within noise of each other.
-- **Our skill list beats both skill-finding models.** On 300 job ads from `nonameee12233/job-resume-matching`, it scores 0.209 F1 against JobBERT 0.142 and ESCOXLM-R 0.123. Those job ads are all in capitals, which JobBERT cannot read, so the models get lowercased text. The list wins because it was collected from the same dataset's resumes, so it names skills the way the answers do, while the models tag phrases like "building data pipelines". Its limit: it only finds skills it already knows, and about half the listed skills are not in it. Skipping 47 words that are never a skill alone raised our list from 0.179; on 300 other ads, where the words were not picked, it went from 0.166 to 0.193.
+- **Our skill list beats both skill-finding models.** On 300 job ads from [nonameee12233/job-resume-matching](https://huggingface.co/datasets/nonameee12233/job-resume-matching), it scores 0.209 F1 against JobBERT 0.142 and ESCOXLM-R 0.123. Those job ads are all in capitals, which JobBERT cannot read, so the models get lowercased text. The list wins because it was collected from the same dataset's resumes, so it names skills the way the answers do, while the models tag phrases like "building data pipelines". Its limit: it only finds skills it already knows, and about half the listed skills are not in it. Skipping 47 words that are never a skill alone raised our list from 0.179; on 300 other ads, where the words were not picked, it went from 0.166 to 0.193.
 - **Bigger models did not help the pipeline.** Experiment 2 scores below Experiment 1. Replacing the NLI step with a re-ranker cut-off scored the same and needs one model fewer.
 - **Training the large model took three fixes:** load it in full precision (half precision turned weights into "not a number"), skip updates that would break the weights, and put its labels in our order (raised the first-pass practice Score from 0.242 to 0.370).
 
@@ -136,9 +134,11 @@ Kept as a record. 1,759 test pairs, and 99.9% of test resumes were also in train
 
 Job and resume are joined and cut to 512 tokens (about 400 words). LoRA trains small add-on layers instead of the whole model, so it fits a 6 GB GPU. 3 passes, updates every 16 pairs, rarer labels weighted more. The pass with the best practice Score is tested once on the test and wrong-job pairs. Progress saves every 40 updates.
 
-## Setup and usage
+## Run it
 
-Needs [uv](https://docs.astral.sh/uv/) (Python 3.12, CUDA 12.6 PyTorch; CPU works, only slower). Keep the virtual environment outside OneDrive:
+### 1. Install
+
+Needs [uv](https://docs.astral.sh/uv/) and Node 22. Keep the virtual environment outside OneDrive:
 
 ```powershell
 $env:UV_PROJECT_ENVIRONMENT = "$env:LOCALAPPDATA\venvs\cse354"
@@ -148,24 +148,113 @@ $env:UV_PROJECT_ENVIRONMENT = "$env:LOCALAPPDATA\venvs\cse354"
 uv sync
 ```
 
-Build the web app once, then serve it on http://127.0.0.1:8000:
-
 ```powershell
 cd web; npm install; npm run build; cd ..
 ```
+
+The pipeline models (MiniLM) download from Hugging Face on first use. The trained classifier is loaded from `%LOCALAPPDATA%\cse354\fit-classifier-large-no-overlap` (set `ATS_MODEL_DIR` to use another folder); build it with `uv run ats train` (see [Trained models](#trained-models)). Without it, the app runs the pipeline only.
+
+### 2. Run a sample from the command line
+
+```powershell
+uv run ats analyze samples/resume.txt samples/job.txt
+```
+
+Takes about 40 seconds, most of it loading models. Both answers print:
+
+```
+Score: 80.6 / 100 (Good Fit)
+Requirements: 2 covered, 3 partial, 1 missing
+Trained classifier: Potential Fit (75%, MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli)
+Missing qualifications:
+  - Experience with AWS and Terraform
+```
+
+Any `.txt` or `.pdf` resume and job work. `samples/synthetic/` has 15 more resumes and 5 jobs; `samples/synthetic/labels.csv` gives the label each should get.
+
+### 3. Run the app
 
 ```powershell
 uv run ats serve
 ```
 
-| Command | What it does |
+Open http://127.0.0.1:8000. On **Analyze**, pick a sample (or paste or upload your own) and press Analyze. The pipeline's score and requirement cards show next to the trained classifier's label. **Results** and **Experiments** show the tables in this README.
+
+### 4. Reproduce the numbers
+
+| Command | What it does | Time |
+|---|---|---|
+| `uv run ats experiment tfidf_both --no-overlap` | Word-count model, resume and job (a baseline) | about 1 min |
+| `uv run ats experiment resume_lookup --no-overlap` | Guess from the resume alone (a baseline) | under 1 min |
+| `uv run ats evaluate --no-overlap` | Score the pipeline, keyword match and random guessing on the fair test pairs | about 2 min once cached, longer the first time |
+| `uv run ats evaluate --tune --no-overlap` | Same, and re-learn the step-4 cut-offs and step-5 weights from training pairs | |
+| `uv run ats experiment pipeline_minilm --no-overlap` | The app's pipeline as an experiment record | |
+| `uv run ats experiment pipeline_large --no-overlap` | Experiment 2's pipeline (BGE-large, BGE-reranker) | about 50 min on GPU |
+| `uv run ats train` | Train the app's classifier (DeBERTa-v3-large, LoRA) | about 2.5 hours on an RTX 3060 laptop |
+| `uv run ats experiment finetune_deberta --no-overlap` | Train and test Experiment 1's classifier (DeBERTa-v3-base) | hours |
+| `uv run ats experiment finetune_deberta_large --no-overlap --skip-training` | Test a saved classifier without retraining | minutes |
+| `uv run ats errors --no-overlap` | Write `results/errors.csv` (the app pipeline's answer per test pair) and `results/error_groups.csv` (error rate by label, length, overlap) | under 1 min once cached |
+
+Records land in `results/no_overlap/` (fair split) and `results/experiments/` (old split); the app reads them from there.
+
+### 5. Test it
+
+| Command | What it checks |
 |---|---|
-| `uv run ats analyze samples/resume.txt samples/job.txt` | Analyze one pair |
-| `uv run ats evaluate --tune --no-overlap` | Score the pipeline on the fair split and re-tune its cut-offs and weights |
-| `uv run ats train` | Train the classifier (about 2.5 hours on a laptop RTX 3060) |
-| `uv run ats experiment <name> --no-overlap` | Run one experiment on the fair split, e.g. `tfidf_both`, `pipeline_minilm` |
-| `uv run pytest`, `uv run ruff check` | Python tests and lint |
-| `npm run lint; npm run typecheck; npm test; npm run e2e` (in `web/`) | Frontend checks |
+| `uv run pytest -m "not models and not data"` | Python tests that need no downloads (about 1.5 min) |
+| `uv run pytest` | All Python tests, including ones that load the real models and datasets |
+| `uv run ruff check` | Python lint |
+| `npm run lint; npm run typecheck; npm test` (in `web/`) | Frontend lint, types and component tests |
+| `npm run e2e -- --project mocked` (in `web/`) | Browser tests against a fake backend |
+| `$env:LIVE = 1; npm run e2e -- --project live` (in `web/`, with `ats serve` running) | Browser tests against the real app: analyzes the sample and uploads a file |
+
+## Code
+
+### Where things are
+
+| What | File | Main functions |
+|---|---|---|
+| `ats` command | `src/ats_analyzer/cli.py` | `run_analyze`, `run_evaluate`, `run_experiment`, `run_errors`, `run_serve` |
+| Web server | `src/ats_analyzer/api.py` | `analyze_pair`, `results`, `experiments`, `presets` |
+| Step 1: requirements, resume lines, skills | `src/ats_analyzer/extract.py` | `segment_job`, `segment_resume`, `extract_entities`, `keyword_overlap` |
+| Steps 2 and 3: find and re-rank resume lines | `src/ats_analyzer/match.py` | `load_models`, `retrieve`, `rerank` |
+| Steps 4 and 5, one pair end to end | `src/ats_analyzer/report.py` | `requirement_status`, `pipeline_features`, `final_probabilities`, `build_report`, `trained_fit`, `analyze` |
+| Trained classifier | `src/ats_analyzer/train.py` | `resume_disjoint_split`, `train_classifier`, `predict_probs`, `classifier_metrics` |
+| Pipeline scoring and tuning | `src/ats_analyzer/evaluate.py` | `compute_raws`, `primary_metrics`, `fit_final_step`, `tune_config`, `run` |
+| Experiments | `src/ats_analyzer/experiments.py` | `fair_pairs`, `run_pipeline`, `run_finetune`, `run_skill_extractors`, `run` |
+| Error analysis | `src/ats_analyzer/errors.py` | `error_rows`, `error_groups`, `run` |
+| Datasets and skill list | `src/ats_analyzer/data.py` | `load_fit_pairs`, `build_skill_dictionary` |
+| PDF and text upload | `src/ats_analyzer/documents.py` | `read_document` |
+| Web app | `web/src/pages/` | `Analyze.tsx`, `Results.tsx`, `Experiments.tsx` |
+| Tests | `tests/`, `web/src/**/*.test.tsx`, `web/e2e/` | |
+
+More detail per file: [docs/STRUCTURE.md](docs/STRUCTURE.md).
+
+### Original source
+
+No starter code: everything in `src/`, `web/` and `tests/` was written for this project, so every file above is ours. It builds on these libraries, models and datasets:
+
+- Pretrained models: [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), [ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2), [bge-large-en-v1.5](https://huggingface.co/BAAI/bge-large-en-v1.5), [bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3), [DeBERTa-v3-base NLI](https://huggingface.co/cross-encoder/nli-deberta-v3-base), [DeBERTa-v3-large NLI](https://huggingface.co/MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli), [JobBERT skills](https://huggingface.co/jjzha/jobbert_skill_extraction), [ESCOXLM-R skills](https://huggingface.co/jjzha/escoxlmr_skill_extraction), [spaCy en_core_web_sm](https://github.com/explosion/spacy-models/releases/tag/en_core_web_sm-3.8.0)
+- Data: [cnamuangtoun/resume-job-description-fit](https://huggingface.co/datasets/cnamuangtoun/resume-job-description-fit) (labeled pairs, training and test), [nonameee12233/job-resume-matching](https://huggingface.co/datasets/nonameee12233/job-resume-matching) (skill list)
+
+### Trained models
+
+| Model | Base model | Trained on | Size |
+|---|---|---|---|
+| DeBERTa-v3-large, LoRA (the app's classifier) | [MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli](https://huggingface.co/MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli) | 2,574 fair-split training pairs from [cnamuangtoun/resume-job-description-fit](https://huggingface.co/datasets/cnamuangtoun/resume-job-description-fit) | 1.7 GB |
+| DeBERTa-v3-base (Experiment 1) | [cross-encoder/nli-deberta-v3-base](https://huggingface.co/cross-encoder/nli-deberta-v3-base) | the same pairs | 712 MB |
+
+The trained weights are too large for the repository. `uv run ats train` rebuilds the app's classifier from its base model.
+
+Layers: MiniLM 6, DeBERTa-v3-base 12, DeBERTa-v3-large and BGE-large 24. All models are pretrained transformers; none is trained from scratch.
+
+### Prompts
+
+None. No model in this project takes a written prompt.
+
+### Software
+
+Python 3.12.15, PyTorch 2.14.1 with CUDA 12.6 (CPU also works, only slower), transformers 5.25.0, sentence-transformers 6.3.0, PEFT 0.22.0, spaCy 3.8.18 with en_core_web_sm 3.8.0, scikit-learn 1.9.1, pandas 3.1.2, FastAPI 0.165.0. Web: Node 22.12, React 19.3, Vite 8.4, Recharts 3.11. Exact versions: `uv.lock` and `web/package-lock.json`.
 
 ## Limitations
 
