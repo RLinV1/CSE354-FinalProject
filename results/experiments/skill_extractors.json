@@ -1,0 +1,31 @@
+{
+  "name": "skill_extractors",
+  "title": "Skill finding: our skill list vs two job-ad skill models",
+  "why": "Compares step 1's skill list with JobBERT and ESCOXLM-R skill extractors on job.csv.",
+  "date": "2026-12-06",
+  "job_blind": false,
+  "skills": [
+    {
+      "method": "skill_list",
+      "precision": 0.1433,
+      "recall": 0.2384,
+      "f1": 0.179,
+      "phrases_per_job": 38.3
+    },
+    {
+      "method": "jjzha/jobbert_skill_extraction",
+      "precision": 0.1062,
+      "recall": 0.2134,
+      "f1": 0.1418,
+      "phrases_per_job": 32.96
+    },
+    {
+      "method": "jjzha/escoxlmr_skill_extraction",
+      "precision": 0.0893,
+      "recall": 0.1951,
+      "f1": 0.1225,
+      "phrases_per_job": 35.96
+    }
+  ],
+  "jobs": 300
+}

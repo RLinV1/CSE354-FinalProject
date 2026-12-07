@@ -272,3 +272,26 @@ def test_large_classifier_trains_into_its_split_folder(monkeypatch, tmp_path, no
     monkeypatch.setattr(experiments, "run_finetune", fake_finetune)
     experiments.run("finetune_deberta_large", out_dir=tmp_path, no_overlap=no_overlap)
     assert seen == [tmp_path / folder]
+
+
+@pytest.mark.models
+def test_skill_tagger_reads_lines_longer_than_the_model_limit():
+    from ats_analyzer.experiments import SKILL_MODELS, _skill_tagger, skill_phrases
+
+    line = "Experience building data pipelines in Python and managing a team of engineers. "
+    tagger = _skill_tagger(SKILL_MODELS[0], -1)
+    assert skill_phrases(tagger(line)) == ["building data pipeline", "managing a team of engineers"]
+    spans = tagger(line * 60)
+    assert spans[-1]["end"] > len(line * 60) - len(line)
+
+
+def test_skill_phrases_join_a_begin_tag_with_its_inside_tags():
+    from ats_analyzer.experiments import skill_phrases
+
+    spans = [
+        {"entity_group": "B", "word": "building", "start": 0, "end": 8},
+        {"entity_group": "I", "word": "data pipeline", "start": 9, "end": 22},
+        {"entity_group": "I", "word": "teams", "start": 40, "end": 45},
+        {"entity_group": "B", "word": "SQL", "start": 50, "end": 53},
+    ]
+    assert skill_phrases(spans) == ["building data pipeline", "teams", "SQL"]

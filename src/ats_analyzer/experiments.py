@@ -422,9 +422,33 @@ def lenient_prf(predicted: list[list[str]], gold: list[set[str]]) -> tuple[float
 SKILL_MODELS = ("jjzha/jobbert_skill_extraction", "jjzha/escoxlmr_skill_extraction")
 
 
-def run_skill_extractors(jobs: int = 300) -> dict:
-    from transformers import pipeline
+def _skill_tagger(name: str, device: int):
+    from transformers import AutoTokenizer, pipeline
 
+    tokenizer = AutoTokenizer.from_pretrained(name, model_max_length=512)
+    return pipeline(
+        "token-classification",
+        model=name,
+        tokenizer=tokenizer,
+        aggregation_strategy="simple",
+        stride=64,
+        device=device,
+    )
+
+
+def skill_phrases(spans: list[dict]) -> list[str]:
+    phrases, end = [], None
+    for span in spans:
+        word = span["word"].strip()
+        if span["entity_group"] == "I" and phrases and span["start"] - end <= 1:
+            phrases[-1] = f"{phrases[-1]} {word}"
+        else:
+            phrases.append(word)
+        end = span["end"]
+    return phrases
+
+
+def run_skill_extractors(jobs: int = 300) -> dict:
     from . import data
     from .extract import extract_entities, load_nlp, segment_resume
 
@@ -441,11 +465,10 @@ def run_skill_extractors(jobs: int = 300) -> dict:
     }
     device = 0 if _cuda() else -1
     for name in SKILL_MODELS:
-        tagger = pipeline(
-            "token-classification", model=name, aggregation_strategy="simple", device=device
-        )
+        tagger = _skill_tagger(name, device)
         predicted[name] = [
-            [span["word"].strip() for line in u for span in tagger(line.text[:2000])] for u in units
+            [phrase for line in u for phrase in skill_phrases(tagger(line.text.lower()))]
+            for u in units
         ]
     rows = []
     for method, spans in predicted.items():

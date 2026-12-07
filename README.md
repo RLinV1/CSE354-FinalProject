@@ -128,6 +128,7 @@ Kept as a record. 1,759 test pairs, and 99.9% of test resumes were also in train
 - **Practice pairs also leaked jobs.** Practice jobs were in training, so practice Scores looked fine while test Scores fell. Practice now uses unseen resumes and unseen jobs.
 - **The pipeline barely moved (0.36–0.39 on both splits),** since its models are not trained on our pairs.
 - **Nothing clearly wins on the fair split.** The word-count model reading both texts scores best (0.431) and the pipeline with length ranks best (0.686), but most rows are within noise of each other.
+- **Our skill list beats both skill-finding models.** On 300 job ads from `nonameee12233/job-resume-matching`, it scores 0.179 F1 against JobBERT 0.142 and ESCOXLM-R 0.123. Those job ads are all in capitals, which JobBERT cannot read, so the models get lowercased text.
 - **Bigger models did not help the pipeline.** Experiment 2 scores below Experiment 1. Replacing the NLI step with a re-ranker cut-off scored the same and needs one model fewer.
 - **Training the large model took three fixes:** load it in full precision (half precision turned weights into "not a number"), skip updates that would break the weights, and put its labels in our order (raised the first-pass practice Score from 0.242 to 0.370).
 
