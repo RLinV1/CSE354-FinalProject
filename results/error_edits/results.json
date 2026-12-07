@@ -11,7 +11,8 @@
       "partial": 0,
       "missing": 0,
       "overlap": 1.0,
-      "classifier": "No Fit (60%)"
+      "classifier": "Good Fit (45%)",
+      "classifier_deberta_large": "No Fit (60%)"
     },
     "after": {
       "score": 90.8,
@@ -21,7 +22,8 @@
       "partial": 1,
       "missing": 0,
       "overlap": 0.89,
-      "classifier": "No Fit (46%)"
+      "classifier": "Good Fit (44%)",
+      "classifier_deberta_large": "No Fit (46%)"
     },
     "files": [
       "results/error_edits/pair159_resume.txt",
@@ -41,7 +43,8 @@
       "partial": 0,
       "missing": 2,
       "overlap": 0.0,
-      "classifier": "Potential Fit (41%)"
+      "classifier": "Potential Fit (70%)",
+      "classifier_deberta_large": "Potential Fit (41%)"
     },
     "after": {
       "score": 26.9,
@@ -51,7 +54,8 @@
       "partial": 0,
       "missing": 2,
       "overlap": 0.0,
-      "classifier": "No Fit (44%)"
+      "classifier": "Potential Fit (67%)",
+      "classifier_deberta_large": "No Fit (44%)"
     },
     "files": [
       "results/error_edits/pair347_resume_original.txt",
@@ -71,7 +75,8 @@
       "partial": 0,
       "missing": 6,
       "overlap": 0.0,
-      "classifier": "No Fit (72%)"
+      "classifier": "Good Fit (47%)",
+      "classifier_deberta_large": "No Fit (72%)"
     },
     "after": {
       "score": 40.2,
@@ -81,7 +86,8 @@
       "partial": 2,
       "missing": 4,
       "overlap": 0.2,
-      "classifier": "No Fit (72%)"
+      "classifier": "Good Fit (47%)",
+      "classifier_deberta_large": "No Fit (72%)"
     },
     "files": [
       "results/error_edits/pair225_resume_original.txt",

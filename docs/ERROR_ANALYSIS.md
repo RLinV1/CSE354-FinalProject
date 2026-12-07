@@ -63,19 +63,19 @@ Three wrong pairs, one per kind of mistake, with the app's decision for every re
 
 ## 3. Edit tests
 
-Each pair was run once as it is and once with one edit, with the same models and settings as the app. The edited and original texts are in `results/error_edits/`; the numbers are in `results/error_edits/results.json`.
+Each pair was run once as it is and once with one edit, with the same models and settings as the app. The classifier columns use the app's trained classifier (BGE-reranker-v2-m3); the earlier DeBERTa-large classifier's answers are kept in `results.json` as `classifier_deberta_large`. The edited and original texts are in `results/error_edits/`; the numbers are in `results/error_edits/results.json`.
 
 | Pair | Real label | Edit | Before: app | After: app | Before: classifier | After: classifier |
 |---|---|---|---|---|---|---|
-| 159 | No Fit | Job ad split into one line per skill | Good Fit, 91.2; 1 requirement, 1 strong | Good Fit, 90.8; 10 requirements, 9 strong, 1 partial | No Fit (60%) | No Fit (46%) |
-| 347 | Good Fit | "100 Montgomery St. 10th Floor" replaced by "ca" in the resume | No Fit, 29.9; 2 missing | No Fit, 26.9; 2 missing | Potential Fit (41%) | No Fit (44%) |
-| 225 | Potential Fit | Added "Built Python and SQL data pipelines on AWS Redshift." to the end of the resume | No Fit, 30.8; 6 missing | No Fit, 40.2; 2 partial, 4 missing | No Fit (72%) | No Fit (72%) |
+| 159 | No Fit | Job ad split into one line per skill | Good Fit, 91.2; 1 requirement, 1 strong | Good Fit, 90.8; 10 requirements, 9 strong, 1 partial | Good Fit (45%) | Good Fit (44%) |
+| 347 | Good Fit | "100 Montgomery St. 10th Floor" replaced by "ca" in the resume | No Fit, 29.9; 2 missing | No Fit, 26.9; 2 missing | Potential Fit (70%) | Potential Fit (67%) |
+| 225 | Potential Fit | Added "Built Python and SQL data pipelines on AWS Redshift." to the end of the resume | No Fit, 30.8; 6 missing | No Fit, 40.2; 2 partial, 4 missing | Good Fit (47%) | Good Fit (47%) |
 
 What changed and what did not:
 
-- **Pair 159:** splitting the job ad turned 1 requirement into 10, and 9 of them found a strong match. The label stayed Good Fit (90.8). The trained classifier said No Fit before and after, which is the real label.
-- **Pair 347:** fixing the broken text did not change the label or the requirement decisions; the score fell 3 points. Skill-word overlap stayed 0: none of the job's skills (Oracle, RDBMS, data warehouse) are in the resume.
-- **Pair 225:** one added line moved 2 requirements from missing to partial and raised the score by 9.4, not enough to change the label. The trained classifier did not change at all: it reads the job first and stops at 512 tokens, and this pair is 161 + 519 tokens, so the end of the resume, where the line was added, is cut off.
+- **Pair 159:** splitting the job ad turned 1 requirement into 10, and 9 of them found a strong match. The label stayed Good Fit (90.8). The trained classifier also said Good Fit before and after (45%, 44%), the same mistake; the earlier DeBERTa-large classifier said No Fit, the real label.
+- **Pair 347:** fixing the broken text did not change the label or the requirement decisions; the score fell 3 points. The trained classifier said Potential Fit both times (70%, 67%), closer to the real Good Fit than the pipeline. Skill-word overlap stayed 0: none of the job's skills (Oracle, RDBMS, data warehouse) are in the resume.
+- **Pair 225:** one added line moved 2 requirements from missing to partial and raised the score by 9.4, not enough to change the label. The trained classifier did not change at all (Good Fit, 47% both times): it reads the job first and stops at 512 tokens, and this pair is 202 + 635 tokens, so the end of the resume, where the line was added, is cut off.
 
 To re-run one pair:
 
@@ -99,7 +99,7 @@ Model analysed: the app's pipeline. Each hypothesis comes from one failure type 
 - **Statistic:** pairs sharing the most skill words (overlap 0.2 to 1) are wrong 62% of the time, against 47% for pairs sharing almost none.
 - **Example:** pair 159, real label No Fit. Every skill word in the job (Java, HTML, CSS, JavaScript, jQuery, JSON, XML, Bootstrap) is in the resume, and the app says Good Fit with 91.2.
 - **Test:** split the job ad into one line per skill, so each skill is checked on its own.
-- **Result:** 10 requirements instead of 1, 9 strong matches; still Good Fit (90.8). The resume really does list the skills, so the mistake is not how the job ad was split. Whatever makes this pair No Fit is not in the skill words. The trained classifier, which reads both texts whole, said No Fit both times.
+- **Result:** 10 requirements instead of 1, 9 strong matches; still Good Fit (90.8). The resume really does list the skills, so the mistake is not how the job ad was split. Whatever makes this pair No Fit is not in the skill words. The trained classifier also said Good Fit both times (45%, 44%); the earlier DeBERTa-large classifier said No Fit.
 
 ### Hypothesis 2: some dataset labels and texts are wrong
 
@@ -113,7 +113,7 @@ Model analysed: the app's pipeline. Each hypothesis comes from one failure type 
 - **Failure type:** Potential Fit is the hardest label (wrong 72% of the time); scores by real label overlap (medians 46.2, 48.1 and 52.2).
 - **Example:** pair 225, real label Potential Fit, app says No Fit (30.8) with all 6 requirements missing. Lead data engineer job; Excel and reporting data analyst resume.
 - **Test:** add one line that answers several requirements: "Built Python and SQL data pipelines on AWS Redshift."
-- **Result:** 2 requirements moved from missing to partial and the score rose 9.4 points to 40.2, but the label stayed No Fit. The trained classifier did not change at all (No Fit, 72%): it reads the job first and stops at 512 tokens, this pair is 161 + 519 tokens, so the added line at the end of the resume is never read.
+- **Result:** 2 requirements moved from missing to partial and the score rose 9.4 points to 40.2, but the label stayed No Fit. The trained classifier did not change at all (Good Fit, 47%): it reads the job first and stops at 512 tokens, this pair is 202 + 635 tokens, so the added line at the end of the resume is never read.
 
 ### Summary
 
