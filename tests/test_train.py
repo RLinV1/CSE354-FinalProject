@@ -86,7 +86,14 @@ def test_perfect_classifier_scores_one():
     labels = np.array([0, 1, 2, 0, 2])
     probs = np.eye(3)[labels]
     m = classifier_metrics(labels, probs)
-    assert m == {"accuracy": 1.0, "macro_f1": 1.0, "roc_auc": 1.0, "spearman": 1.0}
+    assert m == {
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "roc_auc": 1.0,
+        "spearman": 1.0,
+    }
 
 
 def test_metrics_use_argmax_and_expected_score():
@@ -240,3 +247,12 @@ def test_app_pipeline_runs_the_experiment_1_models():
     from ats_analyzer.experiments import MINILM_BI, MINILM_CROSS
 
     assert (match.BI_MODEL, match.CROSS_MODEL) == (MINILM_BI, MINILM_CROSS)
+
+
+def test_classifier_metrics_report_macro_precision_and_recall():
+    from ats_analyzer.train import classifier_metrics
+
+    probs = np.eye(3)[[0, 0, 1, 2]]
+    out = classifier_metrics([0, 1, 1, 2], probs)
+    assert out["precision"] == pytest.approx(round((0.5 + 1 + 1) / 3, 4))
+    assert out["recall"] == pytest.approx(round((1 + 0.5 + 1) / 3, 4))

@@ -1,24 +1,30 @@
 {
   "name": "finetune_deberta",
-  "title": "Earlier: AI model trained on our data (DeBERTa-v3-base, 184M parameters)",
-  "why": "A language model that already reads English well, trained further on our 5,022 labeled pairs so it learns to pick the label itself.",
+  "title": "AI model trained on our data (DeBERTa-v3-base, 184M parameters)",
+  "why": "A language model that already reads English well, trained further on our labeled pairs so it learns to pick the label itself.",
   "date": "2026-12-06",
   "job_blind": false,
   "test": {
     "accuracy": 0.4038,
     "macro_f1": 0.3509,
+    "precision": 0.3691,
+    "recall": 0.3652,
     "roc_auc": 0.4974,
     "spearman": 0.1423
   },
   "shuffled_jobs": {
     "accuracy": 0.3709,
     "macro_f1": 0.3128,
+    "precision": 0.3245,
+    "recall": 0.3289,
     "roc_auc": 0.4895,
     "spearman": 0.0101
   },
   "shuffled_resumes": {
     "accuracy": 0.3991,
     "macro_f1": 0.3409,
+    "precision": 0.3525,
+    "recall": 0.3536,
     "roc_auc": 0.5013,
     "spearman": 0.1015
   },

@@ -194,3 +194,13 @@ def test_app_labels_follow_the_learned_step_and_skip_the_fixed_formula():
     }
     assert app_labels([raw], Config()) == {}
     assert list(app_labels([raw], replace(Config(), final_weights=weights))["combined"]) == [2]
+
+
+def test_primary_metrics_report_macro_precision_and_recall():
+    labels = np.array([0, 1, 1, 2])
+    scores = pd.DataFrame({"combined": np.zeros(4)})
+    table, _ = primary_metrics(
+        scores, labels, scores, labels, labels={"combined": np.array([0, 0, 1, 2])}
+    )
+    assert table.iloc[0]["precision"] == pytest.approx((0.5 + 1 + 1) / 3)
+    assert table.iloc[0]["recall"] == pytest.approx((1 + 0.5 + 1) / 3)

@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
-from sklearn.metrics import f1_score, roc_auc_score
+from sklearn.metrics import f1_score, precision_score, recall_score, roc_auc_score
 from sklearn.model_selection import GroupShuffleSplit
 
 FIT_LARGE = "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli"
@@ -88,6 +88,12 @@ def classifier_metrics(labels, probs) -> dict[str, float]:
     return {
         "accuracy": round(float((predicted == labels).mean()), 4),
         "macro_f1": round(float(f1_score(labels, predicted, average="macro", zero_division=0)), 4),
+        "precision": round(
+            float(precision_score(labels, predicted, average="macro", zero_division=0)), 4
+        ),
+        "recall": round(
+            float(recall_score(labels, predicted, average="macro", zero_division=0)), 4
+        ),
         "roc_auc": round(float(roc_auc_score(labels[extremes] == 2, probs[extremes, 2])), 4)
         if both
         else float("nan"),

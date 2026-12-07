@@ -2,23 +2,29 @@
   "name": "tfidf_both",
   "title": "Word-count model, resume and job",
   "why": "The same word-count model, but it also reads the job description.",
-  "date": "2026-12-05",
+  "date": "2026-12-06",
   "job_blind": false,
   "test": {
     "accuracy": 0.5282,
     "macro_f1": 0.4314,
+    "precision": 0.5312,
+    "recall": 0.4433,
     "roc_auc": 0.6392,
     "spearman": 0.2331
   },
   "shuffled_jobs": {
     "accuracy": 0.4413,
     "macro_f1": 0.3336,
+    "precision": 0.3621,
+    "recall": 0.3634,
     "roc_auc": 0.5814,
     "spearman": 0.1799
   },
   "shuffled_resumes": {
     "accuracy": 0.439,
     "macro_f1": 0.3464,
+    "precision": 0.3974,
+    "recall": 0.3695,
     "roc_auc": 0.585,
     "spearman": 0.0651
   },

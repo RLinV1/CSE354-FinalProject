@@ -8,7 +8,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
-from sklearn.metrics import confusion_matrix, f1_score, roc_auc_score
+from sklearn.metrics import (
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 
 from . import data
 from .report import (
@@ -86,6 +92,10 @@ def primary_metrics(
                 "spearman": spearmanr(te, test_labels).statistic if np.ptp(te) else np.nan,
                 "roc_auc": roc_auc_score(test_labels[extremes] == 2, te[extremes]),
                 "macro_f1": f1_score(test_labels, predicted, average="macro", zero_division=0),
+                "precision": precision_score(
+                    test_labels, predicted, average="macro", zero_division=0
+                ),
+                "recall": recall_score(test_labels, predicted, average="macro", zero_division=0),
             }
         )
     return pd.DataFrame(rows), cuts
