@@ -1,0 +1,9 @@
+scorer,accuracy,spearman,roc_auc,macro_f1,precision,recall
+keyword_overlap,0.4132,0.2328,0.6513,0.3879,0.4019,0.4011
+sbert_document,0.5073,0.2395,0.6463,0.4205,0.454,0.4276
+sbert_requirements,0.4397,0.1866,0.6135,0.3892,0.3978,0.3994
+cross_requirements,0.4397,0.1987,0.6394,0.4167,0.422,0.4227
+strong_matches,0.4689,0.1107,0.5686,0.3393,0.3763,0.3631
+combined,0.4848,0.2769,0.6822,0.4602,0.4607,0.4657
+random_baseline,0.3444,-0.0362,0.4728,0.3379,0.3469,0.3488
+majority_class,0.494,,0.5,0.2204,0.1647,0.3333

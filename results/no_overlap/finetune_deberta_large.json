@@ -7,18 +7,24 @@
   "test": {
     "accuracy": 0.3873,
     "macro_f1": 0.3671,
+    "precision": 0.3738,
+    "recall": 0.3699,
     "roc_auc": 0.5758,
     "spearman": 0.1585
   },
   "shuffled_jobs": {
     "accuracy": 0.3592,
     "macro_f1": 0.3328,
+    "precision": 0.3373,
+    "recall": 0.3321,
     "roc_auc": 0.5361,
     "spearman": 0.0028
   },
   "shuffled_resumes": {
     "accuracy": 0.3991,
     "macro_f1": 0.3768,
+    "precision": 0.3802,
+    "recall": 0.3778,
     "roc_auc": 0.562,
     "spearman": 0.0605
   },

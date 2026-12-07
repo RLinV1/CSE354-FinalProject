@@ -201,20 +201,46 @@ def fit_final_step(rows: list[dict[str, float]], labels) -> dict:
     }
 
 
-def tune_config(raws: list, labels, base: Config) -> tuple[Config, float]:
+CUTOFFS = [
+    (cover, partial)
+    for cover, partial in product((0.5, 0.6, 0.7, 0.8, 0.9), (0.05, 0.1, 0.2, 0.3, 0.5))
+    if partial < cover
+]
+
+
+def fit_at_cutoffs(raws: list, labels, cfg: Config) -> tuple[Config, float]:
+    rows = final_feature_rows(raws, cfg)
+    weights = fit_final_step(rows, labels)
+    predicted = [int(np.argmax(final_probabilities(row, weights))) for row in rows]
+    f1 = f1_score(labels, predicted, average="macro", zero_division=0)
+    return replace(cfg, final_weights=weights), float(f1)
+
+
+def tuning_grid(
+    raws: list, labels, base: Config, test_raws: list = (), test_labels=()
+) -> pd.DataFrame:
     labels = np.asarray(labels)
-    best, best_cfg = -1.0, base
-    for cover, partial in product((0.5, 0.6, 0.7, 0.8, 0.9), (0.05, 0.1, 0.2, 0.3, 0.5)):
-        if partial >= cover:
-            continue
-        cfg = replace(base, cover_threshold=cover, partial_threshold=partial)
-        rows = final_feature_rows(raws, cfg)
-        weights = fit_final_step(rows, labels)
-        predicted = [int(np.argmax(final_probabilities(row, weights))) for row in rows]
-        f1 = f1_score(labels, predicted, average="macro", zero_division=0)
-        if f1 > best:
-            best, best_cfg = f1, replace(cfg, final_weights=weights)
-    return best_cfg, best
+    rows = []
+    for cover, partial in CUTOFFS:
+        cut = replace(base, cover_threshold=cover, partial_threshold=partial)
+        cfg, f1 = fit_at_cutoffs(raws, labels, cut)
+        row = {"cover": cover, "partial": partial, "train_macro_f1": f1}
+        if len(test_raws):
+            predicted = app_labels(test_raws, cfg)["combined"]
+            row["test_macro_f1"] = float(
+                f1_score(test_labels, predicted, average="macro", zero_division=0)
+            )
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def tune_config(raws: list, labels, base: Config) -> tuple[Config, float]:
+    grid = tuning_grid(raws, labels, base)
+    best = grid.loc[grid["train_macro_f1"].idxmax()]
+    cut = replace(
+        base, cover_threshold=float(best["cover"]), partial_threshold=float(best["partial"])
+    )
+    return fit_at_cutoffs(raws, np.asarray(labels), cut)
 
 
 def extraction_check() -> tuple[float, float, float, int]:
@@ -298,9 +324,10 @@ def run(
         print(f"Tuned config saved (train macro-F1 {train_f1:.3f}): {asdict(cfg)}")
 
     test_scores = stage_scores(test_raws, cfg)
+    train_scores = with_baselines(stage_scores(train_raws, cfg), seed)
     app = app_labels(test_raws, cfg)
     primary, cuts = primary_metrics(
-        with_baselines(stage_scores(train_raws, cfg), seed),
+        train_scores,
         train["label"],
         with_baselines(test_scores, seed + 1),
         test["label"],
@@ -308,6 +335,12 @@ def run(
     )
     primary = primary.round(DECIMALS)
     primary.to_csv(out_dir / "primary.csv", index=False)
+    primary_train, _ = primary_metrics(
+        train_scores, train["label"], train_scores, train["label"], app_labels(train_raws, cfg)
+    )
+    primary_train.round(DECIMALS).to_csv(out_dir / "primary_train.csv", index=False)
+    grid = tuning_grid(train_raws, train["label"], cfg, test_raws, test["label"])
+    grid.round(DECIMALS).to_csv(out_dir / "tuning_grid.csv", index=False)
     confusion = confusion_table(
         test["label"],
         app.get("combined", apply_cuts(test_scores["combined"].fillna(0), cuts["combined"])),

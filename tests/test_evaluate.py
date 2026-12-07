@@ -89,8 +89,15 @@ def test_tiny_run_is_reproducible(tmp_path, monkeypatch):
     assert pd.isna(metrics.loc["majority_class", "spearman"])
     assert metrics.drop(index="majority_class").notna().all().all()
     assert metrics.loc["majority_class", ["roc_auc", "macro_f1"]].notna().all()
+    train_table = pd.read_csv(tmp_path / "a" / "primary_train.csv")
+    assert list(train_table["scorer"]) == [*SCORERS, *BASELINES]
+    grid = pd.read_csv(tmp_path / "a" / "tuning_grid.csv")
+    assert list(grid.columns) == ["cover", "partial", "train_macro_f1", "test_macro_f1"]
+    assert len(grid) == 24
     for name in (
         "primary.csv",
+        "primary_train.csv",
+        "tuning_grid.csv",
         "confusion.csv",
         "extraction.csv",
     ):
@@ -151,6 +158,30 @@ def test_tune_config_picks_reranker_cutoffs():
     assert 0.05 <= cfg.partial_threshold < cfg.cover_threshold <= 0.9
     assert cfg.final_weights["features"] == list(FINAL_FEATURES)
     assert {"requirements", "resume_words", "job_words"} <= set(FINAL_FEATURES)
+
+
+def test_tuning_grid_scores_every_cutoff_pair():
+    from ats_analyzer.evaluate import tune_config, tuning_grid
+    from ats_analyzer.extract import Unit
+    from ats_analyzer.match import Candidate
+    from ats_analyzer.report import Config, Raw
+
+    def raw(cross):
+        req = [Unit("Python", 0, "requirement")]
+        line = [Unit("Python developer", 0, "experience")]
+        return Raw(req, line, [], [], [[Candidate(0, 0.5, cross)]], 0.3)
+
+    raws, labels = [raw(-3.0), raw(0.2), raw(3.0)] * 4, [0, 1, 2] * 4
+    grid = tuning_grid(raws, labels, Config(), raws[:6], labels[:6])
+    assert list(grid.columns) == ["cover", "partial", "train_macro_f1", "test_macro_f1"]
+    assert len(grid) == 24
+    assert (grid["partial"] < grid["cover"]).all()
+    assert grid["test_macro_f1"].between(0, 1).all()
+    best = grid.loc[grid["train_macro_f1"].idxmax()]
+    cfg, f1 = tune_config(raws, labels, Config())
+    assert (cfg.cover_threshold, cfg.partial_threshold) == (best["cover"], best["partial"])
+    assert f1 == best["train_macro_f1"]
+    assert "test_macro_f1" not in tuning_grid(raws, labels, Config()).columns
 
 
 def test_compute_raws_sets_lengths_even_on_old_caches(tmp_path):
