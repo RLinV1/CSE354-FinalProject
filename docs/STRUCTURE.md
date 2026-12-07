@@ -22,15 +22,15 @@ CSE354/
 |---|---|
 | `cli.py` | The `ats` command: `analyze`, `evaluate`, `train`, `experiment`, `serve` |
 | `api.py` | FastAPI server. Serves the web app and its data: `/api/analyze`, `/api/document`, `/api/results`, `/api/experiments`, `/api/presets`, `/api/health` |
-| `report.py` | Runs the whole pipeline on one pair: requirement status from the re-ranker's cut-offs, score out of 100, fit label, missing skills. Also asks the trained model for its label |
+| `report.py` | Runs the whole pipeline on one pair: requirement status from the re-ranker's cut-offs, then step 5's learned weights (step scores plus resume and job length) give the score out of 100 and fit label. Also lists missing skills and asks the trained model for its label |
 | `extract.py` | Step 1. Splits the job into requirements and the resume into lines (spaCy), finds skills and degrees, and counts matching skill words |
-| `match.py` | Steps 2 and 3. Loads the models, finds the resume lines closest to each requirement, re-ranks them, and compares whole documents |
-| `train.py` | Trains the classifier (job-disjoint split, LoRA, checkpoints), scores it, and loads it for the app |
-| `evaluate.py` | Scores the pipeline and each step on the test pairs, tunes its cut-offs, and writes the files in `results/` |
-| `experiments.py` | Every experiment (word-count models, model swaps, trained models, skill finding). Saves each to `results/experiments/` and reads them back for the app |
+| `match.py` | Steps 2 and 3. Loads the models (MiniLM by default), finds the resume lines closest to each requirement, re-ranks them, and compares whole documents |
+| `train.py` | Trains the classifier (fair split: unseen resumes in test, unseen resumes and jobs in practice; LoRA; checkpoints), scores it, and loads it for the app |
+| `evaluate.py` | Scores the pipeline and each step on the test pairs, tunes its cut-offs and step-5 weights, and writes the files in `results/` |
+| `experiments.py` | Every experiment (word-count models, model swaps, trained models, skill finding). Saves each to `results/no_overlap/` (fair split) or `results/experiments/` (old split) and reads them back for the app |
 | `data.py` | Loads both datasets and builds the skill list |
 | `documents.py` | Reads uploaded PDF and text files |
-| `config.json` | The pipeline's tuned settings: cut-offs, thresholds, weights |
+| `config.json` | The pipeline's tuned settings: the re-ranker cut-offs and step 5's learned weights |
 | `skills.json` | The 3,711-skill list used to find skill words |
 
 ## `web/` (React app)
@@ -46,7 +46,7 @@ CSE354/
 | `src/pages/Analyze.tsx` | Paste, upload or pick a resume and job; shows both answers and a card per requirement |
 | `src/pages/SampleLibrary.tsx` | The sample picker on the Analyze page |
 | `src/pages/Results.tsx` | How the pipeline and each step score on the test pairs, and where it goes wrong |
-| `src/pages/Experiments.tsx` | Every experiment, Experiment 1 vs 2 vs 3, the wrong-job test, training curves |
+| `src/pages/Experiments.tsx` | Every experiment on the fair split, the old-split record, Experiment 1 vs 2 vs 3, the wrong-job test, training curves |
 | `src/**/*.test.tsx` | Component tests (Vitest) |
 | `src/test/` | Test setup and a fake `fetch` |
 | `e2e/mocked.spec.ts` | Browser tests against saved server responses |
@@ -68,8 +68,9 @@ One test file per module, named `test_<module>.py`. Run the quick ones with `uv 
 
 | File | What it holds |
 |---|---|
-| `experiments/*.json` | One record per experiment: test scores, wrong-job scores, training history, models and settings. The Experiments page reads these |
-| `primary.csv` | Each pipeline step's score on the test pairs |
+| `no_overlap/*.json` | One record per experiment on the fair split: test scores, wrong-job scores, training history, models and settings. The Experiments page's main table |
+| `experiments/*.json` | The same records from the old split, kept as a record, plus the skill-finding comparison |
+| `primary.csv` | Each pipeline step's score on the fair-split test pairs; `combined` is the app's pipeline |
 | `extraction.csv` | How many of the dataset's listed skills our skill finding catches |
 | `confusion.csv` | The pipeline's labels vs the real labels |
 | `metadata.json` | Dataset versions, models and settings used for these results |
