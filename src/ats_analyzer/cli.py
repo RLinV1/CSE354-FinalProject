@@ -76,6 +76,14 @@ def run_experiment(args) -> int:
     return 0
 
 
+def run_errors(args) -> int:
+    from . import errors
+
+    groups = errors.run(out_dir=Path(args.out_dir), no_overlap=args.no_overlap)
+    print(groups.to_string(index=False))
+    return 0
+
+
 def run_serve(args) -> int:
     import uvicorn
 
@@ -121,6 +129,13 @@ def main(argv: list[str] | None = None) -> int:
         "--no-overlap", action="store_true", help="test on resumes never seen in training"
     )
     t.set_defaults(func=run_experiment, name="finetune_deberta_large")
+
+    r = sub.add_parser("errors", help="list the test pairs the pipeline gets wrong, by group")
+    r.add_argument("--out-dir", default="results")
+    r.add_argument(
+        "--no-overlap", action="store_true", help="test on resumes never seen in training"
+    )
+    r.set_defaults(func=run_errors)
 
     s = sub.add_parser("serve", help="run the web API and the built frontend")
     s.add_argument("--host", default="127.0.0.1")

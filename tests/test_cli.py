@@ -110,3 +110,14 @@ def test_evaluate_can_use_the_fair_split(monkeypatch):
     monkeypatch.setattr("ats_analyzer.evaluate.run", lambda **kw: calls.append(kw) or {})
     assert main(["evaluate", "--tune", "--no-overlap"]) == 0
     assert calls[0]["no_overlap"] is True and calls[0]["tune"] is True
+
+
+def test_errors_command_runs_the_failure_analysis(monkeypatch, capsys):
+    import pandas as pd
+
+    calls = []
+    table = pd.DataFrame([{"feature": "actual", "group": "No Fit", "pairs": 2, "error_rate": 0.5}])
+    monkeypatch.setattr("ats_analyzer.errors.run", lambda **kw: calls.append(kw) or table)
+    assert main(["errors", "--no-overlap"]) == 0
+    assert calls[0]["no_overlap"] is True
+    assert "No Fit" in capsys.readouterr().out

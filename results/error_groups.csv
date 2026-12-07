@@ -1,0 +1,16 @@
+feature,group,pairs,error_rate
+actual,Good Fit,119,0.6134
+actual,No Fit,198,0.4495
+actual,Potential Fit,109,0.7248
+requirements,0.999 to 6,157,0.5796
+requirements,6 to 15,133,0.5489
+requirements,15 to 32,136,0.5662
+resume_words,186 to 527,154,0.5779
+resume_words,527 to 688,132,0.5909
+resume_words,688 to 2.13e+03,140,0.5286
+job_words,33 to 229,146,0.5959
+job_words,229 to 516,138,0.5
+job_words,516 to 1.25e+03,142,0.5986
+keyword_overlap,-0.001 to 0.0659,142,0.4718
+keyword_overlap,0.0659 to 0.2,150,0.6067
+keyword_overlap,0.2 to 1,134,0.6194
