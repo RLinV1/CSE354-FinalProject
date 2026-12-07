@@ -264,14 +264,32 @@ main > h1 + .muted,
 .inputs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
+  grid-template-rows: auto auto auto 1fr;
+  gap: 0 1.25rem;
 }
 
 .panel.input {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
   padding: 0;
   overflow: hidden;
+}
+
+.panel.input > * {
+  grid-row: 2;
+}
+
+.panel.input > .panel-head {
+  grid-row: 1;
+}
+
+.panel.input > .field-label {
+  grid-row: 3;
+}
+
+.panel.input > textarea {
+  grid-row: 4;
 }
 
 .panel-head {
@@ -1086,6 +1104,17 @@ summary:hover {
   .inputs,
   .fit-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inputs {
+    grid-template-rows: none;
+    gap: 1.25rem;
+  }
+
+  .panel.input {
+    display: flex;
+    flex-direction: column;
+    grid-row: auto;
   }
 
   .library-body {
