@@ -13,18 +13,13 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { BASELINES, isNum, num, request, signed, type Experiment, type ExperimentsData, type HistoryRow } from '../api'
+import { isNum, num, request, signed, type Experiment, type ExperimentsData, type HistoryRow } from '../api'
 import { axis, COLORS } from '../chart'
 import { Loading, Section } from '../components'
 
-type TableRow = Experiment & { short: string; kind: 'experiment' | 'zero-shot' | 'baseline' }
+type TableRow = Experiment & { short: string; kind: 'experiment' | 'baseline' }
 
 const REFERENCE: Record<string, [string, string, string]> = {
-  combined: [
-    'Our pipeline in the app (MiniLM)',
-    'Our pipeline in the app',
-    'The pipeline the Analyze page runs: downloaded models check each job requirement against the resume, and step 5 weights learned from training pairs combine the results with resume and job length.',
-  ],
   random_baseline: ['Baseline: random guessing', 'Random guessing', 'Picks a label at random. A model near this learned nothing.'],
   majority_class: [
     'Baseline: always guess the most common answer',
@@ -36,6 +31,8 @@ const REFERENCE: Record<string, [string, string, string]> = {
 const COLUMNS: [string, string, string][] = [
   ['Score', 'share of right labels, each label counted equally; guessing gets 0.33, perfect is 1', 'macro-F1'],
   ['Good beats bad', 'how often a Good Fit pair gets a higher score than a No Fit pair; 0.5 is a coin flip', 'ROC-AUC'],
+  ['Precision', 'when it gives a label, how often that label is right; averaged over the 3 labels', 'macro precision'],
+  ['Recall', 'of the pairs with a label, how many it finds; averaged over the 3 labels', 'macro recall'],
   [
     'Drop with wrong job',
     'score lost when each resume gets a random job; near 0 means it ignores the job',
@@ -60,7 +57,7 @@ function tableRows(data: ExperimentsData): TableRow[] {
       short,
       why,
       date: null,
-      kind: BASELINES.includes(r.scorer) ? 'baseline' : 'zero-shot',
+      kind: 'baseline',
     }
   })
   return [...experiments, ...reference].sort((a, b) => (b.macro_f1 ?? -Infinity) - (a.macro_f1 ?? -Infinity))
@@ -289,12 +286,14 @@ function ThirdRound({ experiments }: { experiments: Experiment[] }) {
 
 function OldSplit({ experiments }: { experiments: Experiment[] }) {
   if (!experiments.length) return null
-  const rows = [...experiments].sort((a, b) => (b.macro_f1 ?? -Infinity) - (a.macro_f1 ?? -Infinity))
+  const rows = experiments
+    .filter((e) => (e.round ?? 1) < 3 && !isScreen(e))
+    .sort((a, b) => (b.macro_f1 ?? -Infinity) - (a.macro_f1 ?? -Infinity))
   return (
     <Section title="Earlier results: old split">
       <p className="muted">
-        Before we fixed the split, 99.9% of test resumes also appeared in training, so models could memorise them. Kept as
-        a record; compare models with the table above.
+        Experiments 1 and 2 before we fixed the split: 99.9% of test resumes also appeared in training, so models could
+        memorise them. Compare with the fair-split table above.
       </p>
       <Table
         label="Old split results"
@@ -388,7 +387,7 @@ export default function Experiments() {
                           {r.title}
                           {r.name === bestName && <span className="badge covered">Best</span>}
                           {r.job_blind && <span className="badge partial">ignores job</span>}
-                          {(r.kind === 'zero-shot' || data.in_app?.includes(r.name)) && (
+                          {data.in_app?.includes(r.name) && (
                             <span className="badge covered">In the app</span>
                           )}
                           {r.kind !== 'experiment' && <span className="badge ref">reference</span>}
@@ -400,6 +399,8 @@ export default function Experiments() {
                       </td>
                       <td className="num">{num(r.macro_f1, 3)}</td>
                       <td className="num">{num(r.roc_auc, 3)}</td>
+                      <td className="num">{num(r.precision, 3)}</td>
+                      <td className="num">{num(r.recall, 3)}</td>
                       <td className="num">{isNum(drop(r)) ? signed(drop(r)!) : '-'}</td>
                     </tr>
                   ))}

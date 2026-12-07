@@ -198,7 +198,6 @@ def test_experiments_lists_records_histories_and_reference(client, monkeypatch, 
         {"name": "finetune_deberta", "epoch": 2, "macro_f1": 0.6},
     ]
     assert [r["scorer"] for r in body["reference"]] == [
-        "combined",
         "random_baseline",
         "majority_class",
     ]
@@ -218,9 +217,12 @@ def test_experiments_empty_without_results(client, monkeypatch, tmp_path):
     }
 
 
-def test_experiments_name_the_classifier_the_app_runs(client, monkeypatch, tmp_path):
+def test_experiments_name_the_classifier_and_pipeline_the_app_runs(client, monkeypatch, tmp_path):
     monkeypatch.setenv("ATS_MODEL_DIR", str(tmp_path / "fit-classifier-large-no-overlap"))
-    assert client.get("/api/experiments").json()["in_app"] == ["finetune_deberta_large"]
+    assert client.get("/api/experiments").json()["in_app"] == [
+        "finetune_deberta_large",
+        "pipeline_minilm",
+    ]
 
 
 def test_presets_serve_the_synthetic_pairs(client):

@@ -54,6 +54,8 @@ export type Experiment = {
   macro_f1: number | null
   roc_auc: number | null
   spearman: number | null
+  precision?: number | null
+  recall?: number | null
   job_blind?: boolean
   shuffled_macro_f1?: number | null
   shuffled_roc_auc?: number | null

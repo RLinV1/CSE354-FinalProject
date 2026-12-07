@@ -5,18 +5,18 @@ import { mockFetch } from '../test/mockFetch'
 import Experiments from './Experiments'
 
 describe('Experiments page', () => {
-  it('lists experiments with the zero-shot scorer and baselines as reference rows', async () => {
+  it('lists experiments with the baselines as reference rows', async () => {
     mockFetch({ '/api/experiments': { body: data } })
     render(<Experiments />)
     const table = await screen.findByRole('table', { name: 'Experiments' })
     for (const name of [
-      'Our pipeline in the app (MiniLM)',
       'Baseline: random guessing',
       'Baseline: always guess the most common answer',
       'Word-count model, resume only',
     ]) {
       expect(within(table).getByText(name)).toBeInTheDocument()
     }
+    expect(within(table).queryByText('Our pipeline in the app (MiniLM)')).not.toBeInTheDocument()
     const best = within(table).getByText('Best').closest('tr')!
     expect(best).toHaveTextContent('Large AI model trained on our data')
     expect(best).toHaveTextContent('0.487')
@@ -31,11 +31,10 @@ describe('Experiments page', () => {
     const section = screen.getByRole('region', { name: 'Earlier results: old split' })
     expect(section).toHaveTextContent('also appeared in training')
     const old = within(section).getByRole('table', { name: 'Old split results' })
+    expect(within(old).queryByText('ModernBERT-large NLI trained on our data')).not.toBeInTheDocument()
     const rows = within(old).getAllByRole('row').slice(1)
-    expect(rows[0]).toHaveTextContent('ModernBERT-large NLI trained on our data')
-    expect(rows[0]).toHaveTextContent('0.456')
-    expect(rows[0]).toHaveTextContent('0.664')
-    expect(rows[1]).toHaveTextContent('Pipeline, MiniLM, NLI decides')
+    expect(rows[0]).toHaveTextContent('Pipeline, MiniLM, NLI decides')
+    expect(rows[0]).toHaveTextContent('Experiment 1')
   })
 
   it('has no lessons or score guide sections', async () => {
@@ -64,19 +63,32 @@ describe('Experiments page', () => {
     const row = (title: string) => within(table).getByText(title).closest('tr')!
     expect(row('Word-count model, resume only')).toHaveTextContent('+0.00')
     expect(row('Small AI model trained on our data (MiniLM, 22M parameters)')).toHaveTextContent('+0.05')
-    expect(within(row('Our pipeline with learned weights')).getAllByText('-')).toHaveLength(1)
+    expect(row('Our pipeline with learned weights').lastElementChild).toHaveTextContent(/^-$/)
     const swap = screen.getByRole('region', { name: 'Wrong-job test' })
     expect(swap).toHaveTextContent('give each resume a different, random job description')
   })
 
   it('marks the classifier and pipeline the Analyze page runs', async () => {
-    mockFetch({ '/api/experiments': { body: { ...data, in_app: ['finetune_minilm'] } } })
+    mockFetch({ '/api/experiments': { body: { ...data, in_app: ['finetune_minilm', 'stacked_scores'] } } })
     render(<Experiments />)
     const table = await screen.findByRole('table', { name: 'Experiments' })
     const row = (title: string) => within(table).getByText(title).closest('tr')!
     expect(within(row('Small AI model trained on our data (MiniLM, 22M parameters)')).getByText('In the app')).toBeInTheDocument()
-    expect(within(row('Our pipeline in the app (MiniLM)')).getByText('In the app')).toBeInTheDocument()
+    expect(within(row('Our pipeline with learned weights')).getByText('In the app')).toBeInTheDocument()
     expect(within(table).getAllByText('In the app')).toHaveLength(2)
+  })
+
+  it('shows precision and recall, with a dash where not measured', async () => {
+    mockFetch({ '/api/experiments': { body: data } })
+    render(<Experiments />)
+    const table = await screen.findByRole('table', { name: 'Experiments' })
+    expect(within(table).getByRole('columnheader', { name: /Precision/ })).toBeInTheDocument()
+    expect(within(table).getByRole('columnheader', { name: /Recall/ })).toBeInTheDocument()
+    const row = within(table).getByText('Word-count model, resume and job').closest('tr')!
+    expect(row).toHaveTextContent('0.531')
+    expect(row).toHaveTextContent('0.443')
+    const lookup = within(table).getByText('Shortcut: guess from the resume alone').closest('tr')!
+    expect(within(lookup).getAllByText('-').length).toBeGreaterThanOrEqual(2)
   })
 
   it('shows a training curve per fine-tuned experiment', async () => {

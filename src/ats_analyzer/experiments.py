@@ -54,9 +54,10 @@ EXPERIMENTS = {
         " fixed.",
     ),
     "pipeline_minilm": (
-        "Pipeline, MiniLM, re-ranker decides",
-        "Pipeline with small models. A requirement is met when the re-ranker"
-        " rates its best resume line above a cut-off.",
+        "Our pipeline in the app (MiniLM)",
+        "The pipeline the Analyze page runs. A requirement is met when the re-ranker"
+        " rates its best resume line above a cut-off, and step 5 weights learned from"
+        " training pairs combine the results with resume and job length.",
     ),
     "pipeline_minilm_nli": (
         "Pipeline, MiniLM, NLI decides",

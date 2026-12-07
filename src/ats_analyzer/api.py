@@ -12,7 +12,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 from .documents import DocumentError, read_document
-from .experiments import FINETUNES, load_experiments, load_histories, load_skill_comparison
+from .experiments import (
+    FINETUNES,
+    PIPELINES,
+    load_experiments,
+    load_histories,
+    load_skill_comparison,
+)
 from .report import analyze
 
 ROOT = Path(__file__).parents[2]
@@ -24,7 +30,7 @@ TABLES = (
     "extraction",
     "gold",
 )
-REFERENCE = ("combined", "random_baseline", "majority_class")
+REFERENCE = ("random_baseline", "majority_class")
 LOCK = threading.Lock()
 
 
@@ -133,15 +139,22 @@ def experiments() -> dict:
         "histories": load_histories(folder / "no_overlap").to_dict("records"),
         "reference": reference,
         "skills": load_skill_comparison(folder / "experiments"),
-        "in_app": classifier_in_app() if found else [],
+        "in_app": models_in_app() if found else [],
     }
 
 
-def classifier_in_app() -> list[str]:
+def models_in_app() -> list[str]:
+    from .match import BI_MODEL, CROSS_MODEL
     from .train import default_model_dir
 
     folder = default_model_dir().name.removesuffix("-no-overlap")
-    return [name for name, (_, saved) in FINETUNES.items() if saved == folder]
+    classifier = [name for name, (_, saved) in FINETUNES.items() if saved == folder]
+    pipeline = [
+        name
+        for name, (models, screen, _) in PIPELINES.items()
+        if models == (BI_MODEL, CROSS_MODEL) and screen is None
+    ]
+    return classifier + pipeline
 
 
 def preset(path: Path) -> dict:

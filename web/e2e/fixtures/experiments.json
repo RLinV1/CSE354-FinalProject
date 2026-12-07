@@ -34,6 +34,8 @@
       "why": "The same word-count model, but it also reads the job description.",
       "accuracy": 0.4906,
       "macro_f1": 0.4358,
+      "precision": 0.5312,
+      "recall": 0.4433,
       "roc_auc": 0.6473,
       "spearman": 0.2545,
       "job_blind": false,
@@ -146,13 +148,6 @@
     }
   ],
   "reference": [
-    {
-      "scorer": "combined",
-      "accuracy": 0.4269,
-      "spearman": 0.1415,
-      "roc_auc": 0.5919,
-      "macro_f1": 0.3869
-    },
     {
       "scorer": "random_baseline",
       "accuracy": 0.3968,
