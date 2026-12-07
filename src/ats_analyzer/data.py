@@ -28,8 +28,13 @@ GENERIC = frozenset(
     plan competitive advanced clarity coach business engineering designing developing developer
     detail-oriented results-oriented self-motivated self-starter 2000 com ca dc mb ad os hp ann
     skills skill software
+    support solutions services technology strategies vision improvement increase determined edge
+    sound type class act order project user san ms microsoft voice video accuracy guidance insights
+    meetings operation processing preparing assist staff personnel director supervisor consultant
+    analyst proactive motivated reliable flexible articulate collaborative recognition
+    purchase profit
     """.split()
-)
+) | {"accountable for", "accounts and"}
 
 ALIASES = {
     "js": "javascript",

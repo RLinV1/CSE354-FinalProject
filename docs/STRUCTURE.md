@@ -30,7 +30,7 @@ CSE354/
 | `data.py` | Loads both datasets and builds the skill list |
 | `documents.py` | Reads uploaded PDF and text files |
 | `config.json` | The pipeline's tuned settings: the re-ranker cut-offs and step 5's learned weights |
-| `skills.json` | The 3,711-skill list used to find skill words |
+| `skills.json` | The 3,664-skill list used to find skill words |
 
 ## `web/` (React app)
 

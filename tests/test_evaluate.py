@@ -166,3 +166,31 @@ def test_compute_raws_sets_lengths_even_on_old_caches(tmp_path):
     pairs = pd.DataFrame({"resume": ["one two three"], "job": ["a b"]})
     [raw] = compute_raws(pairs, cache)
     assert (raw.resume_words, raw.job_words) == (3, 2)
+
+
+def test_app_labels_follow_the_learned_step_and_skip_the_fixed_formula():
+    from dataclasses import replace
+
+    from ats_analyzer.evaluate import app_labels
+    from ats_analyzer.extract import Unit
+    from ats_analyzer.match import Candidate
+    from ats_analyzer.report import FINAL_FEATURES, Config, Raw
+
+    raw = Raw(
+        [Unit("Python", 0, "requirement")],
+        [Unit("Python", 0, "x")],
+        [],
+        [],
+        [[Candidate(0, 0.5, 3.0)]],
+        0.3,
+    )
+    n = len(FINAL_FEATURES)
+    weights = {
+        "features": list(FINAL_FEATURES),
+        "mean": [0.0] * n,
+        "scale": [1.0] * n,
+        "coef": [[0.0] * n] * 3,
+        "intercept": [0.0, 0.0, 1.0],
+    }
+    assert app_labels([raw], Config()) == {}
+    assert list(app_labels([raw], replace(Config(), final_weights=weights))["combined"]) == [2]

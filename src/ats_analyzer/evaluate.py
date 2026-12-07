@@ -159,6 +159,12 @@ def stage_scores(raws: list, cfg: Config) -> pd.DataFrame:
     return pd.DataFrame([build_report(raw, cfg)["stage_scores"] for raw in raws])[list(SCORERS)]
 
 
+def app_labels(raws: list, cfg: Config) -> dict[str, np.ndarray]:
+    if not cfg.final_weights:
+        return {}
+    return {"combined": np.array([FIT_LABELS.index(build_report(r, cfg)["label"]) for r in raws])}
+
+
 def final_feature_rows(raws: list, cfg: Config) -> list[dict[str, float]]:
     plain = replace(cfg, final_weights=None)
     reports = [build_report(raw, plain) for raw in raws]
@@ -282,11 +288,7 @@ def run(
         print(f"Tuned config saved (train macro-F1 {train_f1:.3f}): {asdict(cfg)}")
 
     test_scores = stage_scores(test_raws, cfg)
-    app = {}
-    if cfg.final_weights:
-        app["combined"] = np.array(
-            [FIT_LABELS.index(build_report(raw, cfg)["label"]) for raw in test_raws]
-        )
+    app = app_labels(test_raws, cfg)
     primary, cuts = primary_metrics(
         with_baselines(stage_scores(train_raws, cfg), seed),
         train["label"],

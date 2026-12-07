@@ -60,7 +60,7 @@ A model replaces the current one only if its Score is more than 0.03 higher. Cho
 | Practice | 319 | Picking the best training pass |
 | Test | 426 | Final scores only |
 
-Pairs (one resume, one job, one label) come from `cnamuangtoun/resume-job-description-fit`. A quarter of all resumes are set aside: test keeps only pairs with those resumes and training drops them, so **no resume is in both training and test**, and test jobs never appear in training. Practice uses another 20% of resumes and a quarter of the training jobs, so it is unseen too. `nonameee12233/job-resume-matching` supplies the skill list (3,711 skills from its resumes).
+Pairs (one resume, one job, one label) come from `cnamuangtoun/resume-job-description-fit`. A quarter of all resumes are set aside: test keeps only pairs with those resumes and training drops them, so **no resume is in both training and test**, and test jobs never appear in training. Practice uses another 20% of resumes and a quarter of the training jobs, so it is unseen too. `nonameee12233/job-resume-matching` supplies the skill list (3,664 skills from its resumes, minus 47 words that are never a skill alone, like "support" or "analyst").
 
 | Number | Meaning | Guessing | Perfect |
 |---|---|---|---|
@@ -88,15 +88,15 @@ All on the 426 test pairs. Pipeline models are listed for steps 2 and 3.
 
 | Type | Model | Score | Good beats bad |
 |---|---|---|---|
-| Pipeline | Exp 1: MiniLM, MiniLM | 0.366 | 0.628 |
-| Pipeline | Exp 1, plus resume and job length in step 5 (the app) | **0.404** | 0.660 |
-| Pipeline | Same, plus extra step counts (separate run) | **0.406** | **0.686** |
-| Pipeline | Exp 2: BGE-large, BGE-reranker | 0.345 | 0.642 |
+| Pipeline | Exp 1: MiniLM, MiniLM, with resume and job length in step 5 (the app) | **0.405** | 0.676 |
+| Pipeline | Same, plus extra step counts (separate run) | 0.398 | **0.702** |
+| Pipeline | Exp 1 without length in step 5 (earlier run) | 0.366 | 0.628 |
+| Pipeline | Exp 2: BGE-large, BGE-reranker, without length (earlier run) | 0.345 | 0.642 |
 | Pipeline | Exp 1, NLI decides, fixed 70/30 (earlier version) | 0.358 | 0.594 |
 | Pipeline | Exp 2, NLI decides, fixed 70/30 (earlier version) | 0.364 | 0.600 |
 | Trained classifier | Exp 1: DeBERTa-v3-base | 0.351 | 0.497 |
 | Trained classifier | Exp 2: DeBERTa-v3-large (LoRA) | 0.367 | 0.576 |
-| Keyword match | Share of the job's skills found in the resume | 0.386 | 0.605 |
+| Keyword match | Share of the job's skills found in the resume | 0.376 | 0.627 |
 | Comparison | Word-count model, resume and job | **0.431** | 0.639 |
 | Comparison | Word-count model, resume only | 0.393 | 0.596 |
 | Comparison | Guess from the resume alone | 0.212 | 0.500 |
@@ -126,9 +126,9 @@ Kept as a record. 1,759 test pairs, and 99.9% of test resumes were also in train
 
 - **The old split let models memorise resumes.** On the fair split, guessing from the resume alone fell from 0.420 to 0.212, and the trained classifiers fell from 0.43–0.44 to 0.35–0.37. DeBERTa-v3-base now ranks no better than a coin flip (0.497).
 - **Practice pairs also leaked jobs.** Practice jobs were in training, so practice Scores looked fine while test Scores fell. Practice now uses unseen resumes and unseen jobs.
-- **The pipeline barely moved (0.36–0.39 on both splits),** since its models are not trained on our pairs.
-- **Nothing clearly wins on the fair split.** The word-count model reading both texts scores best (0.431) and the pipeline with length ranks best (0.686), but most rows are within noise of each other.
-- **Our skill list beats both skill-finding models.** On 300 job ads from `nonameee12233/job-resume-matching`, it scores 0.179 F1 against JobBERT 0.142 and ESCOXLM-R 0.123. Those job ads are all in capitals, which JobBERT cannot read, so the models get lowercased text.
+- **The pipeline barely moved (0.35–0.41 on both splits),** since its models are not trained on our pairs.
+- **Nothing clearly wins on the fair split.** The word-count model reading both texts scores best (0.431) and the pipeline with length ranks best (0.702), but most rows are within noise of each other.
+- **Our skill list beats both skill-finding models.** On 300 job ads from `nonameee12233/job-resume-matching`, it scores 0.209 F1 against JobBERT 0.142 and ESCOXLM-R 0.123. Those job ads are all in capitals, which JobBERT cannot read, so the models get lowercased text. Skipping 47 words that are never a skill alone raised our list from 0.179; on 300 other ads, where the words were not picked, it went from 0.166 to 0.193.
 - **Bigger models did not help the pipeline.** Experiment 2 scores below Experiment 1. Replacing the NLI step with a re-ranker cut-off scored the same and needs one model fewer.
 - **Training the large model took three fixes:** load it in full precision (half precision turned weights into "not a number"), skip updates that would break the weights, and put its labels in our order (raised the first-pass practice Score from 0.242 to 0.370).
 

@@ -7,10 +7,10 @@
   "skills": [
     {
       "method": "skill_list",
-      "precision": 0.1433,
+      "precision": 0.186,
       "recall": 0.2384,
-      "f1": 0.179,
-      "phrases_per_job": 38.3
+      "f1": 0.209,
+      "phrases_per_job": 29.51
     },
     {
       "method": "jjzha/jobbert_skill_extraction",

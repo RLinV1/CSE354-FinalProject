@@ -1,6 +1,7 @@
 import pytest
 
 from ats_analyzer.data import (
+    ALIASES,
     LABELS,
     build_skill_dictionary,
     load_fit_pairs,
@@ -70,3 +71,10 @@ def test_secondary_files_have_columns_and_join():
     assert {"candidate_id", "job_id", "final_score"} <= set(matches.columns)
     assert matches["candidate_id"].isin(cv["candidate_id"]).all()
     assert matches["job_id"].isin(job["job_id"]).all()
+
+
+def test_skill_dictionary_skips_words_that_are_never_skills_alone():
+    skills = build_skill_dictionary(
+        [["Support", "solutions", "Analyst", "accountable for", "payroll"]]
+    )
+    assert set(skills) - set(ALIASES) - set(ALIASES.values()) == {"payroll"}

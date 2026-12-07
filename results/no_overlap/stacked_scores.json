@@ -1,14 +1,14 @@
 {
   "name": "stacked_scores",
-  "title": "Our pipeline with learned weights",
-  "why": "Uses our step-by-step checker's results, but learns from the training pairs how much each check should count instead of using weights we picked.",
+  "title": "Pipeline, MiniLM, learned weights plus length",
+  "why": "The MiniLM pipeline's step scores plus resume and job length, weighted by a model learned from the training pairs.",
   "date": "2026-12-06",
   "job_blind": false,
   "test": {
-    "accuracy": 0.4296,
-    "macro_f1": 0.4064,
-    "roc_auc": 0.6857,
-    "spearman": 0.2312
+    "accuracy": 0.4249,
+    "macro_f1": 0.3979,
+    "roc_auc": 0.7019,
+    "spearman": 0.2518
   },
   "features": [
     "keyword_overlap",

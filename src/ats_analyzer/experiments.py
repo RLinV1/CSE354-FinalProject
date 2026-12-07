@@ -363,7 +363,7 @@ def run_pipeline(
 ) -> dict:
     from . import match
     from .data import load_fit_pairs
-    from .evaluate import compute_raws, primary_metrics, stage_scores, tune_config
+    from .evaluate import app_labels, compute_raws, primary_metrics, stage_scores, tune_config
     from .report import Config
 
     original = (match.BI_MODEL, match.CROSS_MODEL)
@@ -384,6 +384,7 @@ def run_pipeline(
             train["label"],
             stage_scores(test_raws, cfg),
             test["label"],
+            app_labels(test_raws, cfg),
         )
     finally:
         match.BI_MODEL, match.CROSS_MODEL = original
