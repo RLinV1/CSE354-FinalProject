@@ -13,12 +13,11 @@ No starter code: everything in `src/`, `web/` and `tests/` was written for this 
 
 ### 2. Files and functions
 
-We wrote every file, so this lists each file with its main functions. More detail per file: [docs/STRUCTURE.md](docs/STRUCTURE.md).
+We wrote every file. The main code is the `ats` command-line tool, listed here with its main functions. More detail per file: [docs/STRUCTURE.md](docs/STRUCTURE.md).
 
 | What | File | Main functions |
 |---|---|---|
 | `ats` command | `src/ats_analyzer/cli.py` | `run_analyze`, `run_evaluate`, `run_experiment`, `run_errors`, `run_serve` |
-| Web server | `src/ats_analyzer/api.py` | `analyze_pair`, `results`, `experiments`, `presets` |
 | Step 1: requirements, resume lines, skills | `src/ats_analyzer/extract.py` | `segment_job`, `segment_resume`, `extract_entities`, `keyword_overlap` |
 | Steps 2 and 3: find and re-rank resume lines | `src/ats_analyzer/match.py` | `load_models`, `retrieve`, `rerank` |
 | Steps 4 and 5, one pair end to end | `src/ats_analyzer/report.py` | `requirement_status`, `pipeline_features`, `final_probabilities`, `build_report`, `trained_fit`, `analyze` |
@@ -28,8 +27,9 @@ We wrote every file, so this lists each file with its main functions. More detai
 | Error analysis | `src/ats_analyzer/errors.py` | `error_rows`, `error_groups`, `run` |
 | Datasets and skill list | `src/ats_analyzer/data.py` | `load_fit_pairs`, `build_skill_dictionary` |
 | PDF and text upload | `src/ats_analyzer/documents.py` | `read_document` |
-| Web app | `web/src/pages/` | `Analyze.tsx`, `Results.tsx`, `Experiments.tsx` |
-| Tests | `tests/`, `web/src/**/*.test.tsx`, `web/e2e/` | |
+| Tests | `tests/` | |
+
+Optional web front end (not required; a demo of the same pipeline and classifier): `src/ats_analyzer/api.py` (web server) and `web/` (React app, tests in `web/src/**/*.test.tsx` and `web/e2e/`).
 
 ### 3. Commands to train and test
 
