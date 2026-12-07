@@ -27,6 +27,8 @@ flowchart TB
 
 *Step 5 used to be a fixed formula: 70% requirements met + 30% skill words shared. We picked 70/30 by hand at the start and never tuned it. It is now replaced by weights learned from the training pairs.*
 
+*Step 4 used to run an NLI model (MiniLM, then DeBERTa-v3-base or -large) that read each requirement with its best resume line and decided whether the line proves it. On the fair split it scored the same as a cut-off on the re-ranker's score (0.358 vs 0.366 for Experiment 1), so we dropped it and use one model fewer.*
+
 **Pages.**
 - **Analyze:** paste, upload or pick a sample (15 resumes and 5 jobs we wrote, not used for testing). Shows the score, a card per requirement, missing skills and the trained model's label.
 - **Results:** how the pipeline and each step score on the test pairs.
