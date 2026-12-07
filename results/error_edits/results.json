@@ -1,0 +1,92 @@
+[
+  {
+    "pair": "159",
+    "edit": "Job ad split into one line per skill",
+    "real": "No Fit",
+    "before": {
+      "score": 91.2,
+      "label": "Good Fit",
+      "requirements": 1,
+      "strong": 1,
+      "partial": 0,
+      "missing": 0,
+      "overlap": 1.0,
+      "classifier": "No Fit (60%)"
+    },
+    "after": {
+      "score": 90.8,
+      "label": "Good Fit",
+      "requirements": 10,
+      "strong": 9,
+      "partial": 1,
+      "missing": 0,
+      "overlap": 0.89,
+      "classifier": "No Fit (46%)"
+    },
+    "files": [
+      "results/error_edits/pair159_resume.txt",
+      "results/error_edits/pair159_job_original.txt",
+      "results/error_edits/pair159_job_edited.txt"
+    ]
+  },
+  {
+    "pair": "347",
+    "edit": "Address text replaced with 'ca' in the resume",
+    "real": "Good Fit",
+    "before": {
+      "score": 29.9,
+      "label": "No Fit",
+      "requirements": 2,
+      "strong": 0,
+      "partial": 0,
+      "missing": 2,
+      "overlap": 0.0,
+      "classifier": "Potential Fit (41%)"
+    },
+    "after": {
+      "score": 26.9,
+      "label": "No Fit",
+      "requirements": 2,
+      "strong": 0,
+      "partial": 0,
+      "missing": 2,
+      "overlap": 0.0,
+      "classifier": "No Fit (44%)"
+    },
+    "files": [
+      "results/error_edits/pair347_resume_original.txt",
+      "results/error_edits/pair347_job.txt",
+      "results/error_edits/pair347_resume_edited.txt"
+    ]
+  },
+  {
+    "pair": "225",
+    "edit": "One line added to the resume",
+    "real": "Potential Fit",
+    "before": {
+      "score": 30.8,
+      "label": "No Fit",
+      "requirements": 6,
+      "strong": 0,
+      "partial": 0,
+      "missing": 6,
+      "overlap": 0.0,
+      "classifier": "No Fit (72%)"
+    },
+    "after": {
+      "score": 40.2,
+      "label": "No Fit",
+      "requirements": 6,
+      "strong": 0,
+      "partial": 2,
+      "missing": 4,
+      "overlap": 0.2,
+      "classifier": "No Fit (72%)"
+    },
+    "files": [
+      "results/error_edits/pair225_resume_original.txt",
+      "results/error_edits/pair225_job.txt",
+      "results/error_edits/pair225_resume_edited.txt"
+    ]
+  }
+]

@@ -55,7 +55,7 @@ Install first (see [Install](#1-install)). Each command uses the fair split (tra
 | `uv run ats experiment finetune_deberta_large --no-overlap --skip-training` | Tests the saved app classifier | minutes |
 | `uv run ats experiment finetune_deberta --no-overlap` | Trains and tests Experiment 1's classifier (DeBERTa-v3-base) | about 20 min on GPU |
 | `uv run ats experiment skill_extractors` | Step 1 skill finding: tests our skill list against the JobBERT and ESCOXLM-R skill models on 300 job ads. Saves `results/experiments/skill_extractors.json` | a few min on GPU |
-| `uv run ats errors --no-overlap` | Error analysis of the app pipeline: `results/errors.csv` (one row per test pair) and `results/error_groups.csv` (error rate by label, length and overlap) | under 1 min once cached |
+| `uv run ats errors --no-overlap` | Error analysis of the app pipeline: `results/errors.csv` (one row per test pair) and `results/error_groups.csv` (error rate by label, length and overlap). Full record with example pairs and edit tests: [docs/ERROR_ANALYSIS.md](docs/ERROR_ANALYSIS.md) | under 1 min once cached |
 
 ### 4. Trained models and data
 

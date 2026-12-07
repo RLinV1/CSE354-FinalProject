@@ -1,0 +1,16 @@
+Role: Java Developer
+Duration: 12 months
+Required Skills:
+- Developed web application using Java and J2EE
+- HTML
+- CSS
+- JavaScript
+- jQuery
+- JSON
+- XML
+- JavaScript Framework
+- Bootstrap 3 or 4
+- Angular
+- JSP (Java Server Pages)
+- Angular Framework
+- AJAX
