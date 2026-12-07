@@ -88,3 +88,37 @@ uv run ats analyze results/error_edits/pair159_resume.txt results/error_edits/pa
 ```
 
 The other pairs use `pair347_resume_original.txt` or `pair347_resume_edited.txt` with `pair347_job.txt`, and `pair225_resume_original.txt` or `pair225_resume_edited.txt` with `pair225_job.txt`.
+
+## 4. Hypotheses and what the tests showed
+
+Model analysed: the app's pipeline. Each hypothesis comes from one failure type in section 1, has an example pair from section 2, and was tested with an edit in section 3.
+
+### Hypothesis 1: matching skill words is not enough to tell the labels apart
+
+- **Failure type:** pairs that share many skill words still get wrong labels.
+- **Statistic:** pairs sharing the most skill words (overlap 0.2 to 1) are wrong 62% of the time, against 47% for pairs sharing almost none.
+- **Example:** pair 159, real label No Fit. Every skill word in the job (Java, HTML, CSS, JavaScript, jQuery, JSON, XML, Bootstrap) is in the resume, and the app says Good Fit with 91.2.
+- **Test:** split the job ad into one line per skill, so each skill is checked on its own.
+- **Result:** 10 requirements instead of 1, 9 strong matches; still Good Fit (90.8). The resume really does list the skills, so the mistake is not how the job ad was split. Whatever makes this pair No Fit is not in the skill words. The trained classifier, which reads both texts whole, said No Fit both times.
+
+### Hypothesis 2: some dataset labels and texts are wrong
+
+- **Failure type:** Good Fit pairs called No Fit (47 of 119).
+- **Example:** pair 347, real label Good Fit, app says No Fit (29.9). The resume text is broken: every "ca" was replaced by "100 Montgomery St. 10th Floor". The resume is a healthcare data analyst; the job wants Oracle RDBMS, SSIS, SSAS and SSRS.
+- **Test:** replace "100 Montgomery St. 10th Floor" with "ca" to repair the resume.
+- **Result:** still No Fit (26.9), still 2 of 2 requirements missing, skill-word overlap still 0. The broken text was not the cause. None of the job's skills are in the repaired resume either, which points at the Good Fit label itself being doubtful.
+
+### Hypothesis 3: new evidence moves the score but not the label
+
+- **Failure type:** Potential Fit is the hardest label (wrong 72% of the time); scores by real label overlap (medians 46.2, 48.1 and 52.2).
+- **Example:** pair 225, real label Potential Fit, app says No Fit (30.8) with all 6 requirements missing. Lead data engineer job; Excel and reporting data analyst resume.
+- **Test:** add one line that answers several requirements: "Built Python and SQL data pipelines on AWS Redshift."
+- **Result:** 2 requirements moved from missing to partial and the score rose 9.4 points to 40.2, but the label stayed No Fit. The trained classifier did not change at all (No Fit, 72%): it reads the job first and stops at 512 tokens, this pair is 161 + 519 tokens, so the added line at the end of the resume is never read.
+
+### Summary
+
+| Hypothesis | Example | Edit | Label changed? | Hypothesis held? |
+|---|---|---|---|---|
+| 1. Skill words are not enough | Pair 159 | Split job into one line per skill | No (Good Fit) | Yes: the skills match, yet the real label is No Fit |
+| 2. Some labels and texts are wrong | Pair 347 | Repair the broken resume text | No (No Fit) | Partly: the broken text did not matter; the label looks wrong |
+| 3. Evidence moves the score, not the label | Pair 225 | Add one matching resume line | No (No Fit) | Yes for the pipeline (+9.4 points, same label); the classifier never saw the line |
