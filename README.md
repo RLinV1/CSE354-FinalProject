@@ -173,9 +173,9 @@ With 426 test pairs, differences under about 0.05 are noise.
 
 ### Results
 
-Experiments 1 and 2 on the fair split. Pipeline models are listed for steps 2 and 3. Precision and recall are averaged over the three labels; a dash means not measured.
+Experiments 1, 2 and 3. Pipeline models are listed for steps 2 and 3. Precision and recall are averaged over the three labels; a dash means not measured.
 
-**Fair split** (426 test pairs, no resume in both training and test):
+**Fair split** (426 test pairs, no resume in both training and test), except the two Experiment 3 rows marked \*:
 
 | Type | Model | Score | Good beats bad | Precision | Recall | Drop with wrong job |
 |---|---|---|---|---|---|---|
@@ -191,18 +191,15 @@ Experiments 1 and 2 on the fair split. Pipeline models are listed for steps 2 an
 | Trained classifier | Exp 2: DeBERTa-v3-large (LoRA) | 0.367 | 0.576 | 0.374 | 0.370 | 0.034 |
 | Trained classifier | Exp 2: MiniLM re-ranker | 0.352 | 0.476 | 0.352 | 0.353 | 0.066 |
 | Trained classifier | Exp 1: DeBERTa-v3-base | 0.351 | 0.497 | 0.369 | 0.365 | 0.038 |
+| Pipeline | Exp 3: BGE-large with query prefix, Qwen3 re-ranker, DeBERTa-v3-large NLI (old split\*) | 0.361 | 0.539 | - | - | - |
+| Trained classifier | Exp 3: ModernBERT-large NLI (LoRA), 2,048 tokens (old split\*) | 0.456 | 0.664 | - | - | 0.103 |
 | Keyword match | Share of the job's skills found in the resume | 0.376 | 0.627 | 0.385 | 0.390 | 0.059 |
 | Comparison | Word-count model, resume and job | 0.431 | 0.639 | **0.531** | 0.443 | 0.098 |
 | Comparison | Word-count model, resume only | 0.393 | 0.596 | 0.449 | 0.405 | 0.000 |
 | Comparison | Guess from the resume alone | 0.212 | 0.500 | 0.155 | 0.333 | 0.000 |
 | Comparison | Random guessing | 0.295 | 0.465 | 0.298 | 0.297 | 0.000 |
 
-**Experiment 3** ran only on the old split (1,759 test pairs; 99.9% of test resumes were also in training), so its numbers are not comparable with the table above. Its NLI step and ModernBERT weights are gone, so it was not re-run on the fair split.
-
-| Type | Model | Score | Good beats bad | Precision | Recall | Drop with wrong job |
-|---|---|---|---|---|---|---|
-| Pipeline | Exp 3: BGE-large with query prefix, Qwen3 re-ranker, DeBERTa-v3-large NLI | 0.361 | 0.539 | - | - | - |
-| Trained classifier | Exp 3: ModernBERT-large NLI (LoRA), 2,048 tokens | 0.456 | 0.664 | - | - | 0.103 |
+\* **Limitation: Experiment 3 was only run on the old split** (1,759 test pairs; 99.9% of test resumes were also in training, so models could memorise them). Its numbers are not comparable with the fair-split rows and are likely too high for the trained classifier. It was not re-run on the fair split because its NLI step was removed from the code and the ModernBERT weights were not kept. Precision, recall and the pipeline's wrong-job drop were not saved for it.
 
 A word-count model learns which words (like "Python" or "nurse") go with each label. The Experiments tab of the app shows the same table.
 
@@ -351,4 +348,5 @@ cd web; npm run dev
 - Requirement splitting and skill matching follow fixed rules and miss some formats.
 - PDFs with several columns can come out scrambled; the Analyze page lets you fix the text.
 - The labels are noisy, and the fair test set is small (426 pairs).
+- Experiment 3 was only tested on the old split, where test resumes were also in training, so its results cannot be compared with Experiments 1 and 2.
 - Not checked for unfairness to any group.
