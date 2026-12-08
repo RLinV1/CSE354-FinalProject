@@ -1,3 +1,4 @@
+import functools
 import json
 
 import numpy as np
@@ -318,3 +319,26 @@ def test_skill_phrases_join_a_begin_tag_with_its_inside_tags():
         {"entity_group": "B", "word": "SQL", "start": 50, "end": 53},
     ]
     assert skill_phrases(spans) == ["building data pipeline", "teams", "SQL"]
+
+
+def test_finetune_records_the_test_confusion_matrix(monkeypatch, tmp_path):
+    pairs = pd.DataFrame({"resume": list("abc"), "job": list("xyz"), "label": [0, 1, 2]})
+    monkeypatch.setattr(experiments, "_splits", lambda: (pairs, pairs))
+    monkeypatch.setattr(
+        experiments, "resume_disjoint_split", lambda train, test: (pairs, pairs, pairs)
+    )
+    monkeypatch.setattr(experiments, "train_classifier", lambda *a: {"history": []})
+    monkeypatch.setattr(
+        experiments, "load_classifier", functools.cache(lambda path: ("model", "tok"))
+    )
+    monkeypatch.setattr(
+        experiments,
+        "predict_probs",
+        lambda model, tok, resumes, jobs, max_length: np.eye(3)[[0, 2, 2]],
+    )
+    out = experiments.run_finetune(experiments.TrainSettings(), tmp_path, no_overlap=True)
+    assert out["confusion"] == [
+        {"actual": "No Fit", "No Fit": 1, "Potential Fit": 0, "Good Fit": 0},
+        {"actual": "Potential Fit", "No Fit": 0, "Potential Fit": 0, "Good Fit": 1},
+        {"actual": "Good Fit", "No Fit": 0, "Potential Fit": 0, "Good Fit": 1},
+    ]

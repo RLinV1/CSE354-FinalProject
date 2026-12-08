@@ -105,7 +105,12 @@ function Comparison({ primary }: { primary: PrimaryRow[] }) {
   )
 }
 
-function Confusion({ confusion }: { confusion: Row[] }) {
+const shade = (share: number) => ({
+  background: `rgba(76, 195, 138, ${share.toFixed(2)})`,
+  color: share > 0.55 ? '#07150e' : undefined,
+})
+
+function Matrix({ confusion, title, said }: { confusion: Row[]; title: string; said: string }) {
   const labels = Object.keys(confusion[0]).filter((k) => k !== 'actual')
   const value = (r: Row, l: string) => Number(r[l] ?? 0)
   const max = Math.max(...confusion.flatMap((r) => labels.map((l) => value(r, l))), 1)
@@ -116,13 +121,13 @@ function Confusion({ confusion }: { confusion: Row[] }) {
     })
     .filter(Boolean)
   return (
-    <Section title="Where does it go wrong?">
-      <p className="muted">Rows are the real labels, columns are what our pipeline said. The diagonal is where it was right.</p>
+    <div>
+      <h3>{title}</h3>
       <div className="table-wrap">
-        <table className="heatmap" aria-label="Confusion matrix">
+        <table className="heatmap" aria-label={`${said} confusion matrix`}>
           <thead>
             <tr>
-              <th scope="col">Real label \ Pipeline said</th>
+              <th scope="col">Real label \ {said} said</th>
               {labels.map((l) => (
                 <th key={l} scope="col">
                   {l}
@@ -134,11 +139,68 @@ function Confusion({ confusion }: { confusion: Row[] }) {
             {confusion.map((r) => (
               <tr key={String(r.actual)}>
                 <th scope="row">{r.actual}</th>
-                {labels.map((l) => {
-                  const share = value(r, l) / max
+                {labels.map((l) => (
+                  <td key={l} style={shade(value(r, l) / max)}>
+                    {value(r, l)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p>Share of each answer it got right: {recall.join(', ')}.</p>
+    </div>
+  )
+}
+
+function Confusion({ pipeline, classifier }: { pipeline: Row[]; classifier?: Row[] | null }) {
+  return (
+    <Section title="Where does it go wrong?">
+      <p className="muted">Rows are the real labels, columns are what the model said. The diagonal is where it was right.</p>
+      <div className="matrices">
+        <Matrix confusion={pipeline} title="Pipeline" said="Pipeline" />
+        {classifier?.length ? <Matrix confusion={classifier} title="Trained classifier" said="Classifier" /> : null}
+      </div>
+    </Section>
+  )
+}
+
+function CutoffGrid({ grid, config }: { grid: Row[]; config: Record<string, unknown> }) {
+  const covers = [...new Set(grid.map((r) => Number(r.cover)))].sort((a, b) => a - b)
+  const partials = [...new Set(grid.map((r) => Number(r.partial)))].sort((a, b) => a - b)
+  const find = (c: number, p: number) => grid.find((r) => Number(r.cover) === c && Number(r.partial) === p)
+  return (
+    <Section title="Does the cut-off choice matter?">
+      <p className="muted">
+        Score on the test pairs for each pair of step-4 cut-offs. Rows are the high cut-off (strong match), columns the low
+        cut-off (partial match). The app uses the setting with the best training Score, in bold; test pairs were not used
+        to pick it. Shading runs from 0.2 to 0.7.
+      </p>
+      <div className="table-wrap">
+        <table className="heatmap" aria-label="Cut-off grid">
+          <thead>
+            <tr>
+              <th scope="col">High \ low cut-off</th>
+              {partials.map((p) => (
+                <th key={p} scope="col">
+                  {p}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {covers.map((c) => (
+              <tr key={c}>
+                <th scope="row">{c}</th>
+                {partials.map((p) => {
+                  const row = find(c, p)
+                  if (!row) return <td key={p}>-</td>
+                  const score = num(row.test_macro_f1, 3)
+                  const chosen = c === config.cover_threshold && p === config.partial_threshold
                   return (
-                    <td key={l} style={{ background: `rgba(76, 195, 138, ${share.toFixed(2)})`, color: share > 0.55 ? '#07150e' : undefined }}>
-                      {value(r, l)}
+                    <td key={p} style={shade((Number(row.test_macro_f1) - 0.2) / 0.5)}>
+                      {chosen ? <strong>{score}</strong> : score}
                     </td>
                   )
                 })}
@@ -147,7 +209,6 @@ function Confusion({ confusion }: { confusion: Row[] }) {
           </tbody>
         </table>
       </div>
-      <p>Share of each answer it got right: {recall.join(', ')}.</p>
     </Section>
   )
 }
@@ -183,7 +244,8 @@ export default function Results() {
           </p>
           <Headline primary={data.primary} meta={meta} />
           <Comparison primary={data.primary} />
-          {data.confusion?.length ? <Confusion confusion={data.confusion} /> : null}
+          {data.confusion?.length ? <Confusion pipeline={data.confusion} classifier={data.classifier_confusion} /> : null}
+          {data.tuning_grid?.length ? <CutoffGrid grid={data.tuning_grid} config={(meta.config ?? {}) as Record<string, unknown>} /> : null}
           <Section title="Other checks">
             {OTHER.map(([key, title, note]) => {
               const rows = data[key] as Row[] | null | undefined

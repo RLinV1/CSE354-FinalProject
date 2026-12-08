@@ -48,8 +48,11 @@ describe('Results page', () => {
     await userEvent.setup().click(within(comparison).getByRole('radio', { name: 'Good beats bad' }))
     expect(comparison).toHaveTextContent('how often the Good Fit gets the higher score')
     const confusion = screen.getByRole('region', { name: 'Where does it go wrong?' })
-    expect(within(confusion).getByText('462')).toBeInTheDocument()
-    expect(within(confusion).getByRole('columnheader', { name: /^Real label . Pipeline said$/ })).toBeInTheDocument()
+    const pipeline = within(confusion).getByRole('table', { name: 'Pipeline confusion matrix' })
+    expect(within(pipeline).getByText('462')).toBeInTheDocument()
+    expect(within(pipeline).getByRole('columnheader', { name: /^Real label . Pipeline said$/ })).toBeInTheDocument()
+    expect(within(confusion).queryByRole('table', { name: 'Classifier confusion matrix' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Does the cut-off choice matter?' })).not.toBeInTheDocument()
     expect(confusion).toHaveTextContent('No Fit: 54%, Potential Fit: 21%, Good Fit: 42%')
     expect(screen.queryByRole('region', { name: /Hand-written/ })).not.toBeInTheDocument()
     const other = screen.getByRole('region', { name: 'Other checks' })
@@ -57,5 +60,32 @@ describe('Results page', () => {
     expect(within(other).queryByText('Ranking resumes for each job')).not.toBeInTheDocument()
     expect(within(other).getByText("Finding skills vs the dataset's skill list")).toBeInTheDocument()
     expect(screen.getByText('Run details')).toBeInTheDocument()
+  })
+
+  it('shows the classifier confusion matrix and the cut-off grid with the chosen setting', async () => {
+    const classifier_confusion = [
+      { actual: 'No Fit', 'No Fit': 120, 'Potential Fit': 50, 'Good Fit': 28 },
+      { actual: 'Potential Fit', 'No Fit': 40, 'Potential Fit': 41, 'Good Fit': 28 },
+      { actual: 'Good Fit', 'No Fit': 35, 'Potential Fit': 30, 'Good Fit': 54 },
+    ]
+    const tuning_grid = [
+      { cover: 0.5, partial: 0.3, train_macro_f1: 0.46, test_macro_f1: 0.4048 },
+      { cover: 0.5, partial: 0.05, train_macro_f1: 0.44, test_macro_f1: 0.4015 },
+      { cover: 0.6, partial: 0.5, train_macro_f1: 0.45, test_macro_f1: 0.406 },
+    ]
+    const metadata = { ...results.metadata, config: { cover_threshold: 0.5, partial_threshold: 0.3 } }
+    mockFetch({ '/api/results': { body: { ...results, metadata, classifier_confusion, tuning_grid } } })
+    render(<Results />)
+    const confusion = await screen.findByRole('region', { name: 'Where does it go wrong?' })
+    const classifier = within(confusion).getByRole('table', { name: 'Classifier confusion matrix' })
+    expect(within(classifier).getByRole('columnheader', { name: /^Real label . Classifier said$/ })).toBeInTheDocument()
+    expect(within(classifier).getByText('120')).toBeInTheDocument()
+    expect(confusion).toHaveTextContent('No Fit: 61%, Potential Fit: 38%, Good Fit: 45%')
+    const grid = screen.getByRole('table', { name: 'Cut-off grid' })
+    expect(within(grid).getByRole('columnheader', { name: '0.05' })).toBeInTheDocument()
+    expect(within(grid).getByRole('rowheader', { name: '0.6' })).toBeInTheDocument()
+    expect(within(grid).getByText('0.405').tagName).toBe('STRONG')
+    expect(within(grid).getByText('0.402').tagName).toBe('TD')
+    expect(within(grid).getAllByText('-')).toHaveLength(3)
   })
 })

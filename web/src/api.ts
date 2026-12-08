@@ -43,6 +43,8 @@ export type ResultsData = {
   primary: PrimaryRow[] | null
   confusion?: Row[] | null
   extraction?: Row[] | null
+  tuning_grid?: Row[] | null
+  classifier_confusion?: Row[] | null
 }
 
 export type Experiment = {

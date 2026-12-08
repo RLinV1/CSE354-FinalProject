@@ -327,8 +327,11 @@ def run_finetune(
     swapped_probs = predict(swapped["resume"], swapped["job"])
     resume_swapped = shuffled_resumes(test)
     resume_swapped_probs = predict(resume_swapped["resume"], resume_swapped["job"])
+    from .evaluate import confusion_table
+
     return {
         "test": classifier_metrics(test["label"], test_probs),
+        "confusion": confusion_table(test["label"], test_probs.argmax(1)).to_dict("records"),
         "shuffled_jobs": classifier_metrics(test["label"], swapped_probs),
         "shuffled_resumes": classifier_metrics(test["label"], resume_swapped_probs),
         "training": training,

@@ -2,7 +2,7 @@
   "name": "finetune_bge_reranker",
   "title": "Large search re-ranker trained on our data (BGE-reranker-v2-m3, 568M parameters)",
   "why": "The pipeline's step-3 model (it ranks resume lines by relevance), trained on our labeled pairs to read job and resume together and pick a label. The app uses it.",
-  "date": "2026-12-07",
+  "date": "2026-12-08",
   "job_blind": false,
   "test": {
     "accuracy": 0.4577,
@@ -12,6 +12,26 @@
     "roc_auc": 0.6385,
     "spearman": 0.2771
   },
+  "confusion": [
+    {
+      "actual": "No Fit",
+      "No Fit": 79,
+      "Potential Fit": 26,
+      "Good Fit": 93
+    },
+    {
+      "actual": "Potential Fit",
+      "No Fit": 11,
+      "Potential Fit": 34,
+      "Good Fit": 64
+    },
+    {
+      "actual": "Good Fit",
+      "No Fit": 5,
+      "Potential Fit": 32,
+      "Good Fit": 82
+    }
+  ],
   "shuffled_jobs": {
     "accuracy": 0.3427,
     "macro_f1": 0.2926,

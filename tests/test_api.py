@@ -149,6 +149,34 @@ def test_results_returns_tables_as_rows(client, monkeypatch, tmp_path):
     assert body["extraction"] is None
 
 
+def test_results_serve_the_cutoff_grid_and_the_app_classifiers_confusion(
+    client, monkeypatch, tmp_path
+):
+    from ats_analyzer.experiments import save_experiment
+
+    write_results(tmp_path)
+    (tmp_path / "tuning_grid.csv").write_text(
+        "cover,partial,train_macro_f1,test_macro_f1\n0.5,0.3,0.46,0.405\n", encoding="utf-8"
+    )
+    matrix = [{"actual": "No Fit", "No Fit": 3, "Potential Fit": 1, "Good Fit": 0}]
+    save_experiment(tmp_path / "no_overlap", "finetune_bge_reranker", {"confusion": matrix})
+    save_experiment(tmp_path / "no_overlap", "finetune_deberta", {"confusion": []})
+    monkeypatch.setenv("ATS_RESULTS_DIR", str(tmp_path))
+    monkeypatch.setenv("ATS_MODEL_DIR", str(tmp_path / "fit-bge-reranker-no-overlap"))
+    body = client.get("/api/results").json()
+    assert body["tuning_grid"] == [
+        {"cover": 0.5, "partial": 0.3, "train_macro_f1": 0.46, "test_macro_f1": 0.405}
+    ]
+    assert body["classifier_confusion"] == matrix
+
+
+def test_results_have_no_classifier_confusion_without_its_record(client, monkeypatch, tmp_path):
+    write_results(tmp_path)
+    monkeypatch.setenv("ATS_RESULTS_DIR", str(tmp_path))
+    monkeypatch.setenv("ATS_MODEL_DIR", str(tmp_path / "fit-bge-reranker-no-overlap"))
+    assert client.get("/api/results").json()["classifier_confusion"] is None
+
+
 def test_results_unavailable_without_primary(client, monkeypatch, tmp_path):
     monkeypatch.setenv("ATS_RESULTS_DIR", str(tmp_path / "missing"))
     body = client.get("/api/results").json()
@@ -158,6 +186,8 @@ def test_results_unavailable_without_primary(client, monkeypatch, tmp_path):
         "primary": None,
         "confusion": None,
         "extraction": None,
+        "tuning_grid": None,
+        "classifier_confusion": None,
     }
 
 

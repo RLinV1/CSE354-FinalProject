@@ -28,6 +28,7 @@ TABLES = (
     "primary",
     "confusion",
     "extraction",
+    "tuning_grid",
 )
 REFERENCE = ("random_baseline", "majority_class")
 LOCK = threading.Lock()
@@ -114,13 +115,27 @@ def analyze_pair(pair: Pair) -> dict:
 def results() -> dict:
     folder = results_dir()
     if not (folder / "primary.csv").exists():
-        return {"available": False, "metadata": None, **dict.fromkeys(TABLES)}
+        return {
+            "available": False,
+            "metadata": None,
+            **dict.fromkeys(TABLES),
+            "classifier_confusion": None,
+        }
     meta = folder / "metadata.json"
     return {
         "available": True,
         "metadata": json.loads(meta.read_text(encoding="utf-8")) if meta.exists() else None,
         **{name: rows(folder / f"{name}.csv") for name in TABLES},
+        "classifier_confusion": classifier_confusion(folder / "no_overlap"),
     }
+
+
+def classifier_confusion(folder: Path) -> list[dict] | None:
+    for name in models_in_app():
+        path = folder / f"{name}.json"
+        if name in FINETUNES and path.exists():
+            return json.loads(path.read_text(encoding="utf-8")).get("confusion")
+    return None
 
 
 @app.get("/api/experiments")
