@@ -115,7 +115,7 @@ flowchart TB
 
 *Step 5 used to be a fixed formula: 70% requirements met + 30% skill words shared. We picked 70/30 by hand at the start and never tuned it. It is now replaced by weights learned from the training pairs.*
 
-*Step 4 used to run an NLI model (MiniLM, then DeBERTa-v3-base or -large) that read each requirement with its best resume line and decided whether the line proves it. On the fair split it scored the same as a cut-off on the re-ranker's score (0.358 vs 0.366 for Experiment 1), so we dropped it and use one model fewer.*
+*Step 4 used to run an NLI model (MiniLM, then DeBERTa-v3-base or -large) that read each requirement with its best resume line and decided whether the line proves it. It scored no better than a cut-off on the re-ranker's score, so we dropped it and use one model fewer.*
 
 **Pages.**
 - **Analyze:** paste, upload or pick a sample (15 resumes and 5 jobs we wrote, not used for testing). Shows the score, a card per requirement, missing skills and the trained model's label.
@@ -171,48 +171,40 @@ With 426 test pairs, differences under about 0.05 are noise.
 | Trained model | DeBERTa-v3-base, every weight (184M) | DeBERTa-v3-large, LoRA (435M); then MiniLM, JobBERT and BGE-reranker-v2-m3 (LoRA, 568M, the app) | ModernBERT-large NLI, LoRA (395M), 2,048 tokens |
 | Run on | fair split and old split | fair split and old split | old split only |
 
-### Results: fair split vs old split
+### Results
 
-Experiments 1 and 2 on both splits. Pipeline models are listed for steps 2 and 3. Precision and recall are averaged over the three labels; a dash means not measured.
+Experiments 1 and 2 on the fair split. Pipeline models are listed for steps 2 and 3. Precision and recall are averaged over the three labels; a dash means not measured.
 
 **Fair split** (426 test pairs, no resume in both training and test):
 
 | Type | Model | Score | Good beats bad | Precision | Recall | Drop with wrong job |
 |---|---|---|---|---|---|---|
 | Trained classifier | Exp 2: BGE-reranker-v2-m3 (LoRA) (the app) | **0.445** | 0.638 | 0.515 | **0.467** | **0.153** |
-| Pipeline | Exp 1: MiniLM, MiniLM, with resume and job length in step 5 (the app) | 0.405 | 0.676 | 0.406 | 0.404 | - |
-| Pipeline | Exp 2: BGE-large, BGE-reranker, with resume and job length in step 5 | 0.405 | 0.651 | 0.405 | 0.407 | - |
-| Pipeline | Same, plus extra step counts (separate run) | 0.398 | **0.702** | 0.400 | 0.397 | - |
-| Pipeline | Exp 1 without length in step 5 (earlier run) | 0.366 | 0.628 | - | - | - |
-| Pipeline | Exp 1, NLI decides, fixed 70/30 (earlier version) | 0.358 | 0.594 | - | - | - |
-| Pipeline | Exp 2, NLI decides, fixed 70/30 (earlier version) | 0.364 | 0.600 | - | - | - |
+| Pipeline | Exp 1: MiniLM, MiniLM, with resume and job length in step 5 (the app) | 0.405 | 0.676 | 0.406 | 0.404 | 0.105 |
+| Pipeline | Exp 2: BGE-large, BGE-reranker, with resume and job length in step 5 | 0.405 | 0.651 | 0.405 | 0.407 | 0.073 |
+| Pipeline | Same, plus extra step counts (separate run) | 0.398 | **0.702** | 0.400 | 0.397 | 0.087 |
+| Pipeline | Exp 1 without resume and job length in step 5 | 0.392 | 0.654 | 0.393 | 0.392 | 0.088 |
+| Pipeline | Exp 2 without resume and job length in step 5 | 0.407 | 0.644 | 0.406 | 0.408 | 0.081 |
+| Pipeline | Exp 1 with the old fixed 70/30 step 5 | 0.387 | 0.605 | 0.397 | 0.399 | 0.067 |
+| Pipeline | Exp 2 with the old fixed 70/30 step 5 | 0.386 | 0.606 | 0.398 | 0.396 | 0.055 |
 | Trained classifier | Exp 2: JobBERT | 0.405 | 0.627 | 0.405 | 0.408 | 0.058 |
 | Trained classifier | Exp 2: DeBERTa-v3-large (LoRA) | 0.367 | 0.576 | 0.374 | 0.370 | 0.034 |
 | Trained classifier | Exp 2: MiniLM re-ranker | 0.352 | 0.476 | 0.352 | 0.353 | 0.066 |
 | Trained classifier | Exp 1: DeBERTa-v3-base | 0.351 | 0.497 | 0.369 | 0.365 | 0.038 |
-| Keyword match | Share of the job's skills found in the resume | 0.376 | 0.627 | 0.385 | 0.390 | - |
+| Keyword match | Share of the job's skills found in the resume | 0.376 | 0.627 | 0.385 | 0.390 | 0.059 |
 | Comparison | Word-count model, resume and job | 0.431 | 0.639 | **0.531** | 0.443 | 0.098 |
 | Comparison | Word-count model, resume only | 0.393 | 0.596 | 0.449 | 0.405 | 0.000 |
 | Comparison | Guess from the resume alone | 0.212 | 0.500 | 0.155 | 0.333 | 0.000 |
-| Comparison | Random guessing | 0.295 | 0.465 | 0.298 | 0.297 | - |
+| Comparison | Random guessing | 0.295 | 0.465 | 0.298 | 0.297 | 0.000 |
 
-The pipeline rows have no wrong-job run.
+**Experiment 3** ran only on the old split (1,759 test pairs; 99.9% of test resumes were also in training), so its numbers are not comparable with the table above. Its NLI step and ModernBERT weights are gone, so it was not re-run on the fair split.
 
-**Old split** (1,759 test pairs; 99.9% of test resumes were also in training, so models could memorise them). Kept as a record:
+| Type | Model | Score | Good beats bad | Precision | Recall | Drop with wrong job |
+|---|---|---|---|---|---|---|
+| Pipeline | Exp 3: BGE-large with query prefix, Qwen3 re-ranker, DeBERTa-v3-large NLI | 0.361 | 0.539 | - | - | - |
+| Trained classifier | Exp 3: ModernBERT-large NLI (LoRA), 2,048 tokens | 0.456 | 0.664 | - | - | 0.103 |
 
-| Type | Model | Score | Good beats bad |
-|---|---|---|---|
-| Pipeline | Exp 1: MiniLM, MiniLM, MiniLM NLI | 0.387 | 0.592 |
-| Pipeline | Exp 1, learned step weights | 0.400 | 0.608 |
-| Pipeline | Exp 2: BGE-large, BGE-reranker, DeBERTa-v3-large NLI | 0.355 | 0.556 |
-| Trained classifier | Exp 1: DeBERTa-v3-base | 0.430 | 0.665 |
-| Trained classifier | Exp 2: DeBERTa-v3-large (LoRA) | 0.438 | 0.702 |
-| Keyword match | Share of the job's skills found in the resume | 0.361 | 0.579 |
-| Comparison | Word-count model, resume only | 0.441 | 0.670 |
-| Comparison | Word-count model, resume and job | 0.436 | 0.647 |
-| Comparison | Random guessing | 0.301 | 0.485 |
-
-A word-count model learns which words (like "Python" or "nurse") go with each label. The Experiments tab of the app shows the same two tables.
+A word-count model learns which words (like "Python" or "nurse") go with each label. The Experiments tab of the app shows the same table.
 
 ### Training vs test, and the cut-off search
 
