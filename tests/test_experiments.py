@@ -255,6 +255,31 @@ def test_fair_runs_only_send_fair_pairs_to_the_models(monkeypatch, tmp_path, nam
     assert set(test["resume"]) <= keep_test
 
 
+@pytest.mark.parametrize("name", ["pipeline", "stacked"])
+def test_pipeline_runs_also_score_the_test_pairs_with_wrong_jobs(monkeypatch, tmp_path, name):
+    fake_fit_pairs(monkeypatch)
+    seen = []
+
+    def compute(pairs, cache, k=5):
+        seen.append((pairs, cache))
+        if len(seen) == 3:
+            raise Scored
+        return []
+
+    monkeypatch.setattr("ats_analyzer.evaluate.compute_raws", compute)
+    run = {
+        "pipeline": lambda: experiments.run_pipeline(cache=tmp_path, no_overlap=True),
+        "stacked": lambda: experiments.run_stacked_scores(cache=tmp_path, no_overlap=True),
+    }[name]
+    with pytest.raises(Scored):
+        run()
+    (_, _), (test, _), (wrong, cache) = seen
+    assert cache.name == f"test_{len(test)}_0_shuffled_jobs.pkl"
+    assert list(wrong["resume"]) == list(test["resume"])
+    assert list(wrong["label"]) == list(test["label"])
+    assert (wrong["job"].to_numpy() != test["job"].to_numpy()).all()
+
+
 @pytest.mark.parametrize(
     ("no_overlap", "folder"),
     [(False, "fit-classifier-large"), (True, "fit-classifier-large-no-overlap")],

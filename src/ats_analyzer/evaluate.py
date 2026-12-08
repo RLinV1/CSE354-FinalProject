@@ -163,16 +163,19 @@ def final_feature_rows(raws: list, cfg: Config) -> list[dict[str, float]]:
     ]
 
 
-def fit_final_step(rows: list[dict[str, float]], labels) -> dict:
+NO_LENGTH = tuple(f for f in FINAL_FEATURES if f not in ("resume_words", "job_words"))
+
+
+def fit_final_step(rows: list[dict[str, float]], labels, features=FINAL_FEATURES) -> dict:
     from sklearn.linear_model import LogisticRegression
     from sklearn.preprocessing import StandardScaler
 
-    x = np.array([[row[f] for f in FINAL_FEATURES] for row in rows])
+    x = np.array([[row[f] for f in features] for row in rows])
     scaler = StandardScaler().fit(x)
     model = LogisticRegression(max_iter=2000, class_weight="balanced")
     model.fit(scaler.transform(x), np.asarray(labels))
     return {
-        "features": list(FINAL_FEATURES),
+        "features": list(features),
         "mean": np.round(scaler.mean_, 6).tolist(),
         "scale": np.round(scaler.scale_, 6).tolist(),
         "coef": np.round(model.coef_, 6).tolist(),
@@ -187,22 +190,29 @@ CUTOFFS = [
 ]
 
 
-def fit_at_cutoffs(raws: list, labels, cfg: Config) -> tuple[Config, float]:
+def fit_at_cutoffs(
+    raws: list, labels, cfg: Config, features=FINAL_FEATURES
+) -> tuple[Config, float]:
     rows = final_feature_rows(raws, cfg)
-    weights = fit_final_step(rows, labels)
+    weights = fit_final_step(rows, labels, features)
     predicted = [int(np.argmax(final_probabilities(row, weights))) for row in rows]
     f1 = f1_score(labels, predicted, average="macro", zero_division=0)
     return replace(cfg, final_weights=weights), float(f1)
 
 
 def tuning_grid(
-    raws: list, labels, base: Config, test_raws: list = (), test_labels=()
+    raws: list,
+    labels,
+    base: Config,
+    test_raws: list = (),
+    test_labels=(),
+    features=FINAL_FEATURES,
 ) -> pd.DataFrame:
     labels = np.asarray(labels)
     rows = []
     for cover, partial in CUTOFFS:
         cut = replace(base, cover_threshold=cover, partial_threshold=partial)
-        cfg, f1 = fit_at_cutoffs(raws, labels, cut)
+        cfg, f1 = fit_at_cutoffs(raws, labels, cut, features)
         row = {"cover": cover, "partial": partial, "train_macro_f1": f1}
         if len(test_raws):
             predicted = app_labels(test_raws, cfg)["combined"]
@@ -213,13 +223,13 @@ def tuning_grid(
     return pd.DataFrame(rows)
 
 
-def tune_config(raws: list, labels, base: Config) -> tuple[Config, float]:
-    grid = tuning_grid(raws, labels, base)
+def tune_config(raws: list, labels, base: Config, features=FINAL_FEATURES) -> tuple[Config, float]:
+    grid = tuning_grid(raws, labels, base, features=features)
     best = grid.loc[grid["train_macro_f1"].idxmax()]
     cut = replace(
         base, cover_threshold=float(best["cover"]), partial_threshold=float(best["partial"])
     )
-    return fit_at_cutoffs(raws, np.asarray(labels), cut)
+    return fit_at_cutoffs(raws, np.asarray(labels), cut, features)
 
 
 def extraction_check() -> tuple[float, float, float, int]:

@@ -1,6 +1,6 @@
 import json
 import re
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import date
 from pathlib import Path
 
@@ -285,13 +285,23 @@ def run_stacked_scores(cache: Path = Path("results") / "cache", no_overlap: bool
     cfg = Config.load()
     train_raws = compute_raws(train, cache / f"train_{len(train)}_0.pkl")
     test_raws = compute_raws(test, cache / f"test_{len(test)}_0.pkl")
+    wrong = shuffled_jobs(test)
+    wrong_raws = compute_raws(wrong, cache / f"test_{len(test)}_0_shuffled_jobs.pkl")
     x_train = _stage_features(train_raws, train, cfg)
-    x_test = _stage_features(test_raws, test, cfg)
     model = make_pipeline(
         StandardScaler(), LogisticRegression(max_iter=2000, class_weight="balanced")
-    )
-    probs = model.fit(x_train, train["label"]).predict_proba(x_test)
-    return {"test": classifier_metrics(test["label"], probs), "features": list(x_train.columns)}
+    ).fit(x_train, train["label"])
+
+    def score(raws, pairs):
+        return classifier_metrics(
+            test["label"], model.predict_proba(_stage_features(raws, pairs, cfg))
+        )
+
+    return {
+        "test": score(test_raws, test),
+        "shuffled_jobs": score(wrong_raws, wrong),
+        "features": list(x_train.columns),
+    }
 
 
 def run_finetune(
@@ -335,7 +345,14 @@ def run_pipeline(
 ) -> dict:
     from . import match
     from .data import load_fit_pairs
-    from .evaluate import app_labels, compute_raws, primary_metrics, stage_scores, tune_config
+    from .evaluate import (
+        NO_LENGTH,
+        app_labels,
+        compute_raws,
+        primary_metrics,
+        stage_scores,
+        tune_config,
+    )
     from .report import Config
 
     original = (match.BI_MODEL, match.CROSS_MODEL)
@@ -350,21 +367,44 @@ def run_pipeline(
             train, test = fair_pairs(train, test)
         train_raws = compute_raws(train, folder / f"train_{len(train)}_0.pkl")
         test_raws = compute_raws(test, folder / f"test_{len(test)}_0.pkl")
-        cfg, _ = tune_config(train_raws, train["label"], Config.load())
-        table, _ = primary_metrics(
-            stage_scores(train_raws, cfg),
-            train["label"],
-            stage_scores(test_raws, cfg),
-            test["label"],
-            app_labels(test_raws, cfg),
+        wrong_raws = compute_raws(
+            shuffled_jobs(test), folder / f"test_{len(test)}_0_shuffled_jobs.pkl"
         )
+        cfg, _ = tune_config(train_raws, train["label"], Config.load())
+
+        def scored(cfg, raws, labelled=True):
+            table, _ = primary_metrics(
+                stage_scores(train_raws, cfg),
+                train["label"],
+                stage_scores(raws, cfg),
+                test["label"],
+                app_labels(raws, cfg) if labelled else None,
+            )
+            return table.set_index("scorer").round(4)
+
+        table = scored(cfg, test_raws).reset_index()
+        wrong = scored(cfg, wrong_raws)
+        no_length, _ = tune_config(train_raws, train["label"], Config.load(), NO_LENGTH)
+        variants = {
+            name: {
+                "test": scored(v, test_raws, labelled).loc["combined"].to_dict(),
+                "shuffled_jobs": scored(v, wrong_raws, labelled).loc["combined"].to_dict(),
+            }
+            for name, v, labelled in (
+                ("no_length", no_length, True),
+                ("fixed_weights", replace(cfg, final_weights=None), False),
+            )
+        }
     finally:
         match.BI_MODEL, match.CROSS_MODEL = original
         match.load_models.cache_clear()
     rows = table.set_index("scorer").round(4)
     return {
         "test": rows.loc["combined"].to_dict(),
+        "shuffled_jobs": wrong.loc["combined"].to_dict(),
         "stages": rows.reset_index().to_dict("records"),
+        "shuffled_stages": wrong.reset_index().to_dict("records"),
+        "variants": variants,
         "models": dict(zip(("bi_encoder", "cross_encoder"), names, strict=True)),
         "config": asdict(cfg),
         "test_pairs": len(test),

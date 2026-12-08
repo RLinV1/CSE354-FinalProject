@@ -1,8 +1,8 @@
 {
   "name": "pipeline_large",
   "title": "Pipeline, BGE-large, re-ranker decides",
-  "why": "The same pipeline with BGE-large and BGE-reranker-v2-m3.",
-  "date": "2026-12-06",
+  "why": "The app's pipeline with BGE-large and BGE-reranker-v2-m3 for steps 2 and 3.",
+  "date": "2026-12-07",
   "job_blind": false,
   "test": {
     "accuracy": 0.4272,
@@ -11,6 +11,14 @@
     "macro_f1": 0.4054,
     "precision": 0.4048,
     "recall": 0.4065
+  },
+  "shuffled_jobs": {
+    "accuracy": 0.392,
+    "spearman": -0.0405,
+    "roc_auc": 0.4783,
+    "macro_f1": 0.3321,
+    "precision": 0.3417,
+    "recall": 0.3398
   },
   "stages": [
     {
@@ -68,6 +76,100 @@
       "recall": 0.4065
     }
   ],
+  "shuffled_stages": [
+    {
+      "scorer": "keyword_overlap",
+      "accuracy": 0.4014,
+      "spearman": -0.0244,
+      "roc_auc": 0.4843,
+      "macro_f1": 0.3033,
+      "precision": 0.3188,
+      "recall": 0.3271
+    },
+    {
+      "scorer": "sbert_document",
+      "accuracy": 0.3685,
+      "spearman": -0.0808,
+      "roc_auc": 0.4475,
+      "macro_f1": 0.3137,
+      "precision": 0.3155,
+      "recall": 0.3221
+    },
+    {
+      "scorer": "sbert_requirements",
+      "accuracy": 0.3685,
+      "spearman": -0.0028,
+      "roc_auc": 0.5136,
+      "macro_f1": 0.3047,
+      "precision": 0.3119,
+      "recall": 0.3129
+    },
+    {
+      "scorer": "cross_requirements",
+      "accuracy": 0.4178,
+      "spearman": 0.0131,
+      "roc_auc": 0.5213,
+      "macro_f1": 0.3434,
+      "precision": 0.3635,
+      "recall": 0.3537
+    },
+    {
+      "scorer": "strong_matches",
+      "accuracy": 0.4484,
+      "spearman": 0.044,
+      "roc_auc": 0.5216,
+      "macro_f1": 0.3083,
+      "precision": 0.3792,
+      "recall": 0.3512
+    },
+    {
+      "scorer": "combined",
+      "accuracy": 0.392,
+      "spearman": -0.0405,
+      "roc_auc": 0.4783,
+      "macro_f1": 0.3321,
+      "precision": 0.3417,
+      "recall": 0.3398
+    }
+  ],
+  "variants": {
+    "no_length": {
+      "test": {
+        "accuracy": 0.4249,
+        "spearman": 0.2298,
+        "roc_auc": 0.6435,
+        "macro_f1": 0.4066,
+        "precision": 0.4061,
+        "recall": 0.4076
+      },
+      "shuffled_jobs": {
+        "accuracy": 0.392,
+        "spearman": -0.0554,
+        "roc_auc": 0.4686,
+        "macro_f1": 0.3258,
+        "precision": 0.3346,
+        "recall": 0.3354
+      }
+    },
+    "fixed_weights": {
+      "test": {
+        "accuracy": 0.4202,
+        "spearman": 0.1683,
+        "roc_auc": 0.6055,
+        "macro_f1": 0.3863,
+        "precision": 0.3981,
+        "recall": 0.3962
+      },
+      "shuffled_jobs": {
+        "accuracy": 0.4085,
+        "spearman": -0.0237,
+        "roc_auc": 0.4827,
+        "macro_f1": 0.3312,
+        "precision": 0.3561,
+        "recall": 0.3446
+      }
+    }
+  },
   "models": {
     "bi_encoder": "BAAI/bge-large-en-v1.5",
     "cross_encoder": "BAAI/bge-reranker-v2-m3"

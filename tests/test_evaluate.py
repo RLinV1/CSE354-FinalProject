@@ -142,6 +142,26 @@ def test_tune_config_picks_reranker_cutoffs():
     assert {"requirements", "resume_words", "job_words"} <= set(FINAL_FEATURES)
 
 
+def test_tune_config_can_leave_out_the_length_features():
+    from ats_analyzer.evaluate import NO_LENGTH, app_labels, tune_config
+    from ats_analyzer.extract import Unit
+    from ats_analyzer.match import Candidate
+    from ats_analyzer.report import Config, Raw
+
+    def raw(cross):
+        req = [Unit("Python", 0, "requirement")]
+        line = [Unit("Python developer", 0, "experience")]
+        return Raw(req, line, [], [], [[Candidate(0, 0.5, cross)]], 0.3)
+
+    raws = [raw(-3.0), raw(0.2), raw(3.0)] * 4
+    cfg, f1 = tune_config(raws, [0, 1, 2] * 4, Config(), features=NO_LENGTH)
+    assert cfg.final_weights["features"] == list(NO_LENGTH)
+    assert not {"resume_words", "job_words"} & set(NO_LENGTH)
+    assert len(NO_LENGTH) == 8
+    assert f1 == 1.0
+    assert list(app_labels(raws[:3], cfg)["combined"]) == [0, 1, 2]
+
+
 def test_tuning_grid_scores_every_cutoff_pair():
     from ats_analyzer.evaluate import tune_config, tuning_grid
     from ats_analyzer.extract import Unit

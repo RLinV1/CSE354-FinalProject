@@ -1,8 +1,8 @@
 {
   "name": "pipeline_minilm",
-  "title": "Pipeline, MiniLM, re-ranker decides",
-  "why": "Pipeline with small models. A requirement is met when the re-ranker rates its best resume line above a cut-off.",
-  "date": "2026-12-06",
+  "title": "Our pipeline in the app (MiniLM)",
+  "why": "The pipeline the Analyze page runs. A requirement is met when the re-ranker rates its best resume line above a cut-off, and step 5 weights learned from training pairs combine the results with resume and job length.",
+  "date": "2026-12-07",
   "job_blind": false,
   "test": {
     "accuracy": 0.4343,
@@ -11,6 +11,14 @@
     "macro_f1": 0.4048,
     "precision": 0.4059,
     "recall": 0.4041
+  },
+  "shuffled_jobs": {
+    "accuracy": 0.3615,
+    "spearman": -0.0184,
+    "roc_auc": 0.4941,
+    "macro_f1": 0.2998,
+    "precision": 0.3029,
+    "recall": 0.308
   },
   "stages": [
     {
@@ -68,6 +76,100 @@
       "recall": 0.4041
     }
   ],
+  "shuffled_stages": [
+    {
+      "scorer": "keyword_overlap",
+      "accuracy": 0.3451,
+      "spearman": -0.0244,
+      "roc_auc": 0.4843,
+      "macro_f1": 0.3174,
+      "precision": 0.3173,
+      "recall": 0.318
+    },
+    {
+      "scorer": "sbert_document",
+      "accuracy": 0.4038,
+      "spearman": -0.0056,
+      "roc_auc": 0.5015,
+      "macro_f1": 0.2482,
+      "precision": 0.2653,
+      "recall": 0.3067
+    },
+    {
+      "scorer": "sbert_requirements",
+      "accuracy": 0.3897,
+      "spearman": -0.0021,
+      "roc_auc": 0.516,
+      "macro_f1": 0.3235,
+      "precision": 0.3409,
+      "recall": 0.3371
+    },
+    {
+      "scorer": "cross_requirements",
+      "accuracy": 0.3709,
+      "spearman": -0.018,
+      "roc_auc": 0.4947,
+      "macro_f1": 0.3374,
+      "precision": 0.3386,
+      "recall": 0.3378
+    },
+    {
+      "scorer": "strong_matches",
+      "accuracy": 0.4061,
+      "spearman": -0.0603,
+      "roc_auc": 0.4793,
+      "macro_f1": 0.2393,
+      "precision": 0.2567,
+      "recall": 0.304
+    },
+    {
+      "scorer": "combined",
+      "accuracy": 0.3615,
+      "spearman": -0.0184,
+      "roc_auc": 0.4941,
+      "macro_f1": 0.2998,
+      "precision": 0.3029,
+      "recall": 0.308
+    }
+  ],
+  "variants": {
+    "no_length": {
+      "test": {
+        "accuracy": 0.4178,
+        "spearman": 0.2273,
+        "roc_auc": 0.6539,
+        "macro_f1": 0.3923,
+        "precision": 0.3929,
+        "recall": 0.392
+      },
+      "shuffled_jobs": {
+        "accuracy": 0.3545,
+        "spearman": -0.0264,
+        "roc_auc": 0.4883,
+        "macro_f1": 0.3045,
+        "precision": 0.3074,
+        "recall": 0.3093
+      }
+    },
+    "fixed_weights": {
+      "test": {
+        "accuracy": 0.4131,
+        "spearman": 0.1637,
+        "roc_auc": 0.6053,
+        "macro_f1": 0.3871,
+        "precision": 0.3965,
+        "recall": 0.3994
+      },
+      "shuffled_jobs": {
+        "accuracy": 0.3474,
+        "spearman": -0.0478,
+        "roc_auc": 0.4677,
+        "macro_f1": 0.3197,
+        "precision": 0.3224,
+        "recall": 0.3193
+      }
+    }
+  },
   "models": {
     "bi_encoder": "sentence-transformers/all-MiniLM-L6-v2",
     "cross_encoder": "cross-encoder/ms-marco-MiniLM-L6-v2"
