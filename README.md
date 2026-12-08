@@ -119,7 +119,7 @@ flowchart TB
 
 **Pages.**
 - **Analyze:** paste, upload or pick a sample (15 resumes and 5 jobs we wrote, not used for testing). Shows the score, a card per requirement, missing skills and the trained model's label.
-- **Results:** how the pipeline and each step score on the test pairs.
+- **Results:** how the pipeline and each step score on the test pairs, the confusion matrices of the pipeline and the trained classifier, and the cut-off grid.
 - **Experiments:** every model we tried on the fair split, the old-split record, the wrong-job test and training curves.
 
 What each file does: [docs/STRUCTURE.md](docs/STRUCTURE.md).
@@ -203,6 +203,14 @@ Experiments 1, 2 and 3. Pipeline models are listed for steps 2 and 3. Precision 
 
 A word-count model learns which words (like "Python" or "nurse") go with each label. The Experiments tab of the app shows the same table.
 
+![Score by experiment](docs/figures/scores_by_experiment.png)
+
+![Score with the right job ad vs a random wrong job ad](docs/figures/wrong_job.png)
+
+![Confusion matrices of the app's pipeline and trained classifier](docs/figures/confusion.png)
+
+The same confusion matrices are on the Results page of the app.
+
 ### Training vs test, and the cut-off search
 
 The pipeline's step-4 cut-offs and step-5 weights are learned from 755 training pairs. **Pipeline on training vs test pairs** (`results/primary_train.csv`, `results/primary.csv`):
@@ -231,6 +239,8 @@ Every part scores a little higher on the pairs it learned from; the gap for the 
 | 0.9 | 0.456 / 0.405 | 0.452 / 0.406 | 0.456 / 0.399 | 0.456 / 0.404 | 0.458 / 0.408 |
 
 Every setting lands between 0.39 and 0.41 on test pairs, so the cut-offs matter much less than the models and the step-5 weights.
+
+![Pipeline test Score for each cut-off pair](docs/figures/cutoff_grid.png)
 
 **Step 1: finding skills** (300 job ads from nonameee12233/job-resume-matching, scored against each ad's listed skills):
 
@@ -275,6 +285,8 @@ Job and resume are joined and cut to 512 tokens (about 400 words). The model pic
 | DeBERTa-v3-base (Experiment 1) | 0.298 | 0.291 | **0.305** | 0.351 |
 
 Bold = the pass kept and tested.
+
+![Practice Score per pass for each trained classifier](docs/figures/training_curves.png)
 
 ## Run it
 
