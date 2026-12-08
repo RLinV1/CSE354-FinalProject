@@ -138,17 +138,17 @@ Size is the number of parameters (M = million).
 
 Full IDs: `sentence-transformers/all-MiniLM-L6-v2`, `cross-encoder/ms-marco-MiniLM-L6-v2`, `BAAI/bge-large-en-v1.5`, `BAAI/bge-reranker-v2-m3` (also the trained model), `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli`, `jjzha/jobbert-base-cased`, `jjzha/jobbert_skill_extraction`, `jjzha/escoxlmr_skill_extraction`.
 
-A model replaces the current one only if its Score is more than 0.03 higher. Choices use training and practice pairs; test pairs only report final numbers.
+A model replaces the current one only if its Score is more than 0.03 higher. Choices use training and validation pairs; test pairs only report final numbers.
 
 ## Data
 
 | Part | Pairs | Used for |
 |---|---|---|
 | Training | 2,574 | Training classifiers; a 755-pair sample tunes the pipeline |
-| Practice | 319 | Picking the best training pass |
+| Validation | 319 | Picking the best training pass |
 | Test | 426 | Final scores only |
 
-Pairs (one resume, one job, one label) come from [cnamuangtoun/resume-job-description-fit](https://huggingface.co/datasets/cnamuangtoun/resume-job-description-fit). A quarter of all resumes are set aside: test keeps only pairs with those resumes and training drops them, so **no resume is in both training and test**, and test jobs never appear in training. Practice uses another 20% of resumes and a quarter of the training jobs, so it is unseen too. [nonameee12233/job-resume-matching](https://huggingface.co/datasets/nonameee12233/job-resume-matching) supplies the skill list (3,664 skills from its resumes, minus 47 words that are never a skill alone, like "support" or "analyst").
+Pairs (one resume, one job, one label) come from [cnamuangtoun/resume-job-description-fit](https://huggingface.co/datasets/cnamuangtoun/resume-job-description-fit). A quarter of all resumes are set aside: test keeps only pairs with those resumes and training drops them, so **no resume is in both training and test**, and test jobs never appear in training. Validation uses another 20% of resumes and a quarter of the training jobs, so it is unseen too. [nonameee12233/job-resume-matching](https://huggingface.co/datasets/nonameee12233/job-resume-matching) supplies the skill list (3,664 skills from its resumes, minus 47 words that are never a skill alone, like "support" or "analyst").
 
 | Number | Meaning | Guessing | Perfect |
 |---|---|---|---|
@@ -253,16 +253,16 @@ Every setting lands between 0.39 and 0.41 on test pairs, so the cut-offs matter 
 ### What we learned
 
 - **The old split let models memorise resumes.** On the fair split, guessing from the resume alone fell from 0.420 to 0.212, and the trained classifiers fell from 0.43–0.44 to 0.35–0.37. DeBERTa-v3-base now ranks no better than a coin flip (0.497).
-- **Practice pairs also leaked jobs.** Practice jobs were in training, so practice Scores looked fine while test Scores fell. Practice now uses unseen resumes and unseen jobs.
+- **Validation pairs also leaked jobs.** Validation jobs were in training, so validation Scores looked fine while test Scores fell. Validation now uses unseen resumes and unseen jobs.
 - **The pipeline barely moved (0.35–0.41 on both splits),** since its models are not trained on our pairs.
 - **The trained BGE-reranker classifier scores best on the fair split** (0.445, recall 0.467), so the app uses it. The same model used as step 3 of the pipeline gets 0.405, so the gain comes from training it on our pairs. Its Score falls the most with a wrong job ad (0.445 to 0.293, near guessing), so it reads the job. Its lead over the pipeline (0.04) is under the noise level, the pipeline still ranks Good above No Fit better (0.676 vs 0.638), and only the pipeline shows which requirements are missing, so the app shows both.
 - **Our skill list beats both skill-finding models.** On 300 job ads from [nonameee12233/job-resume-matching](https://huggingface.co/datasets/nonameee12233/job-resume-matching), it scores 0.209 F1 against JobBERT 0.142 and ESCOXLM-R 0.123. Those job ads are all in capitals, which JobBERT cannot read, so the models get lowercased text. The list wins because it was collected from the same dataset's resumes, so it names skills the way the answers do, while the models tag phrases like "building data pipelines". Its limit: it only finds skills it already knows, and about half the listed skills are not in it. Skipping 47 words that are never a skill alone raised our list from 0.179; on 300 other ads, where the words were not picked, it went from 0.166 to 0.193.
 - **Bigger models did not help the pipeline.** With the same steps 4 and 5, Experiment 2 (BGE-large, 335M and 568M) ties Experiment 1 (MiniLM, 22M) at 0.405 and ranks slightly worse (0.651 vs 0.676), so the app keeps the small models. Replacing the NLI step with a re-ranker cut-off scored the same and needs one model fewer.
-- **Training the large model took three fixes:** load it in full precision (half precision turned weights into "not a number"), skip updates that would break the weights, and put its labels in our order (raised the first-pass practice Score from 0.242 to 0.370).
+- **Training the large model took three fixes:** load it in full precision (half precision turned weights into "not a number"), skip updates that would break the weights, and put its labels in our order (raised the first-pass validation Score from 0.242 to 0.370).
 
 ### How the trained model is trained
 
-Job and resume are joined and cut to 512 tokens (about 400 words). The model picks one of the 3 labels; rarer labels count more in the loss. The pass with the best practice Score is tested once on the test and wrong-job pairs.
+Job and resume are joined and cut to 512 tokens (about 400 words). The model picks one of the 3 labels; rarer labels count more in the loss. The pass with the best validation Score is tested once on the test and wrong-job pairs.
 
 | Setting | BGE-reranker-v2-m3 (the app) | DeBERTa-v3-large (Exp 2) | JobBERT (Exp 2) | MiniLM (Exp 2) | DeBERTa-v3-base (Exp 1) |
 |---|---|---|---|---|---|
@@ -274,7 +274,7 @@ Job and resume are joined and cut to 512 tokens (about 400 words). The model pic
 | Other | full precision, gradients clipped at 1.0 | same | same | same | same |
 | Training time (RTX 3060 laptop, 6 GB) | 28 min | 46 min | about 8 min | 78 s | 16 min |
 
-**Practice (validation) Score after each pass** (319 practice pairs, unseen resumes and jobs):
+**Validation Score after each pass** (319 validation pairs, unseen resumes and jobs):
 
 | Model | Pass 1 | Pass 2 | Pass 3 | Test |
 |---|---|---|---|---|
@@ -286,7 +286,7 @@ Job and resume are joined and cut to 512 tokens (about 400 words). The model pic
 
 Bold = the pass kept and tested.
 
-![Practice Score per pass for each trained classifier](docs/figures/training_curves.png)
+![Validation Score per pass for each trained classifier](docs/figures/training_curves.png)
 
 ## Run it
 

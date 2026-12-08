@@ -99,6 +99,9 @@ describe('Experiments page', () => {
     const curves = await screen.findByRole('region', { name: 'Training curves' })
     expect(within(curves).getByRole('heading', { name: 'Small AI model trained on our data (MiniLM, 22M parameters)' })).toBeInTheDocument()
     expect(within(curves).getByRole('heading', { name: /Large AI model/ })).toBeInTheDocument()
+    expect(within(curves).getByText(/Validation-set score after each pass/)).toBeInTheDocument()
+    expect(within(curves).getAllByText(/Best validation score after pass/).length).toBeGreaterThan(0)
+    expect(within(curves).queryByText(/practice/i)).not.toBeInTheDocument()
   })
 
   it('explains how the numbers are made, each column, and each row in plain words', async () => {

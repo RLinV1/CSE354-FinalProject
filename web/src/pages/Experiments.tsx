@@ -317,13 +317,13 @@ function Curve({ title, history }: { title: string; history: HistoryRow[] }) {
             <YAxis domain={['auto', 'auto']} width={44} {...axis} />
             <Tooltip formatter={(v) => num(v, 3)} cursor={{ fill: 'rgba(255, 255, 255, 0.05)' }} />
             <Legend />
-            <Line type="monotone" dataKey="macro_f1" name="Practice overall (macro-F1)" stroke={COLORS.model} strokeWidth={2} />
-            <Line type="monotone" dataKey="roc_auc" name="Practice good above bad (ROC-AUC)" stroke={COLORS.second} strokeWidth={2} />
+            <Line type="monotone" dataKey="macro_f1" name="Validation overall (macro-F1)" stroke={COLORS.model} strokeWidth={2} />
+            <Line type="monotone" dataKey="roc_auc" name="Validation good above bad (ROC-AUC)" stroke={COLORS.second} strokeWidth={2} />
           </LineChart>
         </ResponsiveContainer>
       </div>
       <p className="muted">
-        Best practice score after pass {best.epoch} ({num(best.macro_f1, 3)}); that version is the one tested.
+        Best validation score after pass {best.epoch} ({num(best.macro_f1, 3)}); that version is the one tested.
       </p>
     </div>
   )
@@ -462,7 +462,7 @@ export default function Experiments() {
           )}
           {curves.length > 0 && (
             <Section title="Training curves">
-              <p className="muted">Practice-set score after each pass. Rising means it learns something that carries over to new jobs.</p>
+              <p className="muted">Validation-set score after each pass. Rising means it learns something that carries over to new jobs.</p>
               <div className="curves">
                 {curves.map((name) => (
                   <Curve key={name} title={titleOf(name)} history={data.histories.filter((h) => h.name === name)} />
