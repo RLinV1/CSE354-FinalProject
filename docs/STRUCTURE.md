@@ -1,6 +1,6 @@
 # File structure
 
-What each file in the repository does. Trained models and downloaded datasets are not in the repository: models are saved under `%LOCALAPPDATA%\cse354`, and datasets download from Hugging Face on first use.
+What each file in the repository does. Trained models and downloaded datasets are not in the repository: models are saved under `models/`, which git ignores, and datasets download from Hugging Face on first use.
 
 ```
 CSE354/

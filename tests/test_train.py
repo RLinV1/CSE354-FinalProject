@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -141,7 +142,8 @@ def test_defaults_are_the_large_lora_recipe(monkeypatch):
         3,
         0.2,
     )
-    assert default_model_dir().name == "fit-bge-reranker-no-overlap"
+    models = Path(__file__).parents[1] / "models"
+    assert default_model_dir() == models / "fit-bge-reranker-no-overlap"
 
 
 def test_missing_classifier_loads_as_none(tmp_path):

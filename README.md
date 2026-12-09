@@ -70,7 +70,7 @@ Install first (see [Install](#1-install)). Each command uses the fair split (tra
 | MiniLM re-ranker (Experiment 2) | [cross-encoder/ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) | the same pairs | 88 MB |
 | DeBERTa-v3-base (Experiment 1) | [cross-encoder/nli-deberta-v3-base](https://huggingface.co/cross-encoder/nli-deberta-v3-base) | the same pairs | 712 MB |
 
-The trained weights are too large for the repository. `uv run ats train --no-overlap` rebuilds the app's classifier from its base model.
+The trained weights are too large for git: they are kept in `models/`, which git ignores. `uv run ats train --no-overlap` rebuilds the app's classifier from its base model.
 
 Layers: MiniLM 6, DeBERTa-v3-base and JobBERT 12, DeBERTa-v3-large, BGE-large and BGE-reranker-v2-m3 24. All models are pretrained transformers; none is trained from scratch.
 
@@ -306,7 +306,7 @@ uv sync
 cd web; npm install; npm run build; cd ..
 ```
 
-The pipeline models (MiniLM) download from Hugging Face on first use. The trained classifier is loaded from `%LOCALAPPDATA%\cse354\fit-bge-reranker-no-overlap` (set `ATS_MODEL_DIR` to use another folder); build it with `uv run ats train --no-overlap` (see [Trained models and data](#4-trained-models-and-data)). Without it, the app runs the pipeline only.
+The pipeline models (MiniLM) download from Hugging Face on first use. The trained classifier is loaded from `models\fit-bge-reranker-no-overlap` in the repository, which git ignores (set `ATS_MODEL_DIR` to use another folder); build it with `uv run ats train --no-overlap` (see [Trained models and data](#4-trained-models-and-data)). Without it, the app runs the pipeline only.
 
 ### 2. Run a sample from the command line
 
