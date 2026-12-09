@@ -867,8 +867,9 @@ summary:hover {
   color: var(--text);
 }
 
-.recharts-tooltip-label {
-  color: var(--text);
+.recharts-tooltip-label,
+.recharts-tooltip-item {
+  color: var(--text) !important;
 }
 
 .heatmap td {
